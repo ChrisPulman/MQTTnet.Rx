@@ -72,6 +72,9 @@ public sealed class MockMqttClient : IMqttClient
     /// <summary>Gets the number of times DisconnectAsync was invoked.</summary>
     public int DisconnectCount { get; private set; }
 
+    /// <summary>Gets the number of registered application message handlers.</summary>
+    public int ApplicationMessageHandlerCount => ApplicationMessageReceivedAsync?.GetInvocationList().Length ?? 0;
+
     /// <summary>Gets the number of registered connection handlers.</summary>
     public int ConnectedHandlerCount => ConnectedAsync?.GetInvocationList().Length ?? 0;
 
@@ -102,7 +105,8 @@ public sealed class MockMqttClient : IMqttClient
         ArgumentNullException.ThrowIfNull(topic);
         ArgumentNullException.ThrowIfNull(payload);
 
-        if (ApplicationMessageReceivedAsync is null)
+        var handler = ApplicationMessageReceivedAsync;
+        if (handler is null)
         {
             return;
         }
@@ -114,7 +118,7 @@ public sealed class MockMqttClient : IMqttClient
         var publishPacket = new MqttPublishPacket { Topic = topic, Payload = payloadSequence, };
 
         var args = new MqttApplicationMessageReceivedEventArgs("test-client", message, publishPacket, null);
-        await ApplicationMessageReceivedAsync(args).ConfigureAwait(false);
+        await handler(args).ConfigureAwait(false);
     }
 
     /// <summary>Simulates a connection event.</summary>
@@ -122,14 +126,15 @@ public sealed class MockMqttClient : IMqttClient
     public async Task SimulateConnectedAsync()
     {
         _isConnected = true;
-        if (ConnectedAsync is null)
+        var handler = ConnectedAsync;
+        if (handler is null)
         {
             return;
         }
 
         var result = new MqttClientConnectResult();
         var args = new MqttClientConnectedEventArgs(result);
-        await ConnectedAsync(args).ConfigureAwait(false);
+        await handler(args).ConfigureAwait(false);
     }
 
     /// <summary>Simulates a disconnection event.</summary>
@@ -137,7 +142,8 @@ public sealed class MockMqttClient : IMqttClient
     public async Task SimulateDisconnectedAsync()
     {
         _isConnected = false;
-        if (DisconnectedAsync is null)
+        var handler = DisconnectedAsync;
+        if (handler is null)
         {
             return;
         }
@@ -149,7 +155,7 @@ public sealed class MockMqttClient : IMqttClient
             reasonString: "Test disconnection",
             userProperties: null,
             exception: null);
-        await DisconnectedAsync(args).ConfigureAwait(false);
+        await handler(args).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>

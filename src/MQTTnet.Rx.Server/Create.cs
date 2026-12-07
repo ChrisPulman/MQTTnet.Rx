@@ -432,6 +432,26 @@ public static class Create
         }
     }
 
+    /// <summary>Notifies a synchronous observer and releases the session if the observer rejects it.</summary>
+    /// <param name="observer">The observer receiving the server session.</param>
+    /// <param name="session">The acquired server session.</param>
+    /// <returns>The accepted server session.</returns>
+    internal static async ValueTask<MqttServerSession> NotifySynchronousObserverAsync(
+        IObserver<(MqttServer Server, MqttServerSession Disposable)> observer,
+        MqttServerSession session)
+    {
+        try
+        {
+            observer.OnNext((session.Server, session));
+            return session;
+        }
+        catch (Exception exception)
+        {
+            await session.DisposeAsync().ConfigureAwait(false);
+            return await ValueTask.FromException<MqttServerSession>(exception).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>Creates an MQTT server observable sequence from a server factory callback.</summary>
     /// <param name="serverFactory">Creates the server.</param>
     /// <returns>An observable server sequence.</returns>
@@ -494,26 +514,6 @@ public static class Create
             var session = await lifetime.AcquireAsync(cancellationToken).ConfigureAwait(false);
             return await NotifyObserverAsync(observer, session, cancellationToken).ConfigureAwait(false);
         }).Retry(MaximumServerRetries);
-    }
-
-    /// <summary>Notifies a synchronous observer and releases the session if the observer rejects it.</summary>
-    /// <param name="observer">The observer receiving the server session.</param>
-    /// <param name="session">The acquired server session.</param>
-    /// <returns>The accepted server session.</returns>
-    private static async ValueTask<MqttServerSession> NotifySynchronousObserverAsync(
-        IObserver<(MqttServer Server, MqttServerSession Disposable)> observer,
-        MqttServerSession session)
-    {
-        try
-        {
-            observer.OnNext((session.Server, session));
-            return session;
-        }
-        catch
-        {
-            await session.DisposeAsync().ConfigureAwait(false);
-            throw;
-        }
     }
 
     /// <summary>Coordinates the lifecycle of a shared MQTT server instance.</summary>

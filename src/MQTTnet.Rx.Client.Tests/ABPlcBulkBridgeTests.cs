@@ -437,6 +437,7 @@ public sealed class ABPlcBulkBridgeTests
     [Test]
     public async Task DefaultSubscriptionsDetachAfterSourceFailureAsync()
     {
+        const int expectedHandlerCount = 2;
         using var simulator = CreateSimulator();
         using var logicalTags = simulator.CreateLogicalTagClient();
         using var client = new MockMqttClient();
@@ -457,10 +458,12 @@ public sealed class ABPlcBulkBridgeTests
                 parsedCount++;
                 return [];
             });
+        await WaitUntilAsync(() => client.ApplicationMessageHandlerCount == expectedHandlerCount);
         ((IObserver<MqttApplicationMessageReceivedEventArgs>)bulk).OnError(new InvalidOperationException(SourceFailureMessage));
         ((IObserver<MqttApplicationMessageReceivedEventArgs>)logical).OnError(new InvalidOperationException(SourceFailureMessage));
         await client.SimulateMessageReceivedAsync(ABPlcBulkErrorTopic, IgnoredPayload);
         await client.SimulateMessageReceivedAsync(ABLogicalSubscribeTopic, IgnoredPayload);
+        await WaitUntilAsync(() => client.ApplicationMessageHandlerCount == 0);
         await Assert.That(parsedCount).IsEqualTo(0);
     }
 

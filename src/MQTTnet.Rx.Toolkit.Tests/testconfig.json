@@ -7,7 +7,7 @@
   "codeCoverage": {
     "Configuration": {
       "IncludeTestAssembly": false,
-      "Format": "cobertura",
+      "Format": "coverage",
       "CodeCoverage": {
         "ModulePaths": {
           "Include": [

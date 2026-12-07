@@ -46,6 +46,42 @@ public sealed class ServerCompleteSurfaceTests
     /// <summary>The maximum time allowed for a cold operation to produce its result.</summary>
     private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(5);
 
+    /// <summary>Verifies observer rejection waits for the rejected server session to finish releasing.</summary>
+    /// <param name="pendingRelease">Whether session release waits for an asynchronous completion.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task NotifySynchronousObserver_RejectionWaitsForSessionReleaseAsync(bool pendingRelease)
+    {
+        using var server = CreateServer();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!pendingRelease)
+        {
+            release.SetResult();
+        }
+
+        var session = new MqttServerSession(server, () => new ValueTask(release.Task));
+        var rejection = new InvalidOperationException("Rejected server session.");
+        var observer = Substitute.For<IObserver<(MqttServer Server, MqttServerSession Disposable)>>();
+        observer.When(static value => value.OnNext(Arg.Any<(MqttServer Server, MqttServerSession Disposable)>()))
+            .Do(_ => throw rejection);
+
+        var notification = ServerCreate.NotifySynchronousObserverAsync(observer, session).AsTask();
+        try
+        {
+            await Assert.That(session.IsDisposed).IsTrue();
+            await Assert.That(notification.IsCompleted).IsEqualTo(!pendingRelease);
+        }
+        finally
+        {
+            _ = release.TrySetResult();
+        }
+
+        var error = await Assert.That(async () => await notification).Throws<InvalidOperationException>();
+        await Assert.That(error).IsSameReferenceAs(rejection);
+    }
+
     /// <summary>Verifies direct, sequence, builder, and property configuration surfaces.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]

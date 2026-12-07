@@ -56,11 +56,25 @@ foreach ($testProject in $testProjects) {
         }
 
         Write-Host "Running $projectName ($framework)"
+        # Toolkit's Avalonia-generated CLI names require XML-safe display labels.
+        # Collect the binary and preserve each entry during export.
+        $coverageFormat = if ($projectName -eq 'MQTTnet.Rx.Toolkit.Tests') { 'coverage' } else { 'cobertura' }
         & $DotNetHost exec $targetPath --config-file $configurationFile `
-            --coverage --coverage-output-format cobertura --results-directory $moduleResults `
+            --coverage --coverage-output-format $coverageFormat --results-directory $moduleResults `
             --output Minimal --progress off
         if ($LASTEXITCODE -ne 0) {
             throw "$projectName ($framework) failed with exit code $LASTEXITCODE."
+        }
+
+        if ($coverageFormat -eq 'coverage') {
+            $binaryReports = @(Get-ChildItem -LiteralPath $moduleResults -Filter '*.coverage' -File)
+            if ($binaryReports.Count -ne 1) {
+                throw "Expected one binary coverage report in '$moduleResults'; found $($binaryReports.Count)."
+            }
+
+            & (Join-Path $PSScriptRoot 'export-coverage.ps1') -CoverageFile $binaryReports[0].FullName `
+                -CollectorDirectory (Split-Path -Parent $targetPath) `
+                -OutputFile (Join-Path $moduleResults 'coverage.cobertura.xml')
         }
     }
 }

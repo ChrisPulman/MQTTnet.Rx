@@ -318,7 +318,7 @@ public static class Create
         }
         catch
         {
-            await lease.DisposeAsync().ConfigureAwait(false);
+            lease.Release();
             throw;
         }
     }
@@ -478,19 +478,23 @@ public static class Create
             internal T Client { get; } = client;
 
             /// <inheritdoc/>
-            public void Dispose()
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public void Dispose() => Release();
+
+            /// <inheritdoc/>
+            public ValueTask DisposeAsync()
+            {
+                Release();
+                return ValueTask.CompletedTask;
+            }
+
+            /// <summary>Releases the lease synchronously because client cleanup has no asynchronous work.</summary>
+            internal void Release()
             {
                 if (Interlocked.Exchange(ref _disposed, 1) == 0)
                 {
                     owner.Release();
                 }
-            }
-
-            /// <inheritdoc/>
-            public ValueTask DisposeAsync()
-            {
-                Dispose();
-                return ValueTask.CompletedTask;
             }
         }
     }
