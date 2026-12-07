@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Packets;
 using MQTTnet.Protocol;
 using ReactiveUI.Primitives.Async;
@@ -61,6 +62,7 @@ public static class ReactiveClientOperationsExtensions
     {
         /// <summary>Sends a ping request.</summary>
         /// <returns>An observable that emits unit when the ping completes successfully.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxUnit> Ping() =>
             client
                 .SelectMany(static c =>
@@ -69,11 +71,13 @@ public static class ReactiveClientOperationsExtensions
 
         /// <summary>Sends periodic ping requests to maintain the connection.</summary>
         /// <returns>An observable that emits unit for each successful ping.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxUnit> PingPeriodically() => client.PingPeriodically(null);
 
         /// <summary>Sends periodic ping requests to maintain the connection.</summary>
         /// <param name="interval">The interval between pings. Null uses the default 30-second interval.</param>
         /// <returns>An observable that emits unit for each successful ping.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxUnit> PingPeriodically(TimeSpan? interval) =>
             client
                 .SelectMany(c =>
@@ -87,6 +91,7 @@ public static class ReactiveClientOperationsExtensions
         /// <summary>Subscribes to the specified topics and returns an observable of the subscription results.</summary>
         /// <param name="topics">The topics to subscribe to.</param>
         /// <returns>An observable that emits the subscription result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientSubscribeResult> Subscribe(string[] topics) =>
             client.Subscribe(topics, MqttQualityOfServiceLevel.AtMostOnce);
 
@@ -94,6 +99,7 @@ public static class ReactiveClientOperationsExtensions
         /// <param name="topics">The topics to subscribe to.</param>
         /// <param name="qualityOfServiceLevel">The QoS level for all subscriptions.</param>
         /// <returns>An observable that emits the subscription result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientSubscribeResult> Subscribe(
             string[] topics,
             MqttQualityOfServiceLevel qualityOfServiceLevel) =>
@@ -112,6 +118,7 @@ public static class ReactiveClientOperationsExtensions
         /// <summary>Subscribes to the specified topic with custom filter configuration.</summary>
         /// <param name="topicFilterBuilder">An action to configure the topic filter.</param>
         /// <returns>An observable that emits the subscription result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientSubscribeResult> Subscribe(
             Action<MqttTopicFilterBuilder> topicFilterBuilder) =>
             client.SelectMany(c =>
@@ -124,6 +131,7 @@ public static class ReactiveClientOperationsExtensions
         /// <summary>Subscribes to the specified topic filters.</summary>
         /// <param name="topicFilters">The topic filters to subscribe to.</param>
         /// <returns>An observable that emits the subscription result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientSubscribeResult> Subscribe(
             params MqttTopicFilter[] topicFilters) =>
             client.SelectMany(c =>
@@ -140,6 +148,7 @@ public static class ReactiveClientOperationsExtensions
         /// <summary>Unsubscribes from the specified topics.</summary>
         /// <param name="topics">The topics to unsubscribe from.</param>
         /// <returns>An observable that emits the unsubscription result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientUnsubscribeResult> Unsubscribe(params string[] topics) =>
             client.SelectMany(c =>
             {
@@ -154,12 +163,14 @@ public static class ReactiveClientOperationsExtensions
 
         /// <summary>Disconnects the MQTT client.</summary>
         /// <returns>An observable that completes when disconnection is done.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxUnit> Disconnect() =>
             client.Disconnect(MqttClientDisconnectOptionsReason.NormalDisconnection);
 
         /// <summary>Disconnects the MQTT client.</summary>
         /// <param name="reason">The disconnect reason.</param>
         /// <returns>An observable that completes when disconnection is done.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxUnit> Disconnect(MqttClientDisconnectOptionsReason reason) =>
             client
                 .SelectMany(c =>
@@ -175,6 +186,7 @@ public static class ReactiveClientOperationsExtensions
 
         /// <summary>Reconnects the MQTT client using the previous connection options.</summary>
         /// <returns>An observable that completes when reconnection is done.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxUnit> Reconnect() =>
             client
                 .SelectMany(static c =>
@@ -183,6 +195,7 @@ public static class ReactiveClientOperationsExtensions
 
         /// <summary>Gets an observable that emits the connection status of the client.</summary>
         /// <returns>An observable that emits true when connected and false when disconnected.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<bool> ConnectionStatus() =>
             client
                 .SelectMany(static c =>
@@ -198,11 +211,13 @@ public static class ReactiveClientOperationsExtensions
 
         /// <summary>Waits for the client to become connected.</summary>
         /// <returns>An observable that emits the client when connected.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IMqttClient> WaitForConnection() => client.WaitForConnection(null);
 
         /// <summary>Waits for the client to become connected.</summary>
         /// <param name="timeout">Maximum time to wait for connection. Null means no timeout.</param>
         /// <returns>An observable that emits the client when connected.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IMqttClient> WaitForConnection(TimeSpan? timeout) =>
             client.SelectMany(c =>
             {
@@ -225,6 +240,7 @@ public static class ReactiveClientOperationsExtensions
         /// <param name="topic">The topic to publish to.</param>
         /// <param name="payload">The message payload as a string.</param>
         /// <returns>An observable that emits the publish result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> Publish(string topic, string payload) =>
             client.Publish(topic, payload, MqttQualityOfServiceLevel.AtMostOnce, false);
 
@@ -233,6 +249,7 @@ public static class ReactiveClientOperationsExtensions
         /// <param name="payload">The message payload as a string.</param>
         /// <param name="qos">The quality of service level.</param>
         /// <returns>An observable that emits the publish result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> Publish(
             string topic,
             string payload,
@@ -244,6 +261,7 @@ public static class ReactiveClientOperationsExtensions
         /// <param name="qos">The quality of service level.</param>
         /// <param name="retain">Whether to retain the message.</param>
         /// <returns>An observable that emits the publish result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> Publish(
             string topic,
             string payload,
@@ -265,6 +283,7 @@ public static class ReactiveClientOperationsExtensions
         /// <param name="topic">The topic to publish to.</param>
         /// <param name="payload">The message payload as bytes.</param>
         /// <returns>An observable that emits the publish result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> Publish(string topic, byte[] payload) =>
             client.Publish(topic, payload, MqttQualityOfServiceLevel.AtMostOnce, false);
 
@@ -273,6 +292,7 @@ public static class ReactiveClientOperationsExtensions
         /// <param name="payload">The message payload as bytes.</param>
         /// <param name="qos">The quality of service level.</param>
         /// <returns>An observable that emits the publish result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> Publish(
             string topic,
             byte[] payload,
@@ -284,6 +304,7 @@ public static class ReactiveClientOperationsExtensions
         /// <param name="qos">The quality of service level.</param>
         /// <param name="retain">Whether to retain the message.</param>
         /// <returns>An observable that emits the publish result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> Publish(
             string topic,
             byte[] payload,
@@ -304,6 +325,7 @@ public static class ReactiveClientOperationsExtensions
         /// <summary>Publishes a message using a builder action.</summary>
         /// <param name="messageBuilder">An action to configure the message.</param>
         /// <returns>An observable that emits the publish result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> Publish(
             Action<MqttApplicationMessageBuilder> messageBuilder) =>
             client.SelectMany(c =>
@@ -316,6 +338,7 @@ public static class ReactiveClientOperationsExtensions
         /// <summary>Publishes multiple messages in sequence.</summary>
         /// <param name="messages">The observable sequence of messages to publish.</param>
         /// <returns>An observable that emits the publish result for each message.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishMany(
             IObservable<MqttApplicationMessage> messages) =>
             client
@@ -324,6 +347,7 @@ public static class ReactiveClientOperationsExtensions
 
         /// <summary>Gets the underlying MQTT client options.</summary>
         /// <returns>An observable that emits the client options.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientOptions?> GetOptions() =>
             client.Select(static c => (MqttClientOptions?)c.Options);
     }
@@ -343,6 +367,7 @@ public static class ReactiveClientOperationsExtensions
 
         /// <summary>Sends periodic ping requests to maintain the connection using asynchronous observables.</summary>
         /// <returns>An asynchronous observable that emits unit for each successful ping.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RxUnit> PingPeriodically() => client.PingPeriodically(null);
 
         /// <summary>Sends periodic ping requests to maintain the connection using asynchronous observables.</summary>
@@ -366,6 +391,7 @@ public static class ReactiveClientOperationsExtensions
         /// <summary>Subscribes to the specified topics.</summary>
         /// <param name="topics">The topics to subscribe to.</param>
         /// <returns>An asynchronous observable that emits the subscription result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientSubscribeResult> Subscribe(string[] topics) =>
             client.Subscribe(topics, MqttQualityOfServiceLevel.AtMostOnce);
 
@@ -453,6 +479,7 @@ public static class ReactiveClientOperationsExtensions
 
         /// <summary>Disconnects the MQTT client using asynchronous observables.</summary>
         /// <returns>An asynchronous observable that completes when disconnection is done.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RxUnit> Disconnect() =>
             client.Disconnect(MqttClientDisconnectOptionsReason.NormalDisconnection);
 
@@ -535,6 +562,7 @@ public static class ReactiveClientOperationsExtensions
 
         /// <summary>Waits for the client to become connected using asynchronous observables.</summary>
         /// <returns>An asynchronous observable that emits the client when connected.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<IMqttClient> WaitForConnection() => client.WaitForConnection(null);
 
         /// <summary>Waits for the client to become connected using asynchronous observables.</summary>
@@ -566,6 +594,7 @@ public static class ReactiveClientOperationsExtensions
         /// <param name="topic">The topic to publish to.</param>
         /// <param name="payload">The message payload as a string.</param>
         /// <returns>An asynchronous observable that emits the publish result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientPublishResult> Publish(string topic, string payload) =>
             client.Publish(topic, payload, MqttQualityOfServiceLevel.AtMostOnce, false);
 
@@ -574,6 +603,7 @@ public static class ReactiveClientOperationsExtensions
         /// <param name="payload">The message payload as a string.</param>
         /// <param name="qos">The quality of service level.</param>
         /// <returns>An asynchronous observable that emits the publish result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientPublishResult> Publish(
             string topic,
             string payload,
@@ -610,6 +640,7 @@ public static class ReactiveClientOperationsExtensions
         /// <param name="topic">The topic to publish to.</param>
         /// <param name="payload">The message payload as bytes.</param>
         /// <returns>An asynchronous observable that emits the publish result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientPublishResult> Publish(string topic, byte[] payload) =>
             client.Publish(topic, payload, MqttQualityOfServiceLevel.AtMostOnce, false);
 
@@ -618,6 +649,7 @@ public static class ReactiveClientOperationsExtensions
         /// <param name="payload">The message payload as bytes.</param>
         /// <param name="qos">The quality of service level.</param>
         /// <returns>An asynchronous observable that emits the publish result.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientPublishResult> Publish(
             string topic,
             byte[] payload,

@@ -83,10 +83,7 @@ public sealed class MqttdExtensionsCoverageTests
         const string jsonContentType = "application/json";
         var client = new MockMqttClient();
         var rawClients = Signal.Emit<IMqttClient>(client);
-        using var subscriptions = new MultipleDisposable
-        {
-            rawClients.PublishMessage(Signal.Emit(("coverage/raw/default-string", PayloadText))).Subscribe(),
-        };
+        using var subscriptions = new MultipleDisposable { rawClients.PublishMessage(Signal.Emit(("coverage/raw/default-string", PayloadText))).Subscribe(), };
 
         // Act
         subscriptions.Add(rawClients.PublishMessage(
@@ -142,12 +139,7 @@ public sealed class MqttdExtensionsCoverageTests
         var client = new MockResilientMqttClient();
         var resilientClients = Signal.Emit<IResilientMqttClient>(client);
         var processed = new List<ApplicationMessageProcessedEventArgs>();
-        using var subscriptions = new MultipleDisposable
-        {
-            resilientClients
-                .PublishMessage(Signal.Emit(("coverage/resilient/default-string", PayloadText)))
-                .Subscribe(processed.Add),
-        };
+        using var subscriptions = new MultipleDisposable { resilientClients.PublishMessage(Signal.Emit(("coverage/resilient/default-string", PayloadText))).Subscribe(processed.Add), };
 
         // Act
         subscriptions.Add(resilientClients.PublishMessage(
@@ -188,10 +180,7 @@ public sealed class MqttdExtensionsCoverageTests
         var dictionariesResult = new List<Dictionary<string, object?>?>();
         var typedResult = new List<CoveragePayload?>();
         var filtered = new List<MqttApplicationMessageReceivedEventArgs>();
-        using var subscriptions = new MultipleDisposable
-        {
-            dictionaries.Observe(observedKey).Subscribe(observedValues.Add),
-        };
+        using var subscriptions = new MultipleDisposable { dictionaries.Observe(observedKey).Subscribe(observedValues.Add), };
 
         // Act
         dictionaries.OnNext(new());
@@ -245,10 +234,7 @@ public sealed class MqttdExtensionsCoverageTests
         var rawMessages = new List<MqttApplicationMessageReceivedEventArgs>();
         var resilientMessages = new List<MqttApplicationMessageReceivedEventArgs>();
         var discoveredTopics = new List<IEnumerable<(string Topic, DateTime LastSeen)>>();
-        using var subscriptions = new MultipleDisposable
-        {
-            rawClients.SubscribeToTopics(MatchingTopic, DeviceTopicFilter).Subscribe(rawMessages.Add),
-        };
+        using var subscriptions = new MultipleDisposable { rawClients.SubscribeToTopics(MatchingTopic, DeviceTopicFilter).Subscribe(rawMessages.Add), };
 
         // Act
         subscriptions.Add(resilientClients
@@ -280,6 +266,7 @@ public sealed class MqttdExtensionsCoverageTests
     }
 
     /// <summary>Represents the typed payload used to exercise unsuccessful object deserialization.</summary>
+    [System.Diagnostics.DebuggerDisplay("CoveragePayload: {Name}")]
     public sealed class CoveragePayload
     {
         /// <summary>Gets or sets the payload name.</summary>

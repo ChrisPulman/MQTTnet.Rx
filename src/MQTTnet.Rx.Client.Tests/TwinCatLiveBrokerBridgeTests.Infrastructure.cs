@@ -56,12 +56,7 @@ public sealed partial class TwinCatLiveBrokerBridgeTests
     private static InMemoryAdsClient CreateAdsClient()
     {
         var ads = new InMemoryAdsClient();
-        var settings = new Settings
-        {
-            AdsAddress = "in-memory",
-            Port = TwinCat3Port,
-            SettingsId = "mqtt-live-bridge",
-        };
+        var settings = new Settings { AdsAddress = "in-memory", Port = TwinCat3Port, SettingsId = "mqtt-live-bridge", };
         TwinCatCoreExtensions.AddNotification(settings, AdsVariable);
         TwinCatCoreExtensions.AddWriteVariable(settings, AdsVariable);
         _ = ads.RegisterSymbol(AdsVariable, 0);
@@ -154,6 +149,7 @@ public sealed partial class TwinCatLiveBrokerBridgeTests
     /// <param name="processed">The processed-message result stream.</param>
     /// <param name="managed">The resilient application message to publish.</param>
     /// <returns>A task representing network publication and result emission.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>managed.ApplicationMessage</c> is <see langword="null"/>.</exception>
     private static async Task PublishResilientMessageAsync(
         IMqttClient internalClient,
         TestSignal<ApplicationMessageProcessedEventArgs> processed,

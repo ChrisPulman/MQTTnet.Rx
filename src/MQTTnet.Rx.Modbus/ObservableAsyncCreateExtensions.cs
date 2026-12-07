@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.Modbus.Reactive;
 #else
@@ -30,15 +32,21 @@ public static class ObservableAsyncCreateExtensions
     { get; } =
         FromFactory;
 
-    /// <summary>Creates an asynchronous sequence for a caller-owned serial master.</summary>
-    /// <param name="master">The RTU or ASCII master.</param>
-    /// <returns>The asynchronous serial-master sequence.</returns>
-    public static IObservableAsync<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> FromSerialMaster(
-        IModbusSerialMaster master) => Create.FromSerialMaster(master).ToMqttAsyncSignal();
+    /// <summary>Provides asynchronous sequences for serial Modbus masters.</summary>
+    /// <param name="master">The caller-owned serial master.</param>
+    extension(IModbusSerialMaster master)
+    {
+        /// <summary>Creates an asynchronous sequence for a caller-owned serial master.</summary>
+        /// <returns>The asynchronous serial-master sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> FromSerialMaster() =>
+            Create.FromSerialMaster(master).ToMqttAsyncSignal();
+    }
 
     /// <summary>Creates an asynchronous serial-master sequence with a scoped lifetime.</summary>
     /// <param name="factory">Creates the RTU or ASCII master.</param>
     /// <returns>The asynchronous serial-master sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> FromSerialFactory(
         Func<IModbusSerialMaster> factory) => Create.FromSerialFactory(factory).ToMqttAsyncSignal();
 

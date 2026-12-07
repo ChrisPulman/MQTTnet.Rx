@@ -15,12 +15,7 @@ public sealed class MqttCredentialEncodingTests
     [Test]
     public async Task PreservesBinaryPasswordAndWhitespaceUsernameAsync()
     {
-        using var connection = new ConnectionOptionsViewModel
-        {
-            Username = " ",
-            Password = "AP8=",
-            PasswordFormat = PayloadFormat.Base64,
-        };
+        using var connection = new ConnectionOptionsViewModel { Username = " ", Password = "AP8=", PasswordFormat = PayloadFormat.Base64, };
         var options = connection.BuildClientOptions();
         await Assert.That(options.Credentials.GetUserName(options)).IsEqualTo(" ");
         await Assert.That(Convert.ToHexString(options.Credentials.GetPassword(options) ?? [])).IsEqualTo("00FF");

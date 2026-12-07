@@ -11,4 +11,5 @@ namespace MQTTnet.Rx.Client;
 /// <summary>Represents a point-in-time snapshot of every public MQTT client property.</summary>
 /// <param name="IsConnected">Whether the client is connected.</param>
 /// <param name="Options">The current client options, when available.</param>
+[System.Diagnostics.DebuggerDisplay("MqttClientProperties: {ToString(),nq}")]
 public sealed record MqttClientProperties(bool IsConnected, MqttClientOptions? Options);

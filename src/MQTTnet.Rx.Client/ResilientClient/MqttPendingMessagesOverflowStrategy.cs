@@ -16,8 +16,8 @@ namespace MQTTnet.Rx.Client;
 public enum MqttPendingMessagesOverflowStrategy
 {
     /// <summary>Drops the oldest queued message to make room for a new message.</summary>
-    DropOldestQueuedMessage,
+    DropOldestQueuedMessage = 0,
 
     /// <summary>Drops the new message when the queue is full.</summary>
-    DropNewMessage,
+    DropNewMessage = 1,
 }

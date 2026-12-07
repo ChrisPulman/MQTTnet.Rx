@@ -84,6 +84,7 @@ public sealed partial class TwinCatToolkitBridgeTests
     }
 
     /// <summary>Represents nested PLC data discovered dynamically by ADS.</summary>
+    [System.Diagnostics.DebuggerDisplay("NestedRig: {Sensor}")]
     public sealed class NestedRig
     {
         /// <summary>Gets or sets the sensor structure.</summary>

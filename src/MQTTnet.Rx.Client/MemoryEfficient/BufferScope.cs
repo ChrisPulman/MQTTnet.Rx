@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.Client.Reactive.MemoryEfficient;
 #else
@@ -12,6 +14,7 @@ namespace MQTTnet.Rx.Client.MemoryEfficient;
 /// <remarks>
 /// Use this struct in a using statement or declaration to ensure the buffer is returned to the pool.
 /// </remarks>
+[System.Diagnostics.DebuggerDisplay("BufferScope: {Buffer}")]
 public readonly record struct BufferScope : IDisposable
 {
     /// <summary>Initializes a new instance of the <see cref="BufferScope"/> struct.</summary>
@@ -31,5 +34,6 @@ public readonly record struct BufferScope : IDisposable
     public Memory<byte> Memory => Buffer.AsMemory();
 
     /// <summary>Returns the buffer to the pool.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => BufferPool.Return(Buffer);
 }

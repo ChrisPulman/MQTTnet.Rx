@@ -151,12 +151,7 @@ public sealed partial class ConnectionOptionsViewModelTests
         var mode = selectFirst ? CertificateSelectionMode.First : CertificateSelectionMode.Thumbprint;
         using var first = CreateOptionsCertificate();
         using var selected = CreateOptionsCertificate();
-        using var connection = new ConnectionOptionsViewModel
-        {
-            UseTls = true,
-            CertificateSelectionMode = mode,
-            SelectedClientCertificateThumbprint = $" {selected.Thumbprint.ToLowerInvariant()} ",
-        };
+        using var connection = new ConnectionOptionsViewModel { UseTls = true, CertificateSelectionMode = mode, SelectedClientCertificateThumbprint = $" {selected.Thumbprint.ToLowerInvariant()} ", };
         var tcp = (MqttClientTcpOptions)connection.BuildClientOptions().ChannelOptions!;
         var select = tcp.TlsOptions.CertificateSelectionHandler;
         var expected = mode == CertificateSelectionMode.First ? first : selected;
@@ -195,6 +190,7 @@ public sealed partial class ConnectionOptionsViewModelTests
     /// <summary>Verifies PKCS12 files are loaded with either an empty or explicit password and owned certificates are disposed.</summary>
     /// <param name="usePassword">Whether to protect the PKCS12 file with a password.</param>
     /// <returns>The asynchronous verification.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>await Assert.That(provider.GetCertificates()[0]).IsTypeOf&lt;X509Certificate2&gt;()</c> is <see langword="null"/>.</exception>
     [Test]
     [Arguments(false)]
     [Arguments(true)]
@@ -206,20 +202,26 @@ public sealed partial class ConnectionOptionsViewModelTests
         try
         {
             await File.WriteAllBytesAsync(path, certificate.Export(X509ContentType.Pkcs12, password));
-            using var connection = new ConnectionOptionsViewModel
+            var connection = new ConnectionOptionsViewModel
             {
                 UseTls = true,
                 ClientCertificateSource = ClientCertificateSource.File,
                 ClientCertificatePath = path,
                 ClientCertificatePassword = password,
             };
-            var provider = ((MqttClientTcpOptions)connection.BuildClientOptions().ChannelOptions!).TlsOptions.ClientCertificatesProvider;
-            var loaded = await Assert.That(provider.GetCertificates()[0]).IsTypeOf<X509Certificate2>() ?? throw new InvalidOperationException("Loaded certificate missing.");
-            await Assert.That(loaded.Thumbprint).IsEqualTo(certificate.Thumbprint);
-            await Assert.That(loaded.HasPrivateKey).IsTrue();
-            connection.Dispose();
-            await Assert.That(loaded.Handle).IsEqualTo(IntPtr.Zero);
-            connection.Dispose();
+            try
+            {
+                var provider = ((MqttClientTcpOptions)connection.BuildClientOptions().ChannelOptions!).TlsOptions.ClientCertificatesProvider;
+                var loaded = await Assert.That(provider.GetCertificates()[0]).IsTypeOf<X509Certificate2>() ?? throw new InvalidOperationException("Loaded certificate missing.");
+                await Assert.That(loaded.Thumbprint).IsEqualTo(certificate.Thumbprint);
+                await Assert.That(loaded.HasPrivateKey).IsTrue();
+                connection.Dispose();
+                await Assert.That(loaded.Handle).IsEqualTo(IntPtr.Zero);
+            }
+            finally
+            {
+                connection.Dispose();
+            }
         }
         finally
         {
@@ -309,18 +311,24 @@ public sealed partial class ConnectionOptionsViewModelTests
         try
         {
             await File.WriteAllBytesAsync(path, certificate.Export(X509ContentType.Cert));
-            using var connection = new ConnectionOptionsViewModel { UseTls = true, TrustChainCertificatePaths = path };
-            var chain = ((MqttClientTcpOptions)connection.BuildClientOptions().ChannelOptions!).TlsOptions.TrustChain;
-            var secondChain = ((MqttClientTcpOptions)connection.BuildClientOptions().ChannelOptions!).TlsOptions.TrustChain;
-            await Assert.That(chain.Count).IsEqualTo(1);
-            await Assert.That(chain[0].Thumbprint).IsEqualTo(certificate.Thumbprint);
-            await Assert.That(chain[0].HasPrivateKey).IsFalse();
-            await Assert.That(secondChain[0].Thumbprint).IsEqualTo(certificate.Thumbprint);
-            await Assert.That(secondChain[0]).IsNotSameReferenceAs(chain[0]);
-            connection.Dispose();
-            await Assert.That(chain[0].Handle).IsEqualTo(IntPtr.Zero);
-            await Assert.That(secondChain[0].Handle).IsEqualTo(IntPtr.Zero);
-            connection.Dispose();
+            var connection = new ConnectionOptionsViewModel { UseTls = true, TrustChainCertificatePaths = path };
+            try
+            {
+                var chain = ((MqttClientTcpOptions)connection.BuildClientOptions().ChannelOptions!).TlsOptions.TrustChain;
+                var secondChain = ((MqttClientTcpOptions)connection.BuildClientOptions().ChannelOptions!).TlsOptions.TrustChain;
+                await Assert.That(chain.Count).IsEqualTo(1);
+                await Assert.That(chain[0].Thumbprint).IsEqualTo(certificate.Thumbprint);
+                await Assert.That(chain[0].HasPrivateKey).IsFalse();
+                await Assert.That(secondChain[0].Thumbprint).IsEqualTo(certificate.Thumbprint);
+                await Assert.That(secondChain[0]).IsNotSameReferenceAs(chain[0]);
+                connection.Dispose();
+                await Assert.That(chain[0].Handle).IsEqualTo(IntPtr.Zero);
+                await Assert.That(secondChain[0].Handle).IsEqualTo(IntPtr.Zero);
+            }
+            finally
+            {
+                connection.Dispose();
+            }
         }
         finally
         {

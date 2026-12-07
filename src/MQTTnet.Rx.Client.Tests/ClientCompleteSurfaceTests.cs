@@ -297,7 +297,7 @@ public sealed class ClientCompleteSurfaceTests
         using var successfulClient = new MockMqttClient();
         _ = await successfulClient.ConnectAsync(CreateClientOptions("auto-success"));
         successfulClient.ReconnectFailuresRemaining = 1;
-        IObservableAsync<IMqttClient> successfulSource = SignalAsync.Return<IMqttClient>(successfulClient);
+        var successfulSource = SignalAsync.Return<IMqttClient>(successfulClient);
         _ = successfulSource.WithAutoReconnect();
         _ = successfulSource.WithAutoReconnect(TimeSpan.Zero);
         var emitted = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -321,7 +321,7 @@ public sealed class ClientCompleteSurfaceTests
         var observedCount = await emitted.Task.WaitAsync(OperationTimeout);
 
         using var failingClient = new MockMqttClient { ReconnectFailuresRemaining = ReconnectAttemptLimit };
-        IObservableAsync<IMqttClient> failingSource = SignalAsync.Return<IMqttClient>(failingClient);
+        var failingSource = SignalAsync.Return<IMqttClient>(failingClient);
         var failure = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var failingSubscription = await failingSource
             .WithAutoReconnect(TimeSpan.Zero, 1)
@@ -407,12 +407,14 @@ public sealed class ClientCompleteSurfaceTests
     /// <summary>Creates standard client options for a test client.</summary>
     /// <param name="clientId">The client identifier.</param>
     /// <returns>The configured options.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static MqttClientOptions CreateClientOptions(string clientId) =>
         new MqttClientOptionsBuilder().WithClientId(clientId).WithTcpServer(BrokerHost).Build();
 
     /// <summary>Creates resilient-client options for a test client.</summary>
     /// <param name="clientId">The client identifier.</param>
     /// <returns>The configured options.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static ResilientMqttClientOptions CreateResilientOptions(string clientId) =>
         new ResilientMqttClientOptionsBuilder().WithClientOptions(CreateClientOptions(clientId)).Build();
 
@@ -420,30 +422,10 @@ public sealed class ClientCompleteSurfaceTests
     /// <returns>A task that represents the asynchronous test operation.</returns>
     private static async Task ExerciseClientNotifyObserverFailureAsync()
     {
-        var lifetimeDefinition = typeof(TestClientCreate).GetNestedType(
-            "SharedClientLifetime`1",
-            BindingFlags.NonPublic) ?? throw new InvalidOperationException("Client lifetime type was not found.");
-        var lifetimeType = lifetimeDefinition.MakeGenericType(typeof(IMqttClient));
-        var lifetime = Activator.CreateInstance(
-            lifetimeType,
-            (Func<IMqttClient>)(static () => new MockMqttClient())) ??
-            throw new InvalidOperationException("Client lifetime was not created.");
-        var acquire = lifetimeType.GetMethod("Acquire", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic) ??
-            throw new InvalidOperationException("Client acquisition method was not found.");
-        var lease = acquire.Invoke(lifetime, null) ?? throw new InvalidOperationException("Client lease was not acquired.");
-        var notifyDefinition = typeof(TestClientCreate).GetMethod(
-            "NotifyObserverAsync",
-            BindingFlags.Static | BindingFlags.NonPublic) ??
-            throw new InvalidOperationException("Client notification method was not found.");
-        var notify = notifyDefinition.MakeGenericMethod(typeof(IMqttClient));
+        var lifetime = new TestClientCreate.SharedClientLifetime<IMqttClient>(static () => new MockMqttClient());
+        var lease = lifetime.Acquire();
         var observer = new ControlledAsyncObserver<IMqttClient>(new InvalidOperationException("Reject client lease."));
-        var operation = notify.Invoke(null, [observer, lease, CancellationToken.None]) ??
-            throw new InvalidOperationException("Client notification operation was not created.");
-        var asTask = operation.GetType().GetMethod("AsTask", BindingFlags.Instance | BindingFlags.Public) ??
-            throw new InvalidOperationException("Client notification task adapter was not found.");
-        var task = (Task)(asTask.Invoke(operation, null) ??
-            throw new InvalidOperationException("Client notification task was not created."));
-
-        await Assert.That(async () => await task).Throws<InvalidOperationException>();
+        await Assert.That(async () => await TestClientCreate.NotifyObserverAsync(observer, lease, CancellationToken.None))
+            .Throws<InvalidOperationException>();
     }
 }

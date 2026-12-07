@@ -13,6 +13,7 @@ namespace MQTTnet.Rx.Client;
 /// queuing, and interacts with persistent storage. Some properties, such as
 /// MaxTopicFiltersInSubscribeUnsubscribePackets, may need to be adjusted to comply with broker-specific limitations
 /// (for example, AWS limits this value to 8).</remarks>
+[System.Diagnostics.DebuggerDisplay("ResilientMqttClientOptions: {ClientOptions}")]
 public sealed class ResilientMqttClientOptions
 {
     /// <summary>Provides the default delay before a reconnect attempt.</summary>

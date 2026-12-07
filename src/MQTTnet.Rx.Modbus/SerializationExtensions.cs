@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.Modbus.Reactive;
 #else
@@ -17,6 +19,7 @@ public static class SerializationExtensions
     {
         /// <summary>Serializes the value to JSON.</summary>
         /// <returns>The JSON representation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public string Serialize() => System.Text.Json.JsonSerializer.Serialize(value);
     }
 

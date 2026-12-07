@@ -131,10 +131,10 @@ public sealed class ClientFactoryCoverageClosureTests
     {
         var raw = Create.MqttClient();
         var resilient = Create.ResilientMqttClient();
-        IDisposable rawFirst = TestObservableExtensions.Subscribe(raw, static _ => { });
-        IDisposable rawSecond = TestObservableExtensions.Subscribe(raw, static _ => { });
-        IDisposable resilientFirst = resilient.Subscribe(static _ => { });
-        IDisposable resilientSecond = resilient.Subscribe(static _ => { });
+        var rawFirst = TestObservableExtensions.Subscribe(raw, static _ => { });
+        var rawSecond = TestObservableExtensions.Subscribe(raw, static _ => { });
+        var resilientFirst = resilient.Subscribe(static _ => { });
+        var resilientSecond = resilient.Subscribe(static _ => { });
 
         rawFirst.Dispose();
         resilientFirst.Dispose();

@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using MQTTnet.Protocol;
@@ -337,6 +338,7 @@ public static partial class ObservableAsyncBridgeExtensions
     /// <param name="qos">The MQTT quality of service.</param>
     /// <param name="retain">Whether the message is retained.</param>
     /// <returns>The configured MQTT application message.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static MqttApplicationMessage BuildMessage(
         string topic,
         string payload,
@@ -356,6 +358,7 @@ public static partial class ObservableAsyncBridgeExtensions
     /// <param name="qos">The MQTT quality of service.</param>
     /// <param name="retain">Whether the message is retained.</param>
     /// <returns>The configured MQTT application message.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static MqttApplicationMessage BuildMessage(
         string topic,
         byte[] payload,

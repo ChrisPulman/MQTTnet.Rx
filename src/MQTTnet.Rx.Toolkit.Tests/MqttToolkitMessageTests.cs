@@ -149,9 +149,11 @@ public sealed class MqttToolkitMessageTests
 
     /// <summary>Gets first property value bytes as UTF-8.</summary>
     /// <returns>The first property value bytes.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static ReadOnlyMemory<byte> FirstPropertyValueu8() => "first"u8.ToArray();
 
     /// <summary>Gets second property value bytes as UTF-8.</summary>
     /// <returns>The second property value bytes.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static ReadOnlyMemory<byte> SecondPropertyValueu8() => "second"u8.ToArray();
 }

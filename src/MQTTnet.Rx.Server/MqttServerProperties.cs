@@ -12,6 +12,7 @@ namespace MQTTnet.Rx.Server;
 /// <param name="AcceptNewConnections">Whether the server accepts new connections.</param>
 /// <param name="IsStarted">Whether the server is started.</param>
 /// <param name="ServerSessionItems">A copy of the server session-item collection.</param>
+[System.Diagnostics.DebuggerDisplay("MqttServerProperties: {ToString(),nq}")]
 public sealed record MqttServerProperties(
     bool AcceptNewConnections,
     bool IsStarted,

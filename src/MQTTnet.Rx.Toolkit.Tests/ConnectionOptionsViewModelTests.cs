@@ -191,26 +191,13 @@ public sealed partial class ConnectionOptionsViewModelTests
     [Test]
     public async Task BuildClientOptionsRejectsIncompleteAdvancedSecurityOptionsAsync()
     {
-        using var pinnedConnection = new ConnectionOptionsViewModel
-        {
-            UseTls = true,
-            CertificateValidationMode = CertificateValidationMode.PinnedThumbprint,
-        };
+        using var pinnedConnection = new ConnectionOptionsViewModel { UseTls = true, CertificateValidationMode = CertificateValidationMode.PinnedThumbprint, };
         await Assert.That(pinnedConnection.BuildClientOptions).Throws<InvalidOperationException>();
 
-        using var selectionConnection = new ConnectionOptionsViewModel
-        {
-            UseTls = true,
-            CertificateSelectionMode = CertificateSelectionMode.Thumbprint,
-        };
+        using var selectionConnection = new ConnectionOptionsViewModel { UseTls = true, CertificateSelectionMode = CertificateSelectionMode.Thumbprint, };
         await Assert.That(selectionConnection.BuildClientOptions).Throws<InvalidOperationException>();
 
-        using var webSocketConnection = new ConnectionOptionsViewModel
-        {
-            TransportMode = MqttTransportMode.WebSocket,
-            UseWebSocketDeflate = true,
-            WebSocketDeflateClientMaxWindowBits = 1,
-        };
+        using var webSocketConnection = new ConnectionOptionsViewModel { TransportMode = MqttTransportMode.WebSocket, UseWebSocketDeflate = true, WebSocketDeflateClientMaxWindowBits = 1, };
         await Assert.That(webSocketConnection.BuildClientOptions).Throws<InvalidOperationException>();
     }
 

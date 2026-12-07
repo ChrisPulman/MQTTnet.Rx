@@ -65,10 +65,12 @@ public sealed class MainWindowBindingTests
             var expanders = new List<Expander>();
             foreach (var element in window.GetLogicalDescendants())
             {
-                if (element is Expander expander)
+                if (element is not Expander expander)
                 {
-                    expanders.Add(expander);
+                    continue;
                 }
+
+                expanders.Add(expander);
             }
 
             foreach (var expander in expanders)
@@ -81,25 +83,17 @@ public sealed class MainWindowBindingTests
             await Assert.That(HasEditor(window, "will-name")).IsTrue();
             await Assert.That(HasEditor(window, "subscription-name")).IsTrue();
             await Assert.That(HasEditor(window, "challenge-response")).IsTrue();
-            TabControl? workspaceTabs = null;
-            foreach (var element in window.GetLogicalDescendants())
-            {
-                if (element is TabControl tabControl)
-                {
-                    workspaceTabs = tabControl;
-                    break;
-                }
-            }
-
-            var tabs = await Assert.That(workspaceTabs).IsNotNull();
+            var tabs = await Assert.That(FindWorkspaceTabs(window)).IsNotNull();
             tabs.SelectedIndex = 1;
             Dispatcher.UIThread.RunJobs();
             foreach (var element in window.GetLogicalDescendants())
             {
-                if (element is Expander expander)
+                if (element is not Expander expander)
                 {
-                    expander.IsExpanded = true;
+                    continue;
                 }
+
+                expander.IsExpanded = true;
             }
 
             Dispatcher.UIThread.RunJobs();
@@ -110,6 +104,22 @@ public sealed class MainWindowBindingTests
             window.Close();
             File.Delete(layoutPath);
         }
+    }
+
+    /// <summary>Finds the first workspace tab control in the logical tree.</summary>
+    /// <param name="window">The active workspace.</param>
+    /// <returns>The tab control, if present.</returns>
+    private static TabControl? FindWorkspaceTabs(MainWindow window)
+    {
+        foreach (var element in window.GetLogicalDescendants())
+        {
+            if (element is TabControl tabControl)
+            {
+                return tabControl;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Finds an editable metadata value in the rendered workspace.</summary>

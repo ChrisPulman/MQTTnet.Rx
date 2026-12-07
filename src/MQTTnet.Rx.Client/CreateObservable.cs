@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives.Async;
 using ReactiveUI.Primitives.Async.Disposables;
 using ReactiveUI.Primitives.Disposables;
@@ -27,6 +28,7 @@ internal static class CreateObservable
     /// <typeparam name="T">The source element type.</typeparam>
     /// <param name="source">The source to resubscribe.</param>
     /// <returns>An observable that preserves unbounded retry behavior.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<T> RetryForever<T>(IObservable<T> source) =>
         new RetryForeverObservable<T>(source);
 
@@ -35,6 +37,7 @@ internal static class CreateObservable
     /// <param name="addHandler">Attaches the event handler.</param>
     /// <param name="removeHandler">Detaches the event handler.</param>
     /// <returns>A shared observable sequence for the specified event.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<T> FromEvent<T>(
         Action<EventHandler<T>> addHandler,
         Action<EventHandler<T>> removeHandler) =>
@@ -55,6 +58,7 @@ internal static class CreateObservable
     /// <typeparam name="T">The type of notification to observe.</typeparam>
     /// <param name="registerHandler">Registers a handler and returns its disposable registration.</param>
     /// <returns>An asynchronous observable sequence for the registered handler.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservableAsync<T> FromHandlerRegistration<T>(
         Func<Func<T, CancellationToken, ValueTask>, IDisposable> registerHandler) =>
         SignalAsync
@@ -78,6 +82,7 @@ internal static class CreateObservable
     /// <param name="addHandler">Attaches the asynchronous event handler.</param>
     /// <param name="removeHandler">Detaches the asynchronous event handler.</param>
     /// <returns>A shared observable sequence for the specified event.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<T> FromAsyncEvent<T>(
         Action<Func<T, Task>> addHandler,
         Action<Func<T, Task>> removeHandler) =>
@@ -103,6 +108,7 @@ internal static class CreateObservable
     /// <param name="addHandler">Attaches the asynchronous event handler.</param>
     /// <param name="removeHandler">Detaches the asynchronous event handler.</param>
     /// <returns>An asynchronous observable sequence for the specified event.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservableAsync<T> FromAsyncEventSignal<T>(
         Action<Func<T, Task>> addHandler,
         Action<Func<T, Task>> removeHandler) =>
@@ -128,6 +134,7 @@ internal static class CreateObservable
     /// <typeparam name="T">The value type returned by the operation.</typeparam>
     /// <param name="taskFactory">The asynchronous operation to execute.</param>
     /// <returns>An asynchronous observable sequence that emits the operation result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservableAsync<T> FromAsyncTask<T>(
         Func<CancellationToken, Task<T>> taskFactory) =>
         SignalAsync.FromAsync(cancellationToken => new ValueTask<T>(
@@ -137,6 +144,7 @@ internal static class CreateObservable
     /// <param name="taskFactory">The asynchronous operation to execute.</param>
     /// <returns>An asynchronous observable sequence that emits <see cref="RxVoid.Default"/> when the operation
     /// completes.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservableAsync<RxVoid> FromAsyncTask(
         Func<CancellationToken, Task> taskFactory) =>
         SignalAsync.FromAsync(async cancellationToken =>

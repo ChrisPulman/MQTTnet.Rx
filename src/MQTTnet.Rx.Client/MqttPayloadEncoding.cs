@@ -46,6 +46,7 @@ public static class MqttPayloadEncoding
     /// <summary>Builds a finite numeric UTF-8 payload.</summary>
     /// <param name="payload">The numeric payload text.</param>
     /// <returns>The UTF-8 numeric payload bytes.</returns>
+    /// <exception cref="FormatException">The payload represents a non-finite number.</exception>
     private static byte[] BuildNumberPayload(string payload)
     {
         var value = double.Parse(payload, CultureInfo.InvariantCulture);

@@ -26,4 +26,8 @@
     <Using Include="System.Reactive.Unit" Alias="RxUnit" />
     <Using Include="System.Reactive.Unit" Alias="RxVoid" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MQTTnet.Rx.Client.Tests" />
+    <InternalsVisibleTo Include="MQTTnet.Rx.Client.Reactive.Tests" />
+  </ItemGroup>
 </Project>

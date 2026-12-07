@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Server;
 
 #if REACTIVE_SHIM
@@ -46,41 +47,49 @@ public static class MqttServerPropertyExtensions
 
         /// <summary>Captures all public server properties once per subscription.</summary>
         /// <returns>A cold server-property snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttServerProperties> PropertySnapshots() =>
             server.Property(static value => value.Properties());
 
         /// <summary>Captures all public server properties once per asynchronous subscription.</summary>
         /// <returns>A cold asynchronous server-property snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttServerProperties> ObservePropertySnapshots() =>
             server.ObserveProperty(static value => value.Properties());
 
         /// <summary>Reads whether new connections are accepted once per subscription.</summary>
         /// <returns>A cold property projection.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<bool> AcceptNewConnectionsValue() =>
             server.Property(static value => value.AcceptNewConnections);
 
         /// <summary>Reads whether new connections are accepted once per asynchronous subscription.</summary>
         /// <returns>A cold asynchronous property projection.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<bool> ObserveAcceptNewConnections() =>
             server.ObserveProperty(static value => value.AcceptNewConnections);
 
         /// <summary>Copies server session items once per subscription.</summary>
         /// <returns>A cold session-item snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IReadOnlyDictionary<object, object?>> ServerSessionItemsSnapshot() =>
             server.Property(static value => MqttPropertySnapshot.Copy(value.ServerSessionItems));
 
         /// <summary>Copies server session items once per asynchronous subscription.</summary>
         /// <returns>A cold asynchronous session-item snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<IReadOnlyDictionary<object, object?>> ObserveServerSessionItemsSnapshot() =>
             server.ObserveProperty(static value => MqttPropertySnapshot.Copy(value.ServerSessionItems));
 
         /// <summary>Emits the current started state and every subsequent lifecycle transition.</summary>
         /// <returns>A lifecycle-state sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<bool> IsStartedChanges() =>
             SignalFactory.Create<bool>(observer => new ServerStateSubscription(server, observer));
 
         /// <summary>Emits the current started state and every subsequent lifecycle transition asynchronously.</summary>
         /// <returns>An asynchronous lifecycle-state sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<bool> ObserveIsStartedChanges() =>
             SignalAsync.Create<bool>(async (observer, cancellationToken) =>
             {
@@ -91,7 +100,7 @@ public static class MqttServerPropertyExtensions
     }
 
     /// <summary>Serializes and owns a synchronous lifecycle-state subscription.</summary>
-    private sealed class ServerStateSubscription : IDisposable
+    internal sealed class ServerStateSubscription : IDisposable
     {
         /// <summary>Serializes notifications and state changes.</summary>
 #if NET9_0_OR_GREATER
@@ -155,6 +164,23 @@ public static class MqttServerPropertyExtensions
             _server.StoppedAsync -= OnStoppedAsync;
         }
 
+        /// <summary>Publishes one distinct serialized state.</summary>
+        /// <param name="value">The lifecycle state.</param>
+        internal void Publish(bool value)
+        {
+            lock (_gate)
+            {
+                if (_disposed || (_hasValue && _value == value))
+                {
+                    return;
+                }
+
+                _hasValue = true;
+                _value = value;
+                _observer.OnNext(value);
+            }
+        }
+
         /// <summary>Handles a server started event.</summary>
         /// <param name="_">The unused event arguments.</param>
         /// <returns>A completed task.</returns>
@@ -172,30 +198,13 @@ public static class MqttServerPropertyExtensions
             Publish(false);
             return Task.CompletedTask;
         }
-
-        /// <summary>Publishes one distinct serialized state.</summary>
-        /// <param name="value">The lifecycle state.</param>
-        private void Publish(bool value)
-        {
-            lock (_gate)
-            {
-                if (_disposed || (_hasValue && _value == value))
-                {
-                    return;
-                }
-
-                _hasValue = true;
-                _value = value;
-                _observer.OnNext(value);
-            }
-        }
     }
 
     /// <summary>Initializes a new instance of the <see cref="ServerStateAsyncSubscription"/> class.</summary>
     /// <param name="server">The observed server.</param>
     /// <param name="observer">The lifecycle observer.</param>
     /// <param name="cancellationToken">Cancels notifications.</param>
-    private sealed class ServerStateAsyncSubscription(
+    internal sealed class ServerStateAsyncSubscription(
         MqttServer server,
         IObserverAsync<bool> observer,
         CancellationToken cancellationToken) : IAsyncDisposable
@@ -207,7 +216,7 @@ public static class MqttServerPropertyExtensions
         private readonly TaskCompletionSource _initialized = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         /// <summary>Tracks disposal.</summary>
-        private bool _disposed;
+        private int _disposed;
 
         /// <summary>Tracks whether a state has been emitted.</summary>
         private bool _hasValue;
@@ -218,12 +227,11 @@ public static class MqttServerPropertyExtensions
         /// <inheritdoc/>
         public ValueTask DisposeAsync()
         {
-            if (_disposed)
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
             {
                 return ValueTask.CompletedTask;
             }
 
-            _disposed = true;
             server.StartedAsync -= OnStartedAsync;
             server.StoppedAsync -= OnStoppedAsync;
             _ = _initialized.TrySetResult();
@@ -253,34 +261,15 @@ public static class MqttServerPropertyExtensions
             }
         }
 
-        /// <summary>Handles a server started event.</summary>
-        /// <param name="_">The unused event arguments.</param>
-        /// <returns>A task that represents the notification.</returns>
-        private Task OnStartedAsync(EventArgs _) => PublishAfterInitializationAsync(true);
-
-        /// <summary>Handles a server stopped event.</summary>
-        /// <param name="_">The unused event arguments.</param>
-        /// <returns>A task that represents the notification.</returns>
-        private Task OnStoppedAsync(EventArgs _) => PublishAfterInitializationAsync(false);
-
-        /// <summary>Publishes a lifecycle state after the initial notification.</summary>
-        /// <param name="value">The lifecycle state.</param>
-        /// <returns>A task that represents the notification.</returns>
-        private async Task PublishAfterInitializationAsync(bool value)
-        {
-            await _initialized.Task.ConfigureAwait(false);
-            await PublishAsync(value).ConfigureAwait(false);
-        }
-
         /// <summary>Publishes one distinct serialized lifecycle state.</summary>
         /// <param name="value">The lifecycle state.</param>
         /// <returns>A value task that represents the notification.</returns>
-        private async ValueTask PublishAsync(bool value)
+        internal async ValueTask PublishAsync(bool value)
         {
             await _delivery.EnterAsync(CancellationToken.None).ConfigureAwait(false);
             try
             {
-                if (_disposed || (_hasValue && _value == value))
+                if (Volatile.Read(ref _disposed) != 0 || (_hasValue && _value == value))
                 {
                     return;
                 }
@@ -293,6 +282,27 @@ public static class MqttServerPropertyExtensions
             {
                 _delivery.Exit();
             }
+        }
+
+        /// <summary>Handles a server started event.</summary>
+        /// <param name="_">The unused event arguments.</param>
+        /// <returns>A task that represents the notification.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private Task OnStartedAsync(EventArgs _) => PublishAfterInitializationAsync(true);
+
+        /// <summary>Handles a server stopped event.</summary>
+        /// <param name="_">The unused event arguments.</param>
+        /// <returns>A task that represents the notification.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private Task OnStoppedAsync(EventArgs _) => PublishAfterInitializationAsync(false);
+
+        /// <summary>Publishes a lifecycle state after the initial notification.</summary>
+        /// <param name="value">The lifecycle state.</param>
+        /// <returns>A task that represents the notification.</returns>
+        private async Task PublishAfterInitializationAsync(bool value)
+        {
+            await _initialized.Task.ConfigureAwait(false);
+            await PublishAsync(value).ConfigureAwait(false);
         }
     }
 }

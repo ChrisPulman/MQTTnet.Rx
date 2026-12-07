@@ -8,11 +8,11 @@ namespace MQTTnet.Rx.Toolkit.Models;
 internal enum MqttTransportMode
 {
     /// <summary>Connects through a TCP endpoint.</summary>
-    Tcp,
+    Tcp = 0,
 
     /// <summary>Connects through MQTT over WebSockets.</summary>
-    WebSocket,
+    WebSocket = 1,
 
     /// <summary>Connects using an MQTTnet connection URI.</summary>
-    Uri,
+    Uri = 2,
 }

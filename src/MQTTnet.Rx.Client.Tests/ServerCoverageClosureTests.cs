@@ -176,26 +176,36 @@ public class ServerCoverageClosureTests
             ServerCreate.MqttServerWithRetainedMessages(static builder => builder.WithoutDefaultEndpoint().Build()));
     }
 
-    /// <summary>Exercises a synchronous factory with an observer that rejects every value.</summary>
-    /// <typeparam name="T">The observable element type.</typeparam>
+    /// <summary>Exercises synchronous session cleanup after an observer rejects a value.</summary>
     /// <param name="observable">The factory observable to exercise.</param>
-    /// <returns>A task that completes after the bounded retries terminate.</returns>
-    private static async Task ExerciseThrowingObserverAsync<T>(IObservable<T> observable)
+    /// <returns>A task that completes after the rejected session stops.</returns>
+    private static async Task ExerciseThrowingObserverAsync(
+        IObservable<(MQTTnet.Server.MqttServer Server, MqttServerSession Disposable)> observable)
     {
         var attempts = 0;
-        var error = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var received = new TaskCompletionSource<(MQTTnet.Server.MqttServer Server, MqttServerSession Disposable)>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var subscription = observable.Subscribe(
             value =>
             {
-                GC.KeepAlive(value);
                 _ = Interlocked.Increment(ref attempts);
+                value.Server.StoppedAsync += unused =>
+                {
+                    _ = unused;
+                    _ = stopped.TrySetResult();
+                    return Task.CompletedTask;
+                };
+                _ = received.TrySetResult(value);
                 throw new InvalidOperationException("Expected observer failure.");
             },
-            exception => _ = error.TrySetResult(exception));
-        var terminalError = await error.Task.WaitAsync(Timeout);
+            exception => _ = received.TrySetException(exception));
+        var session = await received.Task.WaitAsync(Timeout);
+        await stopped.Task.WaitAsync(Timeout);
 
-        await Assert.That(attempts).IsGreaterThan(0);
-        await Assert.That(terminalError).IsTypeOf<InvalidOperationException>();
+        await Assert.That(session.Disposable.IsDisposed).IsTrue();
+        await Assert.That(session.Server.IsStarted).IsFalse();
+        await Assert.That(Volatile.Read(ref attempts)).IsEqualTo(1);
     }
 
     /// <summary>Exercises an asynchronous factory with an observer that rejects every value.</summary>
@@ -273,6 +283,7 @@ public class ServerCoverageClosureTests
         public int Attempts { get; private set; }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
         /// <inheritdoc/>

@@ -198,15 +198,8 @@ public sealed class OmronPlcBranchCoverageTests
     /// <typeparam name="T">The value type supplied to the formatter.</typeparam>
     /// <param name="value">The value to format.</param>
     /// <returns>The formatter result.</returns>
-    private static string InvokePayloadFormatter<T>(T value)
-    {
-        var formatter = typeof(OmronCreate).GetMethod("ToPayload", BindingFlags.NonPublic | BindingFlags.Static)
-            ?? throw new MissingMethodException(typeof(OmronCreate).FullName, "ToPayload");
-        var result = formatter.MakeGenericMethod(typeof(T)).Invoke(null, [value]);
-        return result is string payload
-            ? payload
-            : throw new InvalidOperationException("The Omron payload formatter did not return a string.");
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static string InvokePayloadFormatter<T>(T value) => OmronCreate.ToPayload(value);
 
     /// <summary>Creates the private write observer through its interface boundary.</summary>
     /// <typeparam name="T">The registered tag type.</typeparam>
@@ -214,24 +207,10 @@ public sealed class OmronPlcBranchCoverageTests
     /// <param name="tag">The typed destination key.</param>
     /// <param name="payloadFactory">The MQTT payload converter.</param>
     /// <returns>The constructed write observer.</returns>
-    private static IObserver<MqttApplicationMessageReceivedEventArgs> CreateWriteObserver<T>(
+    private static OmronCreate.OmronWriteObserver<T> CreateWriteObserver<T>(
         OmronPlcSimulator simulator,
         LogicalTagKey<T> tag,
-        Func<string, T> payloadFactory)
-    {
-        var genericObserver = typeof(OmronCreate).GetNestedType("OmronWriteObserver`1", BindingFlags.NonPublic)
-            ?? throw new MissingMemberException(typeof(OmronCreate).FullName, "OmronWriteObserver<T>");
-        var observerType = genericObserver.MakeGenericType(typeof(T));
-        var instance = Activator.CreateInstance(
-            observerType,
-            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
-            null,
-            [simulator, tag, payloadFactory],
-            CultureInfo.InvariantCulture);
-        return instance is IObserver<MqttApplicationMessageReceivedEventArgs> observer
-            ? observer
-            : throw new InvalidOperationException("The Omron write observer could not be constructed.");
-    }
+        Func<string, T> payloadFactory) => new(simulator, tag, payloadFactory);
 
     /// <summary>Returns null from the conversion contract without null-state suppression.</summary>
     public class NullConvertibleProxy : DispatchProxy

@@ -138,8 +138,7 @@ public sealed class SerialPortApplicationMessageExtensionsTests
             ? clients.ToSignal().PublishSerialPort(serial, starts.ToSignal(), ends.ToSignal(), FrameTimeout, factory).ToObservable()
             : clients.PublishSerialPort(serial, starts, ends, FrameTimeout, factory);
         var operation = publisher.FirstAsync(Timeout);
-        var failedSource = startMarker ? starts : ends;
-        failedSource.OnError(new InvalidOperationException("marker failed"));
+        (startMarker ? starts : ends).OnError(new InvalidOperationException("marker failed"));
         await Assert.That(async () => await operation).Throws<InvalidOperationException>();
     }
 
@@ -206,6 +205,7 @@ public sealed class SerialPortApplicationMessageExtensionsTests
 
     /// <summary>Creates a message containing MQTT delivery and metadata properties.</summary>
     /// <returns>The complete message.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static MqttApplicationMessage CreateMessage() => new MqttApplicationMessageBuilder()
         .WithTopic("serial/full")
         .WithPayload("serial-value")

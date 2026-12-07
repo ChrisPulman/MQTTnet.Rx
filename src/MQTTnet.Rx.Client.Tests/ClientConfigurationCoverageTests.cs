@@ -121,10 +121,7 @@ public sealed class ClientConfigurationCoverageTests
     {
         // Arrange
         var stringProperties = new Dictionary<string, string> { [ClientId] = Payload };
-        var segmentProperties = new Dictionary<string, ArraySegment<byte>>
-        {
-            [ClientId] = new(BinaryPayload),
-        };
+        var segmentProperties = new Dictionary<string, ArraySegment<byte>> { [ClientId] = new(BinaryPayload), };
         var memoryProperties = new Dictionary<string, ReadOnlyMemory<byte>> { [ClientId] = BinaryPayload };
         var builder = new MqttClientOptionsBuilder().WithTcpServer(IotHubHostname);
 

@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Diagnostics.Logger;
 using MQTTnet.Internal;
 using MQTTnet.Packets;
@@ -161,55 +162,89 @@ internal sealed partial class ResilientMqttClient
     public bool IsStarted => _connectionCancellationToken is not null;
 
     /// <summary>Gets the options used to configure the resilient MQTT client.</summary>
-    public ResilientMqttClientOptions? Options { get; private set; }
+    public ResilientMqttClientOptions? Options { get; internal set; }
 
     /// <summary>Gets the number of messages pending publication.</summary>
     public int PendingApplicationMessagesCount => _messageQueue.Count;
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterApplicationMessageProcessedHandler(
         Func<ApplicationMessageProcessedEventArgs, CancellationToken, ValueTask> handler) =>
         RegisterHandler(_applicationMessageProcessedEvent, handler);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterApplicationMessageReceivedHandler(
         Func<MqttApplicationMessageReceivedEventArgs, CancellationToken, ValueTask> handler) =>
         RegisterHandler(_applicationMessageReceivedEvent, handler);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterApplicationMessageSkippedHandler(
         Func<ApplicationMessageSkippedEventArgs, CancellationToken, ValueTask> handler) =>
         RegisterHandler(_applicationMessageSkippedEvent, handler);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterConnectedHandler(
         Func<MqttClientConnectedEventArgs, CancellationToken, ValueTask> handler) =>
         RegisterHandler(_connectedEvent, handler);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterConnectingFailedHandler(
         Func<ConnectingFailedEventArgs, CancellationToken, ValueTask> handler) =>
         RegisterHandler(_connectingFailedEvent, handler);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterConnectionStateChangedHandler(
         Func<EventArgs, CancellationToken, ValueTask> handler) =>
         RegisterHandler(_connectionStateChangedEvent, handler);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterDisconnectedHandler(
         Func<MqttClientDisconnectedEventArgs, CancellationToken, ValueTask> handler) =>
         RegisterHandler(_disconnectedEvent, handler);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterSynchronizingSubscriptionsFailedHandler(
         Func<ResilientProcessFailedEventArgs, CancellationToken, ValueTask> handler) =>
         RegisterHandler(_synchronizingSubscriptionsFailedEvent, handler);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterSubscriptionsChangedHandler(
         Func<SubscriptionsChangedEventArgs, CancellationToken, ValueTask> handler) =>
         RegisterHandler(_subscriptionsChangedEvent, handler);
+
+    /// <summary>Handles an exception raised while synchronizing subscriptions.</summary>
+    /// <param name="exception">The exception that was thrown during synchronization.</param>
+    /// <param name="addedSubscriptions">The subscriptions that were added, if any.</param>
+    /// <param name="removedSubscriptions">The subscriptions that were removed, if any.</param>
+    /// <returns>A task that represents the asynchronous notification operation.</returns>
+    internal async Task HandleSubscriptionExceptionAsync(
+        Exception exception,
+        List<MqttTopicFilter>? addedSubscriptions,
+        List<string>? removedSubscriptions)
+    {
+        _logger.Warning(exception, "Synchronizing subscriptions failed.");
+
+        var eventArgs = new ResilientProcessFailedEventArgs(
+            exception,
+            addedSubscriptions,
+            removedSubscriptions);
+        SynchronizingSubscriptionsFailedEvent?.Invoke(this, eventArgs);
+        if (!_synchronizingSubscriptionsFailedEvent.HasHandlers)
+        {
+            return;
+        }
+
+        await _synchronizingSubscriptionsFailedEvent.InvokeAsync(eventArgs).ConfigureAwait(false);
+    }
 
     /// <summary>Registers an awaited event handler and returns its removal registration.</summary>
     /// <typeparam name="T">The notification type.</typeparam>
@@ -280,31 +315,6 @@ internal sealed partial class ResilientMqttClient
         var newTimeoutToken = CancellationTokenSource.CreateLinkedTokenSource(linkedToken);
         newTimeoutToken.CancelAfter(Options!.ClientOptions!.Timeout);
         return newTimeoutToken;
-    }
-
-    /// <summary>Handles an exception raised while synchronizing subscriptions.</summary>
-    /// <param name="exception">The exception that was thrown during synchronization.</param>
-    /// <param name="addedSubscriptions">The subscriptions that were added, if any.</param>
-    /// <param name="removedSubscriptions">The subscriptions that were removed, if any.</param>
-    /// <returns>A task that represents the asynchronous notification operation.</returns>
-    private async Task HandleSubscriptionExceptionAsync(
-        Exception exception,
-        List<MqttTopicFilter>? addedSubscriptions,
-        List<string>? removedSubscriptions)
-    {
-        _logger.Warning(exception, "Synchronizing subscriptions failed.");
-
-        var eventArgs = new ResilientProcessFailedEventArgs(
-            exception,
-            addedSubscriptions,
-            removedSubscriptions);
-        SynchronizingSubscriptionsFailedEvent?.Invoke(this, eventArgs);
-        if (!_synchronizingSubscriptionsFailedEvent.HasHandlers)
-        {
-            return;
-        }
-
-        await _synchronizingSubscriptionsFailedEvent.InvokeAsync(eventArgs).ConfigureAwait(false);
     }
 
     /// <summary>Publishes the results of subscription synchronization.</summary>

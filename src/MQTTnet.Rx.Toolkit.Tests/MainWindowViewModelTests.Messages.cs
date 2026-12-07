@@ -51,15 +51,17 @@ public sealed partial class MainWindowViewModelTests
         model.Connection.Port = ((IPEndPoint)listener.LocalEndpoint).Port;
         model.Connection.Host = IPAddress.Loopback.ToString();
         var command = model.ConnectCommand.Execute().FirstAsync();
-        using var accepted = await listener.AcceptTcpClientAsync(timeout.Token);
-        DrainUi(pending);
-        await Assert.That(model.IsBusy).IsTrue();
-        var statusBeforeContention = model.Status;
-        await model.SubscribeCommand.Execute().FirstAsync();
-        await Assert.That(model.IsBusy).IsTrue();
-        await Assert.That(model.Status).IsEqualTo(statusBeforeContention);
-        await Assert.That(model.LogEntries[0].Message).IsEqualTo("Another MQTT operation is already running.");
-        accepted.Dispose();
+        using (var accepted = await listener.AcceptTcpClientAsync(timeout.Token))
+        {
+            DrainUi(pending);
+            await Assert.That(model.IsBusy).IsTrue();
+            var statusBeforeContention = model.Status;
+            await model.SubscribeCommand.Execute().FirstAsync();
+            await Assert.That(model.IsBusy).IsTrue();
+            await Assert.That(model.Status).IsEqualTo(statusBeforeContention);
+            await Assert.That(model.LogEntries[0].Message).IsEqualTo("Another MQTT operation is already running.");
+        }
+
         await command.WaitAsync(timeout.Token);
         DrainUi(pending);
         await Assert.That(model.IsBusy).IsFalse();

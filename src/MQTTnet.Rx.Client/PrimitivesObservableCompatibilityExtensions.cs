@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives.Disposables;
 #if REACTIVE_SHIM
 using ReactiveUI.Primitives.Reactive.Signals;
@@ -132,20 +133,25 @@ internal static class PrimitivesObservableCompatibilityExtensions
         public TKey Key { get; } = key;
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable Subscribe(IObserver<T> observer) => _signal.Subscribe(observer);
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Dispose() => _signal.Dispose();
 
         /// <summary>Completes the group.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => _signal.OnCompleted();
 
         /// <summary>Terminates the group with an error.</summary>
         /// <param name="error">The terminal error.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => _signal.OnError(error);
 
         /// <summary>Publishes an element to the group.</summary>
         /// <param name="value">The element to publish.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => _signal.OnNext(value);
     }
 
@@ -286,6 +292,7 @@ internal static class PrimitivesObservableCompatibilityExtensions
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => Resubscribe();
 
         /// <inheritdoc/>

@@ -8,17 +8,17 @@ namespace MQTTnet.Rx.Toolkit.Models;
 internal enum CertificateValidationMode
 {
     /// <summary>Use MQTTnet and platform default certificate validation.</summary>
-    System,
+    System = 0,
 
     /// <summary>Use a pinned server certificate thumbprint.</summary>
-    PinnedThumbprint,
+    PinnedThumbprint = 1,
 
     /// <summary>Accept every server certificate.</summary>
-    AllowAll,
+    AllowAll = 2,
 
     /// <summary>Reject every server certificate.</summary>
-    RejectAll,
+    RejectAll = 3,
 
     /// <summary>Use an injected validation callback.</summary>
-    Callback,
+    Callback = 4,
 }

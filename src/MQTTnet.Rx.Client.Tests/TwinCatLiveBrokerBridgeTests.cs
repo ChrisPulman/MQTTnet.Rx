@@ -120,7 +120,7 @@ public sealed partial class TwinCatLiveBrokerBridgeTests
         using var ads = CreateAdsClient();
         using var hash = CreateHashTable();
         IRxTcAdsClient adsContract = ads;
-        IHashTableRx hashContract = hash;
+        var hashContract = hash;
         var asyncClients = SignalAsync.Return(broker.BridgeClient);
 
         await AssertRawPublishAsync(
@@ -179,7 +179,7 @@ public sealed partial class TwinCatLiveBrokerBridgeTests
         using var processed = new TestSignal<ApplicationMessageProcessedEventArgs>();
         var resilient = CreateLiveResilientClient(broker.BridgeClient, processed);
         IRxTcAdsClient adsContract = ads;
-        IHashTableRx hashContract = hash;
+        var hashContract = hash;
         var clients = Signal.Emit(resilient);
         var asyncClients = SignalAsync.Return(resilient);
 
@@ -338,7 +338,7 @@ public sealed partial class TwinCatLiveBrokerBridgeTests
         using var ads = CreateAdsClient();
         using var hash = CreateHashTable();
         IRxTcAdsClient adsContract = ads;
-        IHashTableRx hashContract = hash;
+        var hashContract = hash;
         await ValidateRawDependenciesAsync(adsContract, hashContract);
         await ValidateResilientDependenciesAsync(adsContract, hashContract);
         await ValidateAsyncRawDependenciesAsync(adsContract, hashContract);

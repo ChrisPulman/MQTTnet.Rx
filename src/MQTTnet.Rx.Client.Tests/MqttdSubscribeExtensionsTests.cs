@@ -36,10 +36,7 @@ public sealed class MqttdSubscribeExtensionsTests
     private const string MessageTopic = "test/topic";
 
     /// <summary>Gets the serializer settings used to ignore null values during serialization.</summary>
-    private static readonly JsonSerializerOptions IgnoreNullValuesSerializerOptions = new()
-    {
-        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
-    };
+    private static readonly JsonSerializerOptions IgnoreNullValuesSerializerOptions = new() { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull, };
 
     /// <summary>Tests that ToDictionary converts a JSON payload to a dictionary.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>

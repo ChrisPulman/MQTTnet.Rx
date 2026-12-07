@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.Server.Reactive;
 #else
@@ -15,12 +17,14 @@ internal static class CreateObservable
     /// <typeparam name="T">The operation result type.</typeparam>
     /// <param name="operation">The task factory.</param>
     /// <returns>A cold observable operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<T> FromTask<T>(Func<CancellationToken, Task<T>> operation) =>
         SignalFactory.FromAsync(operation);
 
     /// <summary>Wraps a cancellable task as a cold observable operation.</summary>
     /// <param name="operation">The task factory.</param>
     /// <returns>A cold observable operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<RxVoid> FromTask(Func<CancellationToken, Task> operation) =>
         SignalFactory.FromAsync(async cancellationToken =>
         {
@@ -32,12 +36,14 @@ internal static class CreateObservable
     /// <typeparam name="T">The operation result type.</typeparam>
     /// <param name="operation">The task factory.</param>
     /// <returns>A cold asynchronous observable operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservableAsync<T> FromTaskSignal<T>(Func<CancellationToken, Task<T>> operation) =>
         SignalAsync.FromAsync(cancellationToken => new ValueTask<T>(operation(cancellationToken)));
 
     /// <summary>Wraps a cancellable task as a cold asynchronous observable operation.</summary>
     /// <param name="operation">The task factory.</param>
     /// <returns>A cold asynchronous observable operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservableAsync<RxVoid> FromTaskSignal(Func<CancellationToken, Task> operation) =>
         SignalAsync.FromAsync(async cancellationToken =>
         {
@@ -50,6 +56,7 @@ internal static class CreateObservable
     /// <param name="addHandler">Adds an asynchronous event handler.</param>
     /// <param name="removeHandler">Removes an asynchronous event handler.</param>
     /// <returns>A shared observable event sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<T> FromAsyncEvent<T>(
         Action<Func<T, Task>> addHandler,
         Action<Func<T, Task>> removeHandler) =>
@@ -74,6 +81,7 @@ internal static class CreateObservable
     /// <param name="addHandler">Adds an asynchronous event handler.</param>
     /// <param name="removeHandler">Removes an asynchronous event handler.</param>
     /// <returns>An asynchronous observable event sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservableAsync<T> FromAsyncEventSignal<T>(
         Action<Func<T, Task>> addHandler,
         Action<Func<T, Task>> removeHandler) =>

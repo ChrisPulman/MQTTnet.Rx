@@ -57,16 +57,14 @@ public sealed class SerialPortBinaryMqttExtensionsTests
         serial.When(static port => port.Write(Arg.Any<ReadOnlyMemory<byte>>()))
             .Do(call => written = call.Arg<ReadOnlyMemory<byte>>().ToArray());
         var subscribed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var mqtt = new ScriptedMqttClient
+        var subscribeHandler = (MqttClientSubscribeOptions _, CancellationToken _) =>
         {
-            SubscribeHandler = (_, _) =>
-            {
-                _ = subscribed.TrySetResult();
-                return Task.FromResult(new MqttClientSubscribeResult(0, [], string.Empty, []));
-            },
+            _ = subscribed.TrySetResult();
+            return Task.FromResult(new MqttClientSubscribeResult(0, [], string.Empty, []));
         };
+        using var mqtt = new ScriptedMqttClient { SubscribeHandler = subscribeHandler };
         var clients = Signal.Emit<IMqttClient>(mqtt);
-        using var lifetime = asynchronous
+        var lifetime = asynchronous
             ? clients.ToSignal().SubscribeSerialPortWriteBytes(topic, serial)
             : clients.SubscribeSerialPortWriteBytes(topic, serial);
         await subscribed.Task.WaitAsync(Timeout);
@@ -143,7 +141,7 @@ public sealed class SerialPortBinaryMqttExtensionsTests
         serial.When(static port => port.Write(Arg.Any<ReadOnlyMemory<byte>>()))
             .Do(call => written = call.Arg<ReadOnlyMemory<byte>>().ToArray());
         var clients = Signal.Emit(managed);
-        using var lifetime = asynchronous
+        var lifetime = asynchronous
             ? clients.ToSignal().SubscribeSerialPortWriteBytes(topic, serial)
             : clients.SubscribeSerialPortWriteBytes(topic, serial);
         var message = new MqttApplicationMessage { Topic = topic, Payload = new(expected) };

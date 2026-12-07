@@ -272,7 +272,7 @@ public sealed class BridgeOperationsCoverageTests
             TestDataHelpers.CreateMessageReceivedArgs("home/living/temperature", "{\"value\":22}"),
             TestDataHelpers.CreateMessageReceivedArgs("home/kitchen/humidity", "invalid-json")
         ];
-        IObservable<MqttApplicationMessageReceivedEventArgs> messageObservable =
+        var messageObservable =
             Signal.FromEnumerable(messageItems);
         return messageObservable.ToSignal();
     }

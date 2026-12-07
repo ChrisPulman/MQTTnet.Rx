@@ -3,27 +3,32 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using MQTTnet.Packets;
 using MQTTnet.Protocol;
 using ReactiveUI.Primitives.Async;
 
+#if REACTIVE_SHIM
+using ClientImplementation = MQTTnet.Rx.Client.Reactive.ResilientClient.Internal.ResilientMqttClient;
+using ClientInternals = MQTTnet.Rx.Client.Reactive.ResilientClient.Internal;
+#else
+using ClientImplementation = MQTTnet.Rx.Client.ResilientClient.Internal.ResilientMqttClient;
+using ClientInternals = MQTTnet.Rx.Client.ResilientClient.Internal;
+#endif
+
 namespace MQTTnet.Rx.Client.Tests;
 
-/// <summary>Provides reflection and deterministic test infrastructure for resilient-client coverage.</summary>
+/// <summary>Provides deterministic test infrastructure for resilient-client coverage.</summary>
 public partial class Wave2ResilientCoverageTests
 {
     /// <summary>Creates the internal resilient client around a scripted MQTT client.</summary>
     /// <param name="internalClient">The underlying MQTT client.</param>
     /// <returns>The resilient client instance.</returns>
-    private static IResilientMqttClient CreateClient(IMqttClient internalClient)
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static ClientImplementation CreateClient(IMqttClient internalClient)
     {
         var factory = new MqttClientFactory();
-        return GetInvocationResult<IResilientMqttClient>(
-            CreateInternal(
-                GetClientAssemblyType(ResilientClientTypeName),
-                internalClient,
-                factory.DefaultLogger),
-            ResilientClientTypeName);
+        return new(internalClient, factory.DefaultLogger);
     }
 
     /// <summary>Creates deterministic resilient-client options.</summary>
@@ -52,36 +57,45 @@ public partial class Wave2ResilientCoverageTests
     /// <param name="topic">The MQTT topic.</param>
     /// <returns>The managed application message.</returns>
     private static ResilientMqttApplicationMessage CreateManagedMessage(string topic) =>
-        new()
-        {
-            Id = Guid.NewGuid(),
-            ApplicationMessage = new()
-            {
-                Topic = topic,
-                QualityOfServiceLevel = MqttQualityOfServiceLevel.AtMostOnce,
-            },
-        };
+        new() { Id = Guid.NewGuid(), ApplicationMessage = new() { Topic = topic, QualityOfServiceLevel = MqttQualityOfServiceLevel.AtMostOnce, }, };
 
     /// <summary>Gets an internal type from the client assembly.</summary>
     /// <param name="typeName">The fully qualified type name.</param>
     /// <returns>The resolved type.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>typeof(Create).Assembly.GetType(typeName, throwOnError: true)</c> is <see langword="null"/>.</exception>
     private static Type GetClientAssemblyType(string typeName) =>
-        typeof(Create).Assembly.GetType(typeName, throwOnError: true)
-        ?? throw new InvalidOperationException($"The {typeName} type could not be resolved.");
+        typeName switch
+        {
+            ResilientClientTypeName => typeof(ClientImplementation),
+            StorageManagerTypeName => typeof(ClientInternals.ResilientMqttClientStorageManager),
+            ResilientMessageBuilderTypeName => typeof(ClientInternals.ResilientMqttApplicationMessageBuilder),
+            SendSubscriptionResultsTypeName => typeof(ClientInternals.SendSubscriptionResults),
+            _ => throw new InvalidOperationException($"The {typeName} type could not be resolved."),
+        };
 
-    /// <summary>Creates an internal object through reflection.</summary>
+    /// <summary>Creates an internal object through its typed constructor.</summary>
     /// <param name="type">The object type.</param>
     /// <param name="arguments">The constructor arguments.</param>
     /// <returns>The created object.</returns>
+    /// <exception cref="TargetInvocationException">A constructor rejected its arguments.</exception>
     private static object CreateInternal(Type type, params object?[] arguments)
     {
-        return Activator.CreateInstance(
-            type,
-            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
-            binder: null,
-            arguments,
-            culture: null)
-            ?? throw new InvalidOperationException($"The {type.FullName} instance could not be created.");
+        try
+        {
+            return type.Name switch
+            {
+                "ResilientMqttApplicationMessageBuilder" => new ClientInternals.ResilientMqttApplicationMessageBuilder(),
+                "ResilientMqttClientStorageManager" => new ClientInternals.ResilientMqttClientStorageManager((IResilientMqttClientStorage)arguments[0]!),
+                "SendSubscriptionResults" => new ClientInternals.SendSubscriptionResults(
+                    (List<MqttClientSubscribeResult>)arguments[0]!,
+                    (List<MqttClientUnsubscribeResult>)arguments[1]!),
+                _ => new ClientImplementation((IMqttClient)arguments[0]!, (MQTTnet.Diagnostics.Logger.IMqttNetLogger)arguments[1]!),
+            };
+        }
+        catch (ArgumentException exception)
+        {
+            throw new TargetInvocationException(exception);
+        }
     }
 
     /// <summary>Invokes an instance method with exact parameter types.</summary>
@@ -90,99 +104,86 @@ public partial class Wave2ResilientCoverageTests
     /// <param name="parameterTypes">The exact parameter types.</param>
     /// <param name="arguments">The invocation arguments.</param>
     /// <returns>The invocation result.</returns>
-    private static object? InvokeInstance(
-        object instance,
-        string methodName,
-        Type[] parameterTypes,
-        object?[] arguments)
+    /// <exception cref="TargetInvocationException">The builder operation failed.</exception>
+    private static object? InvokeInstance(object instance, string methodName, Type[] parameterTypes, object?[] arguments)
     {
-        var method = instance.GetType().GetMethod(
-            methodName,
-            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
-            binder: null,
-            parameterTypes,
-            modifiers: null)
-            ?? throw new MissingMethodException(instance.GetType().FullName, methodName);
-        return method.Invoke(instance, arguments);
+        var builder = (ClientInternals.ResilientMqttApplicationMessageBuilder)instance;
+        try
+        {
+            return methodName switch
+            {
+                "WithId" => builder.WithId((Guid)arguments[0]!),
+                "Build" => builder.Build(),
+                _ when parameterTypes[0] == typeof(MqttApplicationMessage) => builder.WithApplicationMessage((MqttApplicationMessage)arguments[0]!),
+                _ => builder.WithApplicationMessage((Action<MqttApplicationMessageBuilder>)arguments[0]!),
+            };
+        }
+        catch (ArgumentException exception)
+        {
+            throw new TargetInvocationException(exception);
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw new TargetInvocationException(exception);
+        }
     }
 
     /// <summary>Invokes a static method with exact parameter types.</summary>
-    /// <param name="type">The declaring type.</param>
     /// <param name="methodName">The method name.</param>
-    /// <param name="parameterTypes">The exact parameter types.</param>
     /// <param name="arguments">The invocation arguments.</param>
     /// <returns>The invocation result.</returns>
-    private static object? InvokeStatic(Type type, string methodName, Type[] parameterTypes, object?[] arguments)
-    {
-        var method = type.GetMethod(
-            methodName,
-            BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic,
-            binder: null,
-            parameterTypes,
-            modifiers: null)
-            ?? throw new MissingMethodException(type.FullName, methodName);
-        return method.Invoke(null, arguments);
-    }
+    /// <exception cref="TargetInvocationException">The builder operation failed.</exception>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static TimeSpan InvokeStatic(string methodName, object?[] arguments) =>
+        ClientImplementation.GetRemainingTime(GetInvocationResult<DateTime>(arguments[0], methodName));
 
     /// <summary>Invokes a private task-returning method.</summary>
     /// <param name="instance">The target instance.</param>
     /// <param name="methodName">The method name.</param>
     /// <param name="arguments">The invocation arguments.</param>
     /// <returns>The method task.</returns>
-    private static Task InvokeTaskCoreAsync(object instance, string methodName, params object?[] arguments)
-    {
-        var method = instance.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(instance.GetType().FullName, methodName);
-        return method.Invoke(instance, arguments) as Task
-            ?? throw new InvalidOperationException($"The {methodName} invocation did not return a task.");
-    }
+    /// <exception cref="InvalidOperationException">Thrown when <c>method.Invoke(instance, arguments) as Task</c> is <see langword="null"/>.</exception>
+    private static Task InvokeTaskCoreAsync(object instance, string methodName, params object?[] arguments) =>
+        instance is ClientImplementation implementation ? methodName switch
+        {
+            "TryPublishQueuedMessageAsync" => implementation.TryPublishQueuedMessageAsync(
+                GetInvocationResult<ResilientMqttApplicationMessage>(arguments[0], methodName),
+                GetInvocationResult<CancellationToken>(arguments[1], methodName)),
+            "PublishReconnectSubscriptionsAsync" => implementation.PublishReconnectSubscriptionsAsync(GetInvocationResult<CancellationToken>(arguments[0], methodName)),
+            "TryMaintainConnectionAsync" => implementation.TryMaintainConnectionAsync(GetInvocationResult<CancellationToken>(arguments[0], methodName)),
+            "PublishQueuedMessagesAsync" => implementation.PublishQueuedMessagesAsync(GetInvocationResult<CancellationToken>(arguments[0], methodName)),
+            _ => implementation.HandleSubscriptionExceptionAsync(GetInvocationResult<Exception>(arguments[0], methodName), (List<MqttTopicFilter>?)arguments[1], (List<string>?)arguments[2]),
+        } : ((ClientInternals.ResilientMqttClientStorageManager)instance)
+            .RemoveAsync(GetInvocationResult<ResilientMqttApplicationMessage>(arguments[0], methodName));
 
     /// <summary>Invokes and awaits a private task-returning method.</summary>
     /// <param name="instance">The target instance.</param>
     /// <param name="methodName">The method name.</param>
     /// <param name="arguments">The invocation arguments.</param>
     /// <returns>A task representing the method invocation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Task InvokeTaskAsync(object instance, string methodName, params object?[] arguments) =>
         InvokeTaskCoreAsync(instance, methodName, arguments);
 
     /// <summary>Assigns the private options property.</summary>
     /// <param name="client">The resilient client.</param>
     /// <param name="options">The options value.</param>
-    private static void SetOptions(IResilientMqttClient client, ResilientMqttClientOptions? options)
-    {
-        var property = client.GetType().GetProperty(nameof(IResilientMqttClient.Options))
-            ?? throw new MissingMemberException("The resilient client options property could not be resolved.");
-        property.SetValue(client, options);
-    }
+    private static void SetOptions(IResilientMqttClient client, ResilientMqttClientOptions? options) =>
+        ((ClientImplementation)client).Options = options;
 
     /// <summary>Creates and assigns a storage manager to the resilient client.</summary>
     /// <param name="client">The resilient client.</param>
     /// <param name="storage">The storage implementation.</param>
-    private static void SetStorageManager(IResilientMqttClient client, IResilientMqttClientStorage storage)
-    {
-        var manager = CreateInternal(GetClientAssemblyType(StorageManagerTypeName), storage);
-        var field = client.GetType().GetField("_storageManager", BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new MissingFieldException(client.GetType().FullName, "_storageManager");
-        field.SetValue(client, manager);
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void SetStorageManager(IResilientMqttClient client, IResilientMqttClientStorage storage) =>
+        ((ClientImplementation)client).SetStorage(storage);
 
     /// <summary>Gets the private reconnect-subscription dictionary.</summary>
     /// <param name="client">The resilient client.</param>
     /// <returns>The reconnect-subscription dictionary.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Dictionary<string, MqttTopicFilter> GetReconnectSubscriptions(IResilientMqttClient client) =>
-        GetFieldValue<Dictionary<string, MqttTopicFilter>>(client, "_reconnectSubscriptions");
-
-    /// <summary>Gets a private field value.</summary>
-    /// <typeparam name="T">The field value type.</typeparam>
-    /// <param name="instance">The target instance.</param>
-    /// <param name="fieldName">The field name.</param>
-    /// <returns>The field value.</returns>
-    private static T GetFieldValue<T>(object instance, string fieldName)
-    {
-        var field = instance.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new MissingFieldException(instance.GetType().FullName, fieldName);
-        return GetInvocationResult<T>(field.GetValue(instance), fieldName);
-    }
+        ((ClientImplementation)client).ReconnectSubscriptions;
 
     /// <summary>Creates a null reference for argument-validation tests.</summary>
     /// <typeparam name="T">The reference type to represent as null.</typeparam>
@@ -199,6 +200,7 @@ public partial class Wave2ResilientCoverageTests
     /// <param name="result">The reflection result.</param>
     /// <param name="operationName">The operation that produced the result.</param>
     /// <returns>The typed reflection result.</returns>
+    /// <exception cref="InvalidOperationException">The result does not have the expected type.</exception>
     private static T GetInvocationResult<T>(object? result, string operationName) =>
         result is T typedResult
             ? typedResult
@@ -239,6 +241,7 @@ public partial class Wave2ResilientCoverageTests
         internal List<ResilientMqttApplicationMessage> LastSavedMessages { get; private set; } = [];
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<IList<ResilientMqttApplicationMessage>> LoadQueuedMessagesAsync() =>
             Task.FromResult<IList<ResilientMqttApplicationMessage>>([]);
 

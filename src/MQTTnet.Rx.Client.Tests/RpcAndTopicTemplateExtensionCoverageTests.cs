@@ -188,7 +188,7 @@ public sealed class RpcAndTopicTemplateExtensionCoverageTests
     public async Task RpcSynchronousExecuteWrappers_CancelUpstreamOperationWhenDisposedAsync()
     {
         using var client = new RecordingRpcClient { KeepCancellationExecutePending = true };
-        using var subscription = client.Execute(TimeSpan.FromSeconds(PendingTimeoutSeconds), "pending", PendingBinaryPayload).Subscribe(
+        var subscription = client.Execute(TimeSpan.FromSeconds(PendingTimeoutSeconds), "pending", PendingBinaryPayload).Subscribe(
             static _ => { },
             static _ => { });
         var token = await client.CapturedCancellationToken.Task.WaitAsync(OperationTimeout);
@@ -430,8 +430,8 @@ public sealed class RpcAndTopicTemplateExtensionCoverageTests
     {
         using var client = new MockMqttClient();
         var template = MqttTopicTemplateReactiveExtensions.TopicTemplate(TemperatureTemplate);
-        IObservable<MqttApplicationMessageReceivedEventArgs> source = Signal.None<MqttApplicationMessageReceivedEventArgs>();
-        IObservableAsync<MqttApplicationMessageReceivedEventArgs> asyncSource =
+        var source = Signal.None<MqttApplicationMessageReceivedEventArgs>();
+        var asyncSource =
             SignalAsync.None<MqttApplicationMessageReceivedEventArgs>();
         var message = new MqttApplicationMessageBuilder().WithTopic(RequestTopic).WithResponseTopic(ResponseTopic).Build();
         var missingResponseMessage = new MqttApplicationMessageBuilder().WithTopic("requests/empty").Build();
@@ -510,11 +510,7 @@ public sealed class RpcAndTopicTemplateExtensionCoverageTests
         public MqttRpcTopicPair CreateRpcTopics(TopicGenerationContext context)
         {
             ArgumentNullException.ThrowIfNull(context);
-            return new MqttRpcTopicPair
-            {
-                RequestTopic = $"rpc/{context.MethodName}",
-                ResponseTopic = $"rpc/{context.MethodName}/response",
-            };
+            return new MqttRpcTopicPair { RequestTopic = $"rpc/{context.MethodName}", ResponseTopic = $"rpc/{context.MethodName}/response", };
         }
     }
 
@@ -600,7 +596,7 @@ public sealed class RpcAndTopicTemplateExtensionCoverageTests
             }
 
             var pending = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
-            _ = cancellationToken.Register(
+            _ = cancellationToken.UnsafeRegister(
                 static state =>
                 {
                     if (state is TaskCompletionSource<byte[]> completion)

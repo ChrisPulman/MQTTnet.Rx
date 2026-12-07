@@ -100,7 +100,7 @@ public sealed class OmronPlcLiveBridgeTests
         await using var broker = await LiveMqttBroker.StartAsync();
         _ = await broker.ConnectClientsAsync();
         using var simulator = new OmronPlcSimulator();
-        IObservableAsync<IMqttClient> clients = broker.Bridge.ToSignal();
+        var clients = broker.Bridge.ToSignal();
         var publishTag = new PlcTag<bool>("RawAsyncPublished", "D110.0");
         var publishKey = new LogicalTagKey<bool>(publishTag.TagName);
         simulator.Seed(publishTag, false);
@@ -174,7 +174,7 @@ public sealed class OmronPlcLiveBridgeTests
         var writeTag = new PlcTag<short>("ResilientSyncWritten", "D121");
         var writeKey = new LogicalTagKey<short>(writeTag.TagName);
         simulator.Seed(writeTag, (short)0);
-        using var bridgeSubscription = await broker.SubscribeWhenReadyAsync(
+        var bridgeSubscription = await broker.SubscribeWhenReadyAsync(
             subscribeTopic,
             () => OmronCreate.SubscribeOmronPlcTag(
                 clients,
@@ -233,7 +233,7 @@ public sealed class OmronPlcLiveBridgeTests
         var writeTag = new PlcTag<long>("ResilientAsyncWritten", "D131");
         var writeKey = new LogicalTagKey<long>(writeTag.TagName);
         simulator.Seed(writeTag, 0L);
-        using var bridgeSubscription = await broker.SubscribeWhenReadyAsync(
+        var bridgeSubscription = await broker.SubscribeWhenReadyAsync(
             subscribeTopic,
             () => OmronAsyncCreate.SubscribeOmronPlcTag(
                 clients,
@@ -264,6 +264,7 @@ public sealed class OmronPlcLiveBridgeTests
     /// <param name="broker">The broker that receives the resilient connection.</param>
     /// <param name="clientName">The unique client-name prefix.</param>
     /// <returns>The configured resilient-client stream.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static IObservable<IResilientMqttClient> CreateResilientClients(
         LiveMqttBroker broker,
         string clientName) =>
@@ -276,6 +277,7 @@ public sealed class OmronPlcLiveBridgeTests
     /// <param name="broker">The broker that receives the resilient connection.</param>
     /// <param name="clientName">The unique client-name prefix.</param>
     /// <returns>The configured asynchronous resilient-client stream.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static IObservableAsync<IResilientMqttClient> CreateResilientAsyncClients(
         LiveMqttBroker broker,
         string clientName) =>

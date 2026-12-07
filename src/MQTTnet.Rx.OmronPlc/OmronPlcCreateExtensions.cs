@@ -19,6 +19,13 @@ namespace MQTTnet.Rx.OmronPlc;
 /// </remarks>
 public static class OmronPlcCreateExtensions
 {
+    /// <summary>Formats a typed PLC value as an invariant MQTT string payload.</summary>
+    /// <typeparam name="T">The PLC value type.</typeparam>
+    /// <param name="value">The PLC value.</param>
+    /// <returns>The invariant string payload, or an empty string for a null value.</returns>
+    internal static string ToPayload<T>(T? value) =>
+        Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
+
     /// <summary>Provides typed Omron tag helpers for raw MQTT clients.</summary>
     /// <param name="client">The raw MQTT client sequence.</param>
     extension(IObservable<IMqttClient> client)
@@ -43,10 +50,6 @@ public static class OmronPlcCreateExtensions
         }
 
         /// <summary>Writes MQTT payloads to a typed Omron PLC tag.</summary>
-        /// <remarks>
-        /// Each value waits for the PLC write to complete. Dispose the returned subscription to stop the flow.
-        /// MQTT subscription errors are written to trace listeners.
-        /// </remarks>
         /// <typeparam name="T">The registered PLC tag value type.</typeparam>
         /// <param name="topic">The MQTT topic whose payloads are written to the PLC.</param>
         /// <param name="tag">The typed logical key of the registered Omron tag.</param>
@@ -55,6 +58,10 @@ public static class OmronPlcCreateExtensions
         /// </param>
         /// <param name="payloadFactory">Converts an MQTT string payload to the PLC value type.</param>
         /// <returns>A disposable subscription that owns the MQTT-to-PLC write flow.</returns>
+        /// <remarks>
+        /// Each value waits for the PLC write to complete. Dispose the returned subscription to stop the flow.
+        /// MQTT subscription errors are written to trace listeners.
+        /// </remarks>
         public IDisposable SubscribeOmronPlcTag<T>(
             string topic,
             LogicalTagKey<T> tag,
@@ -93,10 +100,6 @@ public static class OmronPlcCreateExtensions
         }
 
         /// <summary>Writes MQTT payloads to a typed Omron PLC tag.</summary>
-        /// <remarks>
-        /// Each value waits for the PLC write to complete. Dispose the returned subscription to stop the flow.
-        /// MQTT subscription errors are written to trace listeners.
-        /// </remarks>
         /// <typeparam name="T">The registered PLC tag value type.</typeparam>
         /// <param name="topic">The MQTT topic whose payloads are written to the PLC.</param>
         /// <param name="tag">The typed logical key of the registered Omron tag.</param>
@@ -105,6 +108,10 @@ public static class OmronPlcCreateExtensions
         /// </param>
         /// <param name="payloadFactory">Converts an MQTT string payload to the PLC value type.</param>
         /// <returns>A disposable subscription that owns the MQTT-to-PLC write flow.</returns>
+        /// <remarks>
+        /// Each value waits for the PLC write to complete. Dispose the returned subscription to stop the flow.
+        /// MQTT subscription errors are written to trace listeners.
+        /// </remarks>
         public IDisposable SubscribeOmronPlcTag<T>(
             string topic,
             LogicalTagKey<T> tag,
@@ -138,19 +145,12 @@ public static class OmronPlcCreateExtensions
         ArgumentNullException.ThrowIfNull(plc);
     }
 
-    /// <summary>Formats a typed PLC value as an invariant MQTT string payload.</summary>
-    /// <typeparam name="T">The PLC value type.</typeparam>
-    /// <param name="value">The PLC value.</param>
-    /// <returns>The invariant string payload, or an empty string for a null value.</returns>
-    private static string ToPayload<T>(T? value) =>
-        Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
-
     /// <summary>Writes received MQTT payloads to a typed Omron PLC tag.</summary>
     /// <typeparam name="T">The registered PLC tag value type.</typeparam>
     /// <param name="plc">The PLC facade that receives values.</param>
     /// <param name="tag">The typed destination tag.</param>
     /// <param name="payloadFactory">The incoming payload converter.</param>
-    private sealed class OmronWriteObserver<T>(
+    internal sealed class OmronWriteObserver<T>(
         IOmronPlcRx plc,
         LogicalTagKey<T> tag,
         Func<string, T> payloadFactory) : IObserver<MqttApplicationMessageReceivedEventArgs>

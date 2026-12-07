@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Extensions.TopicTemplate;
 using MQTTnet.Protocol;
 using PrimitivesResult = ReactiveUI.Primitives.Result;
@@ -15,11 +16,6 @@ namespace MQTTnet.Rx.Extensions.TopicTemplate;
 /// <summary>Provides ReactiveUI.Primitives wrappers for MQTTnet topic templates.</summary>
 public static class MqttTopicTemplateReactiveExtensions
 {
-    /// <summary>Creates a topic template from an MQTT topic template string.</summary>
-    /// <param name="template">The topic template string.</param>
-    /// <returns>The created topic template.</returns>
-    public static MqttTopicTemplate TopicTemplate(string template) => new(template);
-
     /// <summary>Provides reactive topic-template MQTT client operations.</summary>
     /// <param name="client">The MQTT client.</param>
     extension(IMqttClient client)
@@ -27,6 +23,7 @@ public static class MqttTopicTemplateReactiveExtensions
         /// <summary>Subscribes to a topic template as a cold observable operation.</summary>
         /// <param name="topicTemplate">The topic template.</param>
         /// <returns>A cold subscribe operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientSubscribeResult> SubscribeTopicTemplate(
             MqttTopicTemplate topicTemplate) =>
             client.SubscribeTopicTemplate(
@@ -67,6 +64,7 @@ public static class MqttTopicTemplateReactiveExtensions
         /// <summary>Subscribes to a topic template as a cold asynchronous observable operation.</summary>
         /// <param name="topicTemplate">The topic template.</param>
         /// <returns>A cold asynchronous subscribe operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientSubscribeResult> ObserveSubscribeTopicTemplate(
             MqttTopicTemplate topicTemplate) =>
             client.ObserveSubscribeTopicTemplate(
@@ -107,6 +105,7 @@ public static class MqttTopicTemplateReactiveExtensions
         /// <summary>Publishes to a concrete topic template as a cold observable operation.</summary>
         /// <param name="topicTemplate">The parameterized topic template with all parameters supplied.</param>
         /// <returns>A cold publish operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishTopicTemplate(
             MqttTopicTemplate topicTemplate) =>
             client.PublishTopicTemplate(topicTemplate, NoConfigureMessage);
@@ -127,6 +126,7 @@ public static class MqttTopicTemplateReactiveExtensions
         /// <summary>Publishes to a concrete topic template as a cold asynchronous observable operation.</summary>
         /// <param name="topicTemplate">The parameterized topic template with all parameters supplied.</param>
         /// <returns>A cold asynchronous publish operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientPublishResult> ObservePublishTopicTemplate(
             MqttTopicTemplate topicTemplate) =>
             client.ObservePublishTopicTemplate(topicTemplate, NoConfigureMessage);
@@ -152,6 +152,7 @@ public static class MqttTopicTemplateReactiveExtensions
         /// <summary>Filters received MQTT messages by a topic template.</summary>
         /// <param name="topicTemplate">The topic template.</param>
         /// <returns>The matching message stream.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttApplicationMessageReceivedEventArgs> WhereTopicTemplate(
             MqttTopicTemplate topicTemplate) =>
             source.WhereTopicTemplate(topicTemplate, false);
@@ -191,6 +192,7 @@ public static class MqttTopicTemplateReactiveExtensions
         /// <summary>Filters received MQTT messages by a topic template.</summary>
         /// <param name="topicTemplate">The topic template.</param>
         /// <returns>The matching message stream.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WhereTopicTemplate(
             MqttTopicTemplate topicTemplate) =>
             source.WhereTopicTemplate(topicTemplate, false);
@@ -256,67 +258,75 @@ public static class MqttTopicTemplateReactiveExtensions
         }
     }
 
-    /// <summary>Builds MQTT subscribe options from a topic template.</summary>
-    /// <param name="topicTemplate">The topic template.</param>
-    /// <returns>The subscribe options.</returns>
-    public static MqttClientSubscribeOptions BuildSubscribeOptions(MqttTopicTemplate topicTemplate) =>
-        BuildSubscribeOptions(
-            topicTemplate,
-            MqttQualityOfServiceLevel.AtMostOnce,
-            false,
-            false,
-            MqttRetainHandling.SendAtSubscribe,
-            false);
-
-    /// <summary>Builds MQTT subscribe options from a topic template.</summary>
-    /// <param name="topicTemplate">The topic template.</param>
-    /// <param name="qualityOfServiceLevel">The quality-of-service level.</param>
-    /// <param name="noLocal">Whether messages published by this client are excluded.</param>
-    /// <param name="retainAsPublished">Whether retained messages keep their original retain flag.</param>
-    /// <param name="retainHandling">The retain handling behavior.</param>
-    /// <param name="subscribeTreeRoot">Whether to subscribe to the whole topic tree.</param>
-    /// <returns>The subscribe options.</returns>
-    public static MqttClientSubscribeOptions BuildSubscribeOptions(
-        MqttTopicTemplate topicTemplate,
-        MqttQualityOfServiceLevel qualityOfServiceLevel,
-        bool noLocal,
-        bool retainAsPublished,
-        MqttRetainHandling retainHandling,
-        bool subscribeTreeRoot)
+    /// <summary>Provides MQTT subscribe options and message builders for topic templates.</summary>
+    /// <param name="topicTemplate">The MQTT topic template.</param>
+    extension(MqttTopicTemplate topicTemplate)
     {
-        ArgumentNullException.ThrowIfNull(topicTemplate);
-        return new MqttClientSubscribeOptionsBuilder()
-            .WithTopicFilter(filter => filter
-                .WithTopicTemplate(topicTemplate, subscribeTreeRoot)
-                .WithQualityOfServiceLevel(qualityOfServiceLevel)
-                .WithNoLocal(noLocal)
-                .WithRetainAsPublished(retainAsPublished)
-                .WithRetainHandling(retainHandling))
-            .Build();
+        /// <summary>Builds MQTT subscribe options from a topic template.</summary>
+        /// <returns>The subscribe options.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public MqttClientSubscribeOptions BuildSubscribeOptions() =>
+            topicTemplate.BuildSubscribeOptions(
+                MqttQualityOfServiceLevel.AtMostOnce,
+                false,
+                false,
+                MqttRetainHandling.SendAtSubscribe,
+                false);
+
+        /// <summary>Builds MQTT subscribe options from a topic template.</summary>
+        /// <param name="qualityOfServiceLevel">The quality-of-service level.</param>
+        /// <param name="noLocal">Whether messages published by this client are excluded.</param>
+        /// <param name="retainAsPublished">Whether retained messages keep their original retain flag.</param>
+        /// <param name="retainHandling">The retain handling behavior.</param>
+        /// <param name="subscribeTreeRoot">Whether to subscribe to the whole topic tree.</param>
+        /// <returns>The subscribe options.</returns>
+        public MqttClientSubscribeOptions BuildSubscribeOptions(
+            MqttQualityOfServiceLevel qualityOfServiceLevel,
+            bool noLocal,
+            bool retainAsPublished,
+            MqttRetainHandling retainHandling,
+            bool subscribeTreeRoot)
+        {
+            ArgumentNullException.ThrowIfNull(topicTemplate);
+            return new MqttClientSubscribeOptionsBuilder()
+                .WithTopicFilter(filter => filter
+                    .WithTopicTemplate(topicTemplate, subscribeTreeRoot)
+                    .WithQualityOfServiceLevel(qualityOfServiceLevel)
+                    .WithNoLocal(noLocal)
+                    .WithRetainAsPublished(retainAsPublished)
+                    .WithRetainHandling(retainHandling))
+                .Build();
+        }
+
+        /// <summary>Builds an MQTT application message from a concrete topic template.</summary>
+        /// <returns>The built MQTT application message.</returns>
+        public MqttApplicationMessage BuildApplicationMessage()
+        {
+            ArgumentNullException.ThrowIfNull(topicTemplate);
+            return topicTemplate.BuildMessage().Build();
+        }
+
+        /// <summary>Builds an MQTT application message from a concrete topic template.</summary>
+        /// <param name="configure">Configures the message builder.</param>
+        /// <returns>The built MQTT application message.</returns>
+        public MqttApplicationMessage BuildApplicationMessage(
+            Action<MqttApplicationMessageBuilder> configure)
+        {
+            ArgumentNullException.ThrowIfNull(topicTemplate);
+            ArgumentNullException.ThrowIfNull(configure);
+            var builder = topicTemplate.BuildMessage();
+            configure(builder);
+            return builder.Build();
+        }
     }
 
-    /// <summary>Builds an MQTT application message from a concrete topic template.</summary>
-    /// <param name="topicTemplate">The parameterized topic template with all parameters supplied.</param>
-    /// <returns>The built MQTT application message.</returns>
-    public static MqttApplicationMessage BuildApplicationMessage(MqttTopicTemplate topicTemplate)
+    /// <summary>Provides topic template creation.</summary>
+    /// <param name="template">The MQTT topic template text.</param>
+    extension(string template)
     {
-        ArgumentNullException.ThrowIfNull(topicTemplate);
-        return topicTemplate.BuildMessage().Build();
-    }
-
-    /// <summary>Builds an MQTT application message from a concrete topic template.</summary>
-    /// <param name="topicTemplate">The parameterized topic template with all parameters supplied.</param>
-    /// <param name="configure">Configures the message builder.</param>
-    /// <returns>The built MQTT application message.</returns>
-    public static MqttApplicationMessage BuildApplicationMessage(
-        MqttTopicTemplate topicTemplate,
-        Action<MqttApplicationMessageBuilder> configure)
-    {
-        ArgumentNullException.ThrowIfNull(topicTemplate);
-        ArgumentNullException.ThrowIfNull(configure);
-        var builder = topicTemplate.BuildMessage();
-        configure(builder);
-        return builder.Build();
+        /// <summary>Creates a topic template from an MQTT topic template string.</summary>
+        /// <returns>The created topic template.</returns>
+        public MqttTopicTemplate TopicTemplate() => new(template);
     }
 
     /// <summary>Converts topic template parameter tuples to a dictionary.</summary>
@@ -336,6 +346,7 @@ public static class MqttTopicTemplateReactiveExtensions
 
     /// <summary>Configures no additional message options.</summary>
     /// <param name="builder">The message builder.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void NoConfigureMessage(MqttApplicationMessageBuilder builder) =>
         ArgumentNullException.ThrowIfNull(builder);
 

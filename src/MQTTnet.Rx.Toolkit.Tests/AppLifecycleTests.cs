@@ -20,6 +20,7 @@ public sealed class AppLifecycleTests
 
     /// <summary>Verifies desktop initialization and cleanup through the real window close event.</summary>
     /// <returns>The asynchronous test.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>await Assert.That(Application.Current).IsTypeOf&lt;App&gt;()</c> is <see langword="null"/>.</exception>
     [Test]
     public async Task DesktopStartupAndCloseDisposeWorkspaceAsync()
     {
@@ -40,6 +41,7 @@ public sealed class AppLifecycleTests
 
     /// <summary>Verifies closing during connection setup cancels work and keeps repeated close requests safe.</summary>
     /// <returns>The asynchronous test.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>await Assert.That(Application.Current).IsTypeOf&lt;App&gt;()</c> is <see langword="null"/>.</exception>
     [Test]
     public async Task CloseDuringPendingConnectCancelsAndDisposesAsync()
     {

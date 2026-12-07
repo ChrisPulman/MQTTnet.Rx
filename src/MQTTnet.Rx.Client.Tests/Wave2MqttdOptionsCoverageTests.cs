@@ -227,32 +227,14 @@ public sealed class Wave2MqttdOptionsCoverageTests
         // Arrange
         using var rawClient = new MockMqttClient();
         using var resilientClient = new MockResilientMqttClient();
-        var rawSubscriptionType = typeof(MqttdSubscribeExtensions)
-            .GetNestedType("RawTopicSubscription", BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("The raw topic subscription type was not found.");
-        var resilientSubscriptionType = typeof(MqttdSubscribeExtensions)
-            .GetNestedType("ResilientTopicSubscription", BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException("The resilient topic subscription type was not found.");
-        var rawRelease = rawSubscriptionType.GetMethod(
-                "ReleaseRawHubAsync",
-                BindingFlags.NonPublic | BindingFlags.Static)
-            ?? throw new InvalidOperationException("The raw hub release method was not found.");
-        var resilientRelease = resilientSubscriptionType.GetMethod(
-                "ReleaseResilientHubAsync",
-                BindingFlags.NonPublic | BindingFlags.Static)
-            ?? throw new InvalidOperationException("The resilient hub release method was not found.");
 
         // Act
-        var rawTask = rawRelease.Invoke(null, [rawClient, MissingTopic]) as Task
-            ?? throw new InvalidOperationException("The raw hub release method did not return a task.");
-        var resilientTask = resilientRelease.Invoke(null, [resilientClient, MissingTopic]) as Task
-            ?? throw new InvalidOperationException("The resilient hub release method did not return a task.");
-        await rawTask;
-        await resilientTask;
+        await MqttdSubscribeExtensions.RawTopicSubscription.ReleaseRawHubAsync(rawClient, MissingTopic);
+        await MqttdSubscribeExtensions.ResilientTopicSubscription.ReleaseResilientHubAsync(resilientClient, MissingTopic);
 
         // Assert
-        await Assert.That(rawTask.IsCompletedSuccessfully).IsTrue();
-        await Assert.That(resilientTask.IsCompletedSuccessfully).IsTrue();
+        await Assert.That(rawClient.IsConnected).IsFalse();
+        await Assert.That(resilientClient.IsConnected).IsFalse();
     }
 
     /// <summary>Exercises the configured byte publish overload that supplies the default retain flag.</summary>
@@ -285,6 +267,7 @@ public sealed class Wave2MqttdOptionsCoverageTests
     /// <typeparam name="T">The observed value type.</typeparam>
     /// <param name="observable">The observable to subscribe to.</param>
     /// <returns>The asynchronous subscription.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static ValueTask<IAsyncDisposable> SubscribeAsync<T>(IObservableAsync<T> observable) =>
         observable.SubscribeAsync(static (_, _) => ValueTask.CompletedTask, CancellationToken.None);
 }

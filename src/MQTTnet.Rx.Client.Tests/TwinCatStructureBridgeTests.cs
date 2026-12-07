@@ -116,10 +116,10 @@ public sealed class TwinCatStructureBridgeTests
     private enum BridgeMode
     {
         /// <summary>Manual mode.</summary>
-        Manual,
+        Manual = 0,
 
         /// <summary>Automatic mode.</summary>
-        Automatic,
+        Automatic = 1,
     }
 
     /// <summary>Verifies low-level structure observation publishes leaf snapshots and changes.</summary>
@@ -259,7 +259,7 @@ public sealed class TwinCatStructureBridgeTests
         var options = CreateOptions(republishInterval: TimeSpan.FromMilliseconds(RepublishIntervalMilliseconds));
         var messages = new List<(string Topic, string Payload)>();
 
-        using var subscription = TwinCatStructureBridgeExtensions
+        var subscription = TwinCatStructureBridgeExtensions
             .ObserveTcStructureMessages(structure, options)
             .Subscribe(messages.Add);
         await WaitUntilAsync(() => messages.Count >= ExpectedRepublishCount);
@@ -532,7 +532,7 @@ public sealed class TwinCatStructureBridgeTests
         publishOptions.TopicFactory = static (_, _) => throw new InvalidOperationException("publish failed");
         publishOptions.ErrorHandler = error => _ = publishError.TrySetResult(error);
 
-        using var publishBridge = Signal.Emit<IMqttClient>(new MockMqttClient()).PublishTcStructure(
+        var publishBridge = Signal.Emit<IMqttClient>(new MockMqttClient()).PublishTcStructure(
             publishOptions,
             () => ads);
         var publishException = await publishError.Task.WaitAsync(Timeout);
@@ -564,12 +564,7 @@ public sealed class TwinCatStructureBridgeTests
     /// <param name="ready">The ready flag.</param>
     /// <returns>The nested structure snapshot.</returns>
     private static SetStructureSnapshot CreateSetStructureSnapshot(int pressure, bool ready) =>
-        new()
-        {
-            Pressure = InitialPressure,
-            Sensor = new() { Pressure = pressure, Temperature = NestedTemperature },
-            Ready = ready,
-        };
+        new() { Pressure = InitialPressure, Sensor = new() { Pressure = pressure, Temperature = NestedTemperature }, Ready = ready, };
 
     /// <summary>Creates reusable TwinCAT structure bridge options.</summary>
     /// <param name="topicPrefix">The MQTT topic prefix.</param>
@@ -588,20 +583,12 @@ public sealed class TwinCatStructureBridgeTests
         TimeSpan? republishInterval = null,
         MqttQualityOfServiceLevel qos = MqttQualityOfServiceLevel.AtLeastOnce,
         bool retain = true) =>
-        new()
-        {
-            AmsNetId = amsNetId,
-            AdsPort = adsPort,
-            PlcVariable = plcVariable,
-            TopicPrefix = topicPrefix,
-            RepublishInterval = republishInterval,
-            QualityOfService = qos,
-            Retain = retain,
-        };
+        new() { AmsNetId = amsNetId, AdsPort = adsPort, PlcVariable = plcVariable, TopicPrefix = topicPrefix, RepublishInterval = republishInterval, QualityOfService = qos, Retain = retain, };
 
     /// <summary>Waits until a test condition becomes true.</summary>
     /// <param name="condition">The condition to poll.</param>
     /// <returns>The asynchronous wait.</returns>
+    /// <exception cref="TimeoutException">Thrown when <c>TimeProvider.System.GetTimestamp() &gt;= until</c>.</exception>
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
         var until = TimeProvider.System.GetTimestamp() + (long)(Timeout.TotalSeconds * TimeProvider.System.TimestampFrequency);
@@ -647,8 +634,8 @@ public sealed class TwinCatStructureBridgeTests
         var count = 0;
         foreach (var message in messages)
         {
-            if (string.Equals(message.Topic, topic, StringComparison.Ordinal) &&
-                string.Equals(Encoding.UTF8.GetString(message.Payload), payload, StringComparison.Ordinal))
+            if (string.Equals(message.Topic, topic, StringComparison.Ordinal)
+                && string.Equals(Encoding.UTF8.GetString(message.Payload), payload, StringComparison.Ordinal))
             {
                 count++;
             }
@@ -670,8 +657,8 @@ public sealed class TwinCatStructureBridgeTests
         var count = 0;
         foreach (var message in messages)
         {
-            if (string.Equals(message.Topic, topic, StringComparison.Ordinal) &&
-                string.Equals(message.Payload, payload, StringComparison.Ordinal))
+            if (string.Equals(message.Topic, topic, StringComparison.Ordinal)
+                && string.Equals(message.Payload, payload, StringComparison.Ordinal))
             {
                 count++;
             }
@@ -713,9 +700,11 @@ public sealed class TwinCatStructureBridgeTests
     /// <summary>Represents a sample public-property status object.</summary>
     /// <param name="Code">The status code.</param>
     /// <param name="Flags">The status flags.</param>
+    [System.Diagnostics.DebuggerDisplay("PublicFieldStatus: {ToString(),nq}")]
     public readonly record struct PublicFieldStatus(int Code, int[] Flags);
 
     /// <summary>Represents a dynamically discovered PLC structure in the ADS simulator.</summary>
+    [System.Diagnostics.DebuggerDisplay("RigValues: {Pressure}")]
     public sealed class RigValues
     {
         /// <summary>Gets or sets the structure pressure member.</summary>
@@ -723,6 +712,7 @@ public sealed class TwinCatStructureBridgeTests
     }
 
     /// <summary>Represents a full reflected structure snapshot.</summary>
+    [System.Diagnostics.DebuggerDisplay("SetStructureSnapshot: {Pressure}")]
     public sealed class SetStructureSnapshot
     {
         /// <summary>Gets or sets the root pressure member.</summary>
@@ -739,6 +729,7 @@ public sealed class TwinCatStructureBridgeTests
     }
 
     /// <summary>Represents nested sensor values in a reflected structure.</summary>
+    [System.Diagnostics.DebuggerDisplay("SensorValues: {Pressure}")]
     public sealed class SensorValues
     {
         /// <summary>Gets or sets the nested pressure member.</summary>
@@ -749,6 +740,7 @@ public sealed class TwinCatStructureBridgeTests
     }
 
     /// <summary>Represents nested PLC data discovered dynamically by ADS.</summary>
+    [System.Diagnostics.DebuggerDisplay("NestedRig: {Sensor}")]
     public sealed class NestedRig
     {
         /// <summary>Gets or sets the sensor structure.</summary>

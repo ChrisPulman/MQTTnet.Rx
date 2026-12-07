@@ -29,4 +29,9 @@
     <Using Include="ReactiveUI.Primitives.Advanced.Witness" Alias="ObserverFactory" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="MQTTnet.Rx.Client.Tests" />
+    <InternalsVisibleTo Include="MQTTnet.Rx.Client.Reactive.Tests" />
+  </ItemGroup>
+
 </Project>

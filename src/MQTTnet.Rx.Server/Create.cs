@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Threading.Channels;
 using MQTTnet.Diagnostics.Logger;
@@ -164,6 +165,7 @@ public static class Create
     /// <summary>Creates an MQTT server sequence with retained messages.</summary>
     /// <param name="builder">Configures the server options.</param>
     /// <returns>An observable server sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder) =>
         MqttServerWithRetainedMessages(builder, (string?)null);
@@ -188,6 +190,7 @@ public static class Create
     /// <param name="builder">Configures the server options.</param>
     /// <param name="logger">The MQTTnet logger used by the created server.</param>
     /// <returns>An observable server sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
         IMqttNetLogger logger) =>
@@ -216,6 +219,7 @@ public static class Create
     /// <param name="builder">Configures the server options.</param>
     /// <param name="serverAdapters">The server adapters used by the created server.</param>
     /// <returns>An observable server sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
         IEnumerable<IMqttServerAdapter> serverAdapters) =>
@@ -247,6 +251,7 @@ public static class Create
     /// <param name="serverAdapters">The server adapters used by the created server.</param>
     /// <param name="logger">The MQTTnet logger used by the created server.</param>
     /// <returns>An observable server sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
         IEnumerable<IMqttServerAdapter> serverAdapters,
@@ -280,6 +285,7 @@ public static class Create
     /// <summary>Creates an asynchronous MQTT server sequence with retained messages.</summary>
     /// <param name="builder">Configures the server options.</param>
     /// <returns>An asynchronous observable server sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)>
         MqttServerWithRetainedMessagesSignal(
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder) =>
@@ -306,6 +312,7 @@ public static class Create
     /// <param name="builder">Configures the server options.</param>
     /// <param name="logger">The MQTTnet logger used by the created server.</param>
     /// <returns>An asynchronous observable server sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)>
         MqttServerWithRetainedMessagesSignal(
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
@@ -336,6 +343,7 @@ public static class Create
     /// <param name="builder">Configures the server options.</param>
     /// <param name="serverAdapters">The server adapters used by the created server.</param>
     /// <returns>An asynchronous observable server sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)>
         MqttServerWithRetainedMessagesSignal(
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
@@ -369,6 +377,7 @@ public static class Create
     /// <param name="serverAdapters">The server adapters used by the created server.</param>
     /// <param name="logger">The MQTTnet logger used by the created server.</param>
     /// <returns>An asynchronous observable server sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)>
         MqttServerWithRetainedMessagesSignal(
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
@@ -401,6 +410,28 @@ public static class Create
             storePath);
     }
 
+    /// <summary>Notifies an asynchronous observer and releases the session if the observer rejects it.</summary>
+    /// <param name="observer">The observer receiving the server session.</param>
+    /// <param name="session">The acquired server session.</param>
+    /// <param name="cancellationToken">Cancels the observer notification.</param>
+    /// <returns>The accepted server session.</returns>
+    internal static async ValueTask<MqttServerSession> NotifyObserverAsync(
+        IObserverAsync<(MqttServer Server, MqttServerSession Disposable)> observer,
+        MqttServerSession session,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await observer.OnNextAsync((session.Server, session), cancellationToken).ConfigureAwait(false);
+            return session;
+        }
+        catch (Exception exception)
+        {
+            await session.DisposeAsync().ConfigureAwait(false);
+            return await ValueTask.FromException<MqttServerSession>(exception).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>Creates an MQTT server observable sequence from a server factory callback.</summary>
     /// <param name="serverFactory">Creates the server.</param>
     /// <returns>An observable server sequence.</returns>
@@ -411,7 +442,7 @@ public static class Create
         return SignalFactory.Create<(MqttServer Server, MqttServerSession Disposable)>(async (observer, cancellationToken) =>
         {
             var session = await lifetime.AcquireAsync(cancellationToken).ConfigureAwait(false);
-            return NotifyObserver(observer, session);
+            return await NotifySynchronousObserverAsync(observer, session).ConfigureAwait(false);
         }).Retry(MaximumServerRetries);
     }
 
@@ -443,7 +474,7 @@ public static class Create
         return SignalFactory.Create<(MqttServer Server, MqttServerSession Disposable)>(async (observer, cancellationToken) =>
         {
             var session = await lifetime.AcquireAsync(cancellationToken).ConfigureAwait(false);
-            return NotifyObserver(observer, session);
+            return await NotifySynchronousObserverAsync(observer, session).ConfigureAwait(false);
         }).Retry(MaximumServerRetries);
     }
 
@@ -469,7 +500,7 @@ public static class Create
     /// <param name="observer">The observer receiving the server session.</param>
     /// <param name="session">The acquired server session.</param>
     /// <returns>The accepted server session.</returns>
-    private static MqttServerSession NotifyObserver(
+    private static async ValueTask<MqttServerSession> NotifySynchronousObserverAsync(
         IObserver<(MqttServer Server, MqttServerSession Disposable)> observer,
         MqttServerSession session)
     {
@@ -480,30 +511,8 @@ public static class Create
         }
         catch
         {
-            session.Dispose();
-            throw;
-        }
-    }
-
-    /// <summary>Notifies an asynchronous observer and releases the session if the observer rejects it.</summary>
-    /// <param name="observer">The observer receiving the server session.</param>
-    /// <param name="session">The acquired server session.</param>
-    /// <param name="cancellationToken">Cancels the observer notification.</param>
-    /// <returns>The accepted server session.</returns>
-    private static async ValueTask<MqttServerSession> NotifyObserverAsync(
-        IObserverAsync<(MqttServer Server, MqttServerSession Disposable)> observer,
-        MqttServerSession session,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            await observer.OnNextAsync((session.Server, session), cancellationToken).ConfigureAwait(false);
-            return session;
-        }
-        catch (Exception exception)
-        {
             await session.DisposeAsync().ConfigureAwait(false);
-            return await ValueTask.FromException<MqttServerSession>(exception).ConfigureAwait(false);
+            throw;
         }
     }
 

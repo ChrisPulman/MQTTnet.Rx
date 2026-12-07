@@ -69,7 +69,7 @@ public sealed class TwinCatBridgeSurfaceTests
         var client = Signal.None<IMqttClient>();
         var resilientClient = Signal.None<IResilientMqttClient>();
         IRxTcAdsClient adsContract = ads;
-        HashTableRx tableContract = structure;
+        var tableContract = structure;
 
         var scalarRead = client.PublishTcPlcRead<int>(Topic, AdsVariable, adsContract);
         var correlatedRead = client.PublishTcPlcRead<int>(Topic, AdsVariable, "task9-read", adsContract);
@@ -112,7 +112,7 @@ public sealed class TwinCatBridgeSurfaceTests
         using var tags = CreateLogicalTags(ads);
         var client = SignalAsync.None<IMqttClient>();
         IRxTcAdsClient adsContract = ads;
-        HashTableRx tableContract = structure;
+        var tableContract = structure;
 
         var scalarRead = client.PublishTcPlcRead<int>(Topic, AdsVariable, adsContract);
         var correlatedRead = client.PublishTcPlcRead<int>(Topic, AdsVariable, "task9-read", adsContract);
@@ -142,7 +142,7 @@ public sealed class TwinCatBridgeSurfaceTests
         using var tags = CreateLogicalTags(ads);
         var resilientClient = SignalAsync.None<IResilientMqttClient>();
         IRxTcAdsClient adsContract = ads;
-        HashTableRx tableContract = structure;
+        var tableContract = structure;
 
         var resilientArrayRead = resilientClient.PublishTcPlcRead<int[]>(Topic, AdsVariable, 1, adsContract);
         var resilientStructurePublisher = resilientClient.PublishTcStructMember<int>(Topic, MemberName, tableContract);
@@ -165,7 +165,7 @@ public sealed class TwinCatBridgeSurfaceTests
         using var tags = CreateLogicalTags(ads);
         var client = Signal.None<IMqttClient>();
         IRxTcAdsClient adsContract = ads;
-        HashTableRx tableContract = structure;
+        var tableContract = structure;
 
         await Assert.That(() => client.PublishTcPlcRead<int>(Topic, AdsVariable, (IRxTcAdsClient)null!))
             .Throws<ArgumentNullException>();
@@ -188,12 +188,7 @@ public sealed class TwinCatBridgeSurfaceTests
     private static InMemoryAdsClient CreateAdsClient()
     {
         var ads = new InMemoryAdsClient();
-        var settings = new Settings
-        {
-            AdsAddress = "in-memory",
-            Port = TwinCatPort,
-            SettingsId = "twincat-task9",
-        };
+        var settings = new Settings { AdsAddress = "in-memory", Port = TwinCatPort, SettingsId = "twincat-task9", };
         TwinCatCoreExtensions.AddNotification(settings, AdsVariable);
         TwinCatCoreExtensions.AddWriteVariable(settings, AdsVariable);
         _ = ads.RegisterSymbol(AdsVariable, 0);

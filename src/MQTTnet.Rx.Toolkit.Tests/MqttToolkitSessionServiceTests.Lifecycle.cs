@@ -27,7 +27,7 @@ public sealed partial class MqttToolkitSessionServiceTests
         await service.ConnectAsync(CreateExternalOptions(port), timeout.Token);
         if (synchronous)
         {
-            service.Dispose();
+            await Task.Run(service.Dispose);
         }
         else
         {

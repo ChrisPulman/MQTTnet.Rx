@@ -16,18 +16,18 @@ public static class MitsubishiMqttExtensions
     extension(IObservable<IMqttClient> client)
     {
         /// <summary>Publishes each observed Mitsubishi logical-tag value to an MQTT topic.</summary>
-        /// <remarks>
-        /// The logical-tag client may be backed by a live transport or by
-        /// <see cref="MitsubishiSimulatorTransport"/>. Subscribe to the returned observable to start the bridge and
-        /// dispose
-        /// that subscription to stop it.
-        /// </remarks>
         /// <typeparam name="T">The logical-tag value type.</typeparam>
         /// <param name="topic">The MQTT topic that receives the formatted values.</param>
         /// <param name="tag">The typed logical tag to observe.</param>
         /// <param name="logicalTags">The Mitsubishi logical-tag client that supplies values.</param>
         /// <param name="payloadFormatter">Converts each tag value to an MQTT string payload.</param>
         /// <returns>An observable sequence containing the result of each MQTT publish operation.</returns>
+        /// <remarks>
+        /// The logical-tag client may be backed by a live transport or by
+        /// <see cref="MitsubishiSimulatorTransport"/>. Subscribe to the returned observable to start the bridge and
+        /// dispose
+        /// that subscription to stop it.
+        /// </remarks>
         public IObservable<MqttClientPublishResult> PublishMitsubishiTag<T>(
             string topic,
             LogicalTagKey<T> tag,
@@ -45,12 +45,6 @@ public static class MitsubishiMqttExtensions
         }
 
         /// <summary>Subscribes to an MQTT topic and writes each parsed payload to a Mitsubishi logical tag.</summary>
-        /// <remarks>
-        /// Writes are serialized in receive order. Disposing the returned value removes the MQTT subscription, cancels
-        /// queued writes, and prevents later messages from reaching either a live PLC or a simulator-backed client.
-        /// Expected logical-tag failures are reported through <paramref name="onError"/> as
-        /// <see cref="InvalidOperationException"/> instances.
-        /// </remarks>
         /// <typeparam name="T">The logical-tag value type.</typeparam>
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="tag">The typed logical tag to write.</param>
@@ -60,6 +54,12 @@ public static class MitsubishiMqttExtensions
         /// <see langword="null"/>.</param>
         /// <param name="cancellationToken">A token that cancels queued and in-flight logical-tag writes.</param>
         /// <returns>A disposable subscription that deterministically tears down the bridge.</returns>
+        /// <remarks>
+        /// Writes are serialized in receive order. Disposing the returned value removes the MQTT subscription, cancels
+        /// queued writes, and prevents later messages from reaching either a live PLC or a simulator-backed client.
+        /// Expected logical-tag failures are reported through <paramref name="onError"/> as
+        /// <see cref="InvalidOperationException"/> instances.
+        /// </remarks>
         public IDisposable SubscribeMitsubishiTag<T>(
             string topic,
             LogicalTagKey<T> tag,

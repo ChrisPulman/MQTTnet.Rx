@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 using ReactiveUI.Primitives.Reactive.Signals;
 #else
@@ -197,27 +199,32 @@ public static class SerialPortApplicationMessageExtensions
         }
     }
 
-    /// <summary>Routes source errors directly to frame observers.</summary>
-    /// <param name="serialPort">The serial transport.</param>
-    /// <param name="startsWith">The frame start markers.</param>
-    /// <param name="endsWith">The frame end markers.</param>
-    /// <param name="timeOut">The frame timeout in milliseconds.</param>
-    /// <returns>The framed serial values.</returns>
-    internal static IObservable<string> Frames(
-        ISerialPortRx serialPort,
-        IObservable<char> startsWith,
-        IObservable<char> endsWith,
-        int timeOut) =>
-        Signal.Create<string>(observer => SerialPortRxMixins.BufferUntil(
-            ForwardFrameErrors(serialPort.DataReceived, observer.OnError),
-            ForwardFrameErrors(startsWith, observer.OnError),
-            ForwardFrameErrors(endsWith, observer.OnError),
-            timeOut).Subscribe(observer));
+    /// <summary>Provides framing operations for serial data.</summary>
+    /// <param name="serialPort">The serial port supplying the input data.</param>
+    extension(ISerialPortRx serialPort)
+    {
+        /// <summary>Routes source errors directly to frame observers.</summary>
+        /// <param name="startsWith">The frame start markers.</param>
+        /// <param name="endsWith">The frame end markers.</param>
+        /// <param name="timeOut">The frame timeout in milliseconds.</param>
+        /// <returns>The framed serial values.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal IObservable<string> Frames(
+            IObservable<char> startsWith,
+            IObservable<char> endsWith,
+            int timeOut) =>
+            Signal.Create<string>(observer => SerialPortRxMixins.BufferUntil(
+                ForwardFrameErrors(serialPort.DataReceived, observer.OnError),
+                ForwardFrameErrors(startsWith, observer.OnError),
+                ForwardFrameErrors(endsWith, observer.OnError),
+                timeOut).Subscribe(observer));
+    }
 
     /// <summary>Protects the driver's framing subscriptions while preserving errors for callers.</summary>
     /// <param name="source">The source used by the framing operator.</param>
     /// <param name="onError">Reports errors to the publication observer.</param>
     /// <returns>The framing input.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<char> ForwardFrameErrors(IObservable<char> source, Action<Exception> onError) =>
         Signal.Create<char>(observer => source.Subscribe(observer.OnNext, onError, observer.OnCompleted));
 }

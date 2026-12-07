@@ -11,6 +11,7 @@ namespace MQTTnet.Rx.Server;
 /// <summary>Represents the result of trying to enqueue an application message.</summary>
 /// <param name="IsEnqueued">Whether the message was enqueued.</param>
 /// <param name="InjectResult">The MQTTnet injection result, when available.</param>
+[System.Diagnostics.DebuggerDisplay("MqttSessionEnqueueResult: {ToString(),nq}")]
 public sealed record MqttSessionEnqueueResult(
     bool IsEnqueued,
     InjectMqttApplicationMessageResult? InjectResult);

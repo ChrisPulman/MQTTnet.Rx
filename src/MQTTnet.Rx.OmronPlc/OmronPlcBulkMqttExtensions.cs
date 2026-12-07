@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.OmronPlc.Reactive;
@@ -22,6 +23,7 @@ public static class OmronPlcBulkMqttExtensions
         /// <param name="logicalTags">The Omron logical-tag client.</param>
         /// <param name="tagNames">The logical tag names to observe.</param>
         /// <returns>The MQTT publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishOmronLogicalTags(
             string topic,
             OmronLogicalTagClient logicalTags,
@@ -171,6 +173,7 @@ public static class OmronPlcBulkMqttExtensions
         /// <param name="logicalTags">The Omron logical-tag client.</param>
         /// <param name="tagNames">The logical tag names to observe.</param>
         /// <returns>The MQTT publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientPublishResult> PublishOmronLogicalTags(
             string topic,
             OmronLogicalTagClient logicalTags,
@@ -183,6 +186,7 @@ public static class OmronPlcBulkMqttExtensions
         /// <param name="payloadFormatter">Formats each logical tag value.</param>
         /// <param name="tagNames">The logical tag names to observe.</param>
         /// <returns>The MQTT publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientPublishResult> PublishOmronLogicalTags(
             string topic,
             OmronLogicalTagClient logicalTags,
@@ -197,6 +201,7 @@ public static class OmronPlcBulkMqttExtensions
         /// <param name="payloadParser">Parses an MQTT payload into logical tag values.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeOmronLogicalTags(
             string topic,
             OmronLogicalTagClient logicalTags,
@@ -211,6 +216,7 @@ public static class OmronPlcBulkMqttExtensions
         /// <param name="onError">A callback for payload conversion or logical-tag write failures.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeOmronLogicalTags(
             string topic,
             OmronLogicalTagClient logicalTags,
@@ -229,6 +235,7 @@ public static class OmronPlcBulkMqttExtensions
         /// <param name="logicalTags">The Omron logical-tag client.</param>
         /// <param name="tagNames">The logical tag names to observe.</param>
         /// <returns>The resilient MQTT publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishOmronLogicalTags(
             string topic,
             OmronLogicalTagClient logicalTags,
@@ -241,6 +248,7 @@ public static class OmronPlcBulkMqttExtensions
         /// <param name="payloadFormatter">Formats each logical tag value.</param>
         /// <param name="tagNames">The logical tag names to observe.</param>
         /// <returns>The resilient MQTT publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishOmronLogicalTags(
             string topic,
             OmronLogicalTagClient logicalTags,
@@ -255,6 +263,7 @@ public static class OmronPlcBulkMqttExtensions
         /// <param name="payloadParser">Parses an MQTT payload into logical tag values.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeOmronLogicalTags(
             string topic,
             OmronLogicalTagClient logicalTags,
@@ -269,6 +278,7 @@ public static class OmronPlcBulkMqttExtensions
         /// <param name="onError">A callback for payload conversion or logical-tag write failures.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeOmronLogicalTags(
             string topic,
             OmronLogicalTagClient logicalTags,
@@ -281,8 +291,12 @@ public static class OmronPlcBulkMqttExtensions
     /// <summary>Formats one logical tag value.</summary>
     /// <param name="value">The logical tag value.</param>
     /// <returns>The formatted value.</returns>
-    private static string FormatLogicalTagValue(LogicalTagValue value) =>
-        Convert.ToString(value.Value, CultureInfo.InvariantCulture) ?? string.Empty;
+    extension(LogicalTagValue value)
+    {
+        /// <summary>Formats a logical-tag value for MQTT.</summary>
+        /// <returns>The invariant payload.</returns>
+        internal string FormatLogicalTagValue() => Convert.ToString(value.Value, CultureInfo.InvariantCulture) ?? string.Empty;
+    }
 
     /// <summary>Validates logical publish arguments.</summary>
     /// <typeparam name="TClient">The MQTT client type.</typeparam>
@@ -325,6 +339,7 @@ public static class OmronPlcBulkMqttExtensions
 
     /// <summary>Validates a list of logical tag names.</summary>
     /// <param name="tagNames">The tag names to validate.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>tagNames.Length == 0</c>.</exception>
     private static void ValidateNames(string[] tagNames)
     {
         ArgumentNullException.ThrowIfNull(tagNames);
@@ -339,12 +354,11 @@ public static class OmronPlcBulkMqttExtensions
     /// <param name="payloadParser">The payload parser.</param>
     /// <param name="onError">The optional error callback.</param>
     /// <param name="cancellationToken">The write cancellation token.</param>
-    private sealed class OmronLogicalTagBulkWriteObserver(
+    internal sealed class OmronLogicalTagBulkWriteObserver(
         OmronLogicalTagClient logicalTags,
         Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser,
         Action<Exception>? onError,
-        CancellationToken cancellationToken)
-        : IObserver<MqttApplicationMessageReceivedEventArgs>, IDisposable
+        CancellationToken cancellationToken) : IObserver<MqttApplicationMessageReceivedEventArgs>, IDisposable
     {
         /// <summary>Synchronizes subscription lifetime and queued writes.</summary>
         private readonly Lock _gate = new();
@@ -360,6 +374,9 @@ public static class OmronPlcBulkMqttExtensions
 
         /// <summary>Stores whether this observer has been disposed.</summary>
         private bool _disposed;
+
+        /// <summary>Gets the tail of the serialized write queue.</summary>
+        internal Task PendingWrite => _pendingWrite;
 
         /// <inheritdoc/>
         public void Dispose()
@@ -383,6 +400,7 @@ public static class OmronPlcBulkMqttExtensions
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => Dispose();
 
         /// <inheritdoc/>

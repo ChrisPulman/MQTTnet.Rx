@@ -59,7 +59,7 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable, 
     private int _operationRunning;
 
     /// <summary>Tracks whether this view model has been disposed.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Stores the editable MQTT connection options.</summary>
     [Reactive]
@@ -193,17 +193,17 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable, 
     public ObservableCollection<TopicIssue> TopicIssues { get; } = [];
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
 
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
-        _disposed = true;
         _session.MessageReceived -= OnMessageReceived;
         _session.TopicIssueDetected -= OnTopicIssueDetected;
         _session.LogReceived -= OnLogReceived;
@@ -222,6 +222,7 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable, 
 
     /// <summary>Posts an action to the Avalonia UI thread.</summary>
     /// <param name="action">The action to run.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static void PostToAvaloniaThread(Action action) => Dispatcher.UIThread.Post(action);
 
     /// <summary>Trims an observable collection to a maximum retained size.</summary>
@@ -237,14 +238,17 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable, 
     }
 
     /// <summary>Adds an editable MQTT connection user property row.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [ReactiveCommand]
     private void AddConnectionUserProperty() => Connection.UserProperties.Add(new());
 
     /// <summary>Adds an editable MQTT publish user property row.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [ReactiveCommand]
     private void AddPublishUserProperty() => Publisher.UserProperties.Add(new());
 
     /// <summary>Adds a scripted enhanced-authentication exchange step.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [ReactiveCommand]
     private void AddEnhancedAuthenticationStep() =>
         Connection.EnhancedAuthenticationSteps.Add(CreateEnhancedAuthenticationStep());
@@ -293,6 +297,7 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable, 
     }
 
     /// <summary>Adds an editable MQTT subscribe user property row.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [ReactiveCommand]
     private void AddSubscribeUserProperty() => Subscription.UserProperties.Add(new());
 
@@ -308,6 +313,7 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable, 
         };
 
     /// <summary>Adds an editable MQTT will user property row.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [ReactiveCommand]
     private void AddWillUserProperty() => Connection.WillUserProperties.Add(new());
 
@@ -324,6 +330,7 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable, 
 
     /// <summary>Connects the MQTT client and starts the embedded broker when requested.</summary>
     /// <returns>A task that completes when the command has finished.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [ReactiveCommand]
     private Task ConnectAsync() =>
         RunOperationAsync("Connect", async cancellationToken =>
@@ -340,6 +347,7 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable, 
 
     /// <summary>Disconnects the MQTT client and stops the embedded broker.</summary>
     /// <returns>A task that completes when the command has finished.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [ReactiveCommand]
     private Task DisconnectAsync() =>
         RunOperationAsync("Disconnect", async cancellationToken =>
@@ -396,11 +404,13 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable, 
         _ = Connection.WillUserProperties.Remove(property);
 
     /// <summary>Saves the dashboard layout to disk.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [ReactiveCommand]
     private void SaveDashboardLayout() => SaveDashboardLayoutFile();
 
     /// <summary>Subscribes with the current subscription options.</summary>
     /// <returns>A task that completes when the command has finished.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [ReactiveCommand]
     private Task SubscribeAsync() =>
         RunOperationAsync(
@@ -409,6 +419,7 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable, 
 
     /// <summary>Unsubscribes the current topic filter.</summary>
     /// <returns>A task that completes when the command has finished.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [ReactiveCommand]
     private Task UnsubscribeAsync() =>
         RunOperationAsync(
@@ -457,6 +468,7 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable, 
     /// <param name="level">The log level text.</param>
     /// <param name="source">The log source text.</param>
     /// <param name="message">The log message text.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void AddLog(string level, string source, string message) =>
         AddLog(new(_timeProvider.GetLocalNow(), level, source, message));
 
@@ -523,6 +535,7 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable, 
     /// <summary>Handles connection state changes observed by the session service.</summary>
     /// <param name="sender">The event sender.</param>
     /// <param name="connected">A value indicating whether the client is connected.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void OnConnectionChanged(object? sender, bool connected) =>
         _postToUi(() =>
         {
@@ -533,12 +546,14 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable, 
     /// <summary>Handles log entries observed by the session service.</summary>
     /// <param name="sender">The event sender.</param>
     /// <param name="entry">The received log entry.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void OnLogReceived(object? sender, MqttLogEntry entry) =>
         _postToUi(() => AddLog(entry));
 
     /// <summary>Handles messages observed by the session service.</summary>
     /// <param name="sender">The event sender.</param>
     /// <param name="message">The received MQTT message.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void OnMessageReceived(object? sender, ReceivedMqttMessage message) =>
         _postToUi(() =>
         {
@@ -557,6 +572,7 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable, 
     /// <summary>Handles topic issues observed by the session service.</summary>
     /// <param name="sender">The event sender.</param>
     /// <param name="issue">The detected topic issue.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void OnTopicIssueDetected(object? sender, TopicIssue issue) =>
         _postToUi(() =>
         {
@@ -657,6 +673,7 @@ internal sealed partial class MainWindowViewModel : ViewModelBase, IDisposable, 
     /// <summary>Sets busy and status state through the UI dispatcher.</summary>
     /// <param name="isBusy">A value indicating whether an operation is running.</param>
     /// <param name="status">The status text to display.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void SetOperationState(bool isBusy, string status) => _postToUi(() =>
         {
             IsBusy = isBusy;

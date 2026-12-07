@@ -19,12 +19,7 @@ internal static class Program
     /// <returns>A task representing the application's lifetime.</returns>
     internal static async Task Main()
     {
-        using var port = new SerialPortRx("COM1", BaudRate)
-        {
-            ReadTimeout = TimeoutMilliseconds,
-            WriteTimeout = TimeoutMilliseconds,
-            EnableAutoDataReceive = true,
-        };
+        using var port = new SerialPortRx("COM1", BaudRate) { ReadTimeout = TimeoutMilliseconds, WriteTimeout = TimeoutMilliseconds, EnableAutoDataReceive = true, };
         using var errors = port.ErrorReceived.Subscribe(Console.Error.WriteLine);
         using var received = port.DataReceived.Subscribe(Console.Out.Write);
 

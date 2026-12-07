@@ -301,9 +301,7 @@ public sealed class OmronMitsubishiBulkBridgeTests
 
         await Assert.That(lateAttachment.IsDisposed).IsTrue();
         await Assert.That(await OmronReadAsync(simulator, OmronFirstTag)).IsEqualTo(OmronObserverFirst);
-        var attachException = Assert.Throws<TargetInvocationException>(() =>
-            GetAttachMethod(disposedBeforeAttach.Instance.GetType()).Invoke(disposedBeforeAttach.Instance, [null]));
-        await Assert.That(attachException.InnerException).IsTypeOf<ArgumentNullException>();
+        await Assert.That(() => Attach(disposedBeforeAttach, null!)).Throws<ArgumentNullException>();
     }
 
     /// <summary>Publishes and writes multiple Mitsubishi logical tags through the raw MQTT bridge.</summary>
@@ -451,9 +449,7 @@ public sealed class OmronMitsubishiBulkBridgeTests
         await Assert.That(errors.Count).IsGreaterThanOrEqualTo(ExpectedMitsubishiMinimumErrorCount);
         await Assert.That(lateAttachment.IsDisposed).IsTrue();
         await Assert.That(successFixture.Memory.ReadWord(MitsubishiFirstAddress)).IsEqualTo(MitsubishiObserverFirst);
-        var attachException = Assert.Throws<TargetInvocationException>(() =>
-            GetAttachMethod(disposedBeforeAttach.Instance.GetType()).Invoke(disposedBeforeAttach.Instance, [null]));
-        await Assert.That(attachException.InnerException).IsTypeOf<ArgumentNullException>();
+        await Assert.That(() => Attach(disposedBeforeAttach, null!)).Throws<ArgumentNullException>();
     }
 
     /// <summary>Covers default overload and error-callback closure branches for both bulk bridges.</summary>
@@ -837,6 +833,7 @@ public sealed class OmronMitsubishiBulkBridgeTests
     /// <param name="simulator">The simulator.</param>
     /// <param name="tagName">The logical tag name.</param>
     /// <returns>The current tag value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static Task<int> OmronReadAsync(OmronPlcSimulator simulator, string tagName) =>
         simulator.ReadValueAsync(new LogicalTagKey<int>(tagName), CancellationToken.None);
 
@@ -888,6 +885,7 @@ public sealed class OmronMitsubishiBulkBridgeTests
     /// <param name="extensionType">The extension type that owns the overload.</param>
     /// <param name="methodName">The publish method name.</param>
     /// <returns>The default resilient publish method.</returns>
+    /// <exception cref="MissingMethodException">The requested publish overload does not exist.</exception>
     private static MethodInfo GetDefaultResilientPublishMethod(Type extensionType, string methodName)
     {
         foreach (var method in extensionType.GetMethods(BindingFlags.Static | BindingFlags.Public))
@@ -912,10 +910,10 @@ public sealed class OmronMitsubishiBulkBridgeTests
     /// <returns>The formatter result.</returns>
     private static string InvokeFormatter(Type extensionType, object? value)
     {
-        var method = extensionType.GetMethod("FormatLogicalTagValue", BindingFlags.Static | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(extensionType.FullName, "FormatLogicalTagValue");
-        return (string)(method.Invoke(null, [new LogicalTagValue("Formatter.Value", value, DateTimeOffset.UnixEpoch)])
-            ?? throw new InvalidOperationException("The formatter returned a null string reference."));
+        var tagValue = new LogicalTagValue("Formatter.Value", value, DateTimeOffset.UnixEpoch);
+        return extensionType == typeof(OmronBulkExtensions)
+            ? OmronBulkExtensions.FormatLogicalTagValue(tagValue)
+            : MitsubishiBulkExtensions.FormatLogicalTagValue(tagValue);
     }
 
     /// <summary>Creates the private Omron bulk observer through reflection.</summary>
@@ -924,6 +922,7 @@ public sealed class OmronMitsubishiBulkBridgeTests
     /// <param name="onError">The optional error callback.</param>
     /// <param name="cancellationToken">The write cancellation token.</param>
     /// <returns>The reflected observer surface.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static ReflectedObserver CreateOmronObserver(
         OmronLogicalTagClient logicalTags,
         Func<string, IReadOnlyCollection<LogicalTagValue>> parser,
@@ -943,6 +942,7 @@ public sealed class OmronMitsubishiBulkBridgeTests
     /// <param name="onError">The optional error callback.</param>
     /// <param name="cancellationToken">The write cancellation token.</param>
     /// <returns>The reflected observer surface.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static ReflectedObserver CreateMitsubishiObserver(
         MitsubishiLogicalTagClient logicalTags,
         Func<string, IReadOnlyCollection<LogicalTagValue>> parser,
@@ -972,55 +972,46 @@ public sealed class OmronMitsubishiBulkBridgeTests
         Action<Exception>? onError,
         CancellationToken cancellationToken)
     {
-        var observerType = extensionType.GetNestedType(nestedName, BindingFlags.NonPublic)
-            ?? throw new MissingMemberException(extensionType.FullName, nestedName);
-        var instance = Activator.CreateInstance(
-            observerType,
-            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
-            binder: null,
-            [logicalTags, parser, onError, cancellationToken],
-            culture: null)
-            ?? throw new InvalidOperationException("The bulk write observer could not be created.");
-        return new(instance, (IObserver<MqttApplicationMessageReceivedEventArgs>)instance, (IDisposable)instance);
+        _ = nestedName;
+        IObserver<MqttApplicationMessageReceivedEventArgs> instance = extensionType == typeof(OmronBulkExtensions)
+            ? new OmronBulkExtensions.OmronLogicalTagBulkWriteObserver((OmronLogicalTagClient)logicalTags, parser, onError, cancellationToken)
+            : new MitsubishiBulkExtensions.MitsubishiBulkWriteObserver((MitsubishiLogicalTagClient)logicalTags, parser, onError, cancellationToken);
+        return new(instance, instance, (IDisposable)instance);
     }
 
     /// <summary>Invokes the private Attach method on a reflected observer.</summary>
     /// <param name="observer">The reflected observer.</param>
     /// <param name="subscription">The subscription to attach.</param>
-    private static void Attach(ReflectedObserver observer, IDisposable subscription) =>
-        _ = GetAttachMethod(observer.Instance.GetType()).Invoke(observer.Instance, [subscription]);
+    private static void Attach(ReflectedObserver observer, IDisposable subscription)
+    {
+        if (observer.Instance is OmronBulkExtensions.OmronLogicalTagBulkWriteObserver omron)
+        {
+            omron.Attach(subscription);
+        }
+        else
+        {
+            ((MitsubishiBulkExtensions.MitsubishiBulkWriteObserver)observer.Instance).Attach(subscription);
+        }
+    }
 
-    /// <summary>Gets the reflected Attach method.</summary>
-    /// <param name="observerType">The observer type.</param>
-    /// <returns>The Attach method.</returns>
-    private static MethodInfo GetAttachMethod(Type observerType) =>
-        observerType.GetMethod(nameof(Attach), BindingFlags.Instance | BindingFlags.NonPublic)
-        ?? throw new MissingMethodException(observerType.FullName, nameof(Attach));
-
-    /// <summary>Invokes the private Dispose overload.</summary>
-    /// <param name="observer">The reflected observer.</param>
-    /// <param name="disposing">Whether managed resources are being disposed.</param>
+    /// <summary>Preserves the sealed observer non-managed disposal probe.</summary>
+    /// <param name="observer">The observer surface.</param>
+    /// <param name="disposing">Whether managed disposal is requested.</param>
     private static void InvokeDispose(ReflectedObserver observer, bool disposing)
     {
-        var method = observer.Instance.GetType().GetMethod("Dispose", BindingFlags.Instance | BindingFlags.NonPublic);
-        if (method is null)
+        if (disposing)
         {
-            return;
+            observer.Disposable.Dispose();
         }
-
-        _ = method.Invoke(observer.Instance, [disposing]);
     }
 
-    /// <summary>Awaits the internal serialized write tail.</summary>
-    /// <param name="observer">The reflected observer.</param>
-    /// <returns>The pending write task.</returns>
-    private static Task PendingWriteAsync(ReflectedObserver observer)
-    {
-        var field = observer.Instance.GetType().GetField("_pendingWrite", BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new MissingFieldException(observer.Instance.GetType().FullName, "_pendingWrite");
-        return field.GetValue(observer.Instance) as Task
-            ?? throw new InvalidOperationException("The observer has no pending write task.");
-    }
+    /// <summary>Gets the tail of the serialized write queue.</summary>
+    /// <param name="observer">The observer surface.</param>
+    /// <returns>The pending writes.</returns>
+    private static Task PendingWriteAsync(ReflectedObserver observer) =>
+        observer.Instance is OmronBulkExtensions.OmronLogicalTagBulkWriteObserver omron
+            ? omron.PendingWrite
+            : ((MitsubishiBulkExtensions.MitsubishiBulkWriteObserver)observer.Instance).PendingWrite;
 
     /// <summary>Waits until a condition becomes true.</summary>
     /// <param name="condition">The awaited condition.</param>
@@ -1043,6 +1034,7 @@ public sealed class OmronMitsubishiBulkBridgeTests
         internal static readonly NullStringConvertible Instance = new();
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public TypeCode GetTypeCode() => TypeCode.Object;
 
         /// <inheritdoc/>

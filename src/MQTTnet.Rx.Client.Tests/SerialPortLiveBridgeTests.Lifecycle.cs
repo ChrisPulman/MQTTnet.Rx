@@ -65,7 +65,6 @@ public sealed partial class SerialPortLiveBridgeTests
         _ = await publishResult.Task.WaitAsync(OperationTimeout);
         await Assert.That(client.PublishedMessages).Count().IsEqualTo(1);
         await Assert.That(completed).IsFalse();
-        lifecycleSubscription.Dispose();
     }
 
     /// <summary>Verifies a writer payload-factory exception reaches the MQTT receive operation.</summary>
@@ -94,7 +93,7 @@ public sealed partial class SerialPortLiveBridgeTests
         const string topic = "tests/serial/lifecycle/disposal";
         const string afterDisposePayload = "after-dispose";
         using var client = new MockMqttClient();
-        using var disposalPair = new InMemoryPortRxPair();
+        var disposalPair = new InMemoryPortRxPair();
         await OpenPairAsync(disposalPair, "\n");
         var receivedLines = new List<string>();
         var beforeDisposeReceived = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -180,38 +179,36 @@ public sealed partial class SerialPortLiveBridgeTests
     /// <param name="clients">The client observable supplied to the core.</param>
     /// <param name="serialPort">The deterministic serial endpoint supplied to the core.</param>
     /// <returns>The unwrapped defensive-validation exception.</returns>
-    private static Exception? InvokeWriteCoreWithNullWrite<TClient>(
+    /// <exception cref="InvalidOperationException">The MQTT client interface is unsupported.</exception>
+    private static ArgumentNullException? InvokeWriteCoreWithNullWrite<TClient>(
         IObservable<TClient> clients,
         ISerialPortRx serialPort)
     {
-        foreach (var candidate in typeof(SerialPortMqttExtensions).GetMethods(
-                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static))
+        try
         {
-            if (candidate.Name != WriterCoreMethodName)
+            _ = clients switch
             {
-                continue;
-            }
-
-            var firstParameter = candidate.GetParameters()[0].ParameterType;
-            if (firstParameter.GetGenericArguments()[0] != typeof(TClient))
-            {
-                continue;
-            }
-
-            var method = candidate.MakeGenericMethod(typeof(string));
-            try
-            {
-                _ = method.Invoke(
-                    null,
-                    [clients, ValidationTopic, serialPort, (Func<string, string>)(static value => value), null]);
-            }
-            catch (System.Reflection.TargetInvocationException exception)
-            {
-                return exception.InnerException;
-            }
+                IObservable<IMqttClient> raw => SerialPortMqttExtensions.SubscribeSerialPortWriteCore(
+                    raw,
+                    ValidationTopic,
+                    serialPort,
+                    static value => value,
+                    null!),
+                IObservable<IResilientMqttClient> resilient => SerialPortMqttExtensions.SubscribeSerialPortWriteCore(
+                    resilient,
+                    ValidationTopic,
+                    serialPort,
+                    static value => value,
+                    null!),
+                _ => throw new InvalidOperationException("The client type is not supported."),
+            };
+        }
+        catch (ArgumentNullException exception)
+        {
+            return exception;
         }
 
-        return new MissingMethodException(typeof(SerialPortMqttExtensions).FullName, WriterCoreMethodName);
+        return null;
     }
 
     /// <summary>Owns a real resilient client and its factory observable subscription.</summary>

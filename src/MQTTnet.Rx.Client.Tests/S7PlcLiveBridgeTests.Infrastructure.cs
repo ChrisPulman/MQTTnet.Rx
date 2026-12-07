@@ -103,9 +103,11 @@ public sealed partial class S7PlcLiveBridgeTests
                 : Signal.None<T?>();
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public Task<T?> ReadAsync<T>(LogicalTagKey<T> tag) => Task.FromResult(default(T));
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public Task<T?> ReadAsync<T>(LogicalTagKey<T> tag, CancellationToken cancellationToken) =>
             Task.FromResult(default(T));
 
@@ -124,6 +126,7 @@ public sealed partial class S7PlcLiveBridgeTests
         }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservable<string[]> GetCpuInfo() => Signal.Emit<string[]>([]);
 
         /// <summary>Sets the value returned by the typed observation seam.</summary>
@@ -200,6 +203,7 @@ public sealed partial class S7PlcLiveBridgeTests
         /// <summary>Creates and connects a resilient MQTT source to the live broker.</summary>
         /// <param name="broker">The live MQTT broker fixture.</param>
         /// <returns>A connected, owned resilient source.</returns>
+        /// <exception cref="InvalidOperationException">Thrown when <c>client</c> is <see langword="null"/>.</exception>
         internal static async Task<LiveResilientSource> StartAsync(LiveMqttBroker broker)
         {
             var source = TestClientCreate.ResilientMqttClient();

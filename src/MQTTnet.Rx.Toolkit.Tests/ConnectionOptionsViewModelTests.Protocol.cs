@@ -79,13 +79,7 @@ public sealed partial class ConnectionOptionsViewModelTests
     [Arguments(MqttProtocolVersion.V311)]
     public async Task BuildClientOptions_MapsTryPrivateForMqtt3Async(MqttProtocolVersion protocolVersion)
     {
-        using var connection = new ConnectionOptionsViewModel
-        {
-            ProtocolVersion = protocolVersion,
-            TryPrivate = true,
-            ReceiveMaximum = 0,
-            MaximumPacketSize = 0,
-        };
+        using var connection = new ConnectionOptionsViewModel { ProtocolVersion = protocolVersion, TryPrivate = true, ReceiveMaximum = 0, MaximumPacketSize = 0, };
         var options = connection.BuildClientOptions();
         await Assert.That(options.ProtocolVersion).IsEqualTo(protocolVersion);
         await Assert.That(options.TryPrivate).IsTrue();
@@ -93,6 +87,7 @@ public sealed partial class ConnectionOptionsViewModelTests
 
     /// <summary>Verifies native MQTT validation rejects private bridge identification with MQTT 5.</summary>
     /// <returns>The asynchronous verification.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>await Assert.That(connection.BuildClientOptions).Throws&lt;NotSupportedException&gt;()</c> is <see langword="null"/>.</exception>
     [Test]
     public async Task BuildClientOptions_RejectsTryPrivateForMqtt5Async()
     {

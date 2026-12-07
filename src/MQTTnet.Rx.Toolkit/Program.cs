@@ -12,11 +12,13 @@ internal static class Program
 {
     /// <summary>Starts the desktop application.</summary>
     /// <param name="args">The desktop command-line arguments.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [STAThread]
     private static void Main(string[] args) => BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
 
     /// <summary>Configures Avalonia and ReactiveUI.</summary>
     /// <returns>The configured application builder.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static AppBuilder BuildAvaloniaApp() =>
         AppBuilder
             .Configure<App>()

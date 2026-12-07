@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.AspNetCore.Reactive;
 #else
@@ -19,7 +21,7 @@ public static class MqttAspNetCoreServiceCollectionExtensions
         /// <returns>The same service collection.</returns>
         public IServiceCollection WithHostedMqttServer()
         {
-            MQTTnet.AspNetCore.ServiceCollectionExtensions.AddHostedMqttServer(services);
+            services.AddHostedMqttServer();
             return services;
         }
 
@@ -28,7 +30,7 @@ public static class MqttAspNetCoreServiceCollectionExtensions
         /// <returns>The same service collection.</returns>
         public IServiceCollection WithHostedMqttServer(MqttServerOptions options)
         {
-            _ = MQTTnet.AspNetCore.ServiceCollectionExtensions.AddHostedMqttServer(services, options);
+            _ = services.AddHostedMqttServer(options);
             return services;
         }
 
@@ -37,7 +39,7 @@ public static class MqttAspNetCoreServiceCollectionExtensions
         /// <returns>The same service collection.</returns>
         public IServiceCollection WithHostedMqttServer(Action<MqttServerOptionsBuilder>? configure)
         {
-            _ = MQTTnet.AspNetCore.ServiceCollectionExtensions.AddHostedMqttServer(services, configure);
+            _ = services.AddHostedMqttServer(configure);
             return services;
         }
 
@@ -46,7 +48,7 @@ public static class MqttAspNetCoreServiceCollectionExtensions
         /// <returns>The same service collection.</returns>
         public IServiceCollection WithHostedMqttServerServices(Action<AspNetMqttServerOptionsBuilder> configure)
         {
-            _ = MQTTnet.AspNetCore.ServiceCollectionExtensions.AddHostedMqttServerWithServices(services, configure);
+            _ = services.AddHostedMqttServerWithServices(configure);
             return services;
         }
 
@@ -54,7 +56,7 @@ public static class MqttAspNetCoreServiceCollectionExtensions
         /// <returns>The same service collection.</returns>
         public IServiceCollection WithMqttConnectionHandler()
         {
-            _ = MQTTnet.AspNetCore.ServiceCollectionExtensions.AddMqttConnectionHandler(services);
+            _ = services.AddMqttConnectionHandler();
             return services;
         }
 
@@ -71,12 +73,13 @@ public static class MqttAspNetCoreServiceCollectionExtensions
         /// <returns>The same service collection.</returns>
         public IServiceCollection WithMqttLogger(IMqttNetLogger logger)
         {
-            MQTTnet.AspNetCore.ServiceCollectionExtensions.AddMqttLogger(services, logger);
+            services.AddMqttLogger(logger);
             return services;
         }
 
         /// <summary>Adds a complete hosted MQTT server with its connection handler.</summary>
         /// <returns>The same service collection.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IServiceCollection WithMqttServer() => services.WithMqttServer(null);
 
         /// <summary>Adds a complete hosted MQTT server with its connection handler.</summary>
@@ -84,7 +87,7 @@ public static class MqttAspNetCoreServiceCollectionExtensions
         /// <returns>The same service collection.</returns>
         public IServiceCollection WithMqttServer(Action<MqttServerOptionsBuilder>? configure)
         {
-            _ = MQTTnet.AspNetCore.ServiceCollectionExtensions.AddMqttServer(services, configure);
+            _ = services.AddMqttServer(configure);
             return services;
         }
 
@@ -92,7 +95,7 @@ public static class MqttAspNetCoreServiceCollectionExtensions
         /// <returns>The same service collection.</returns>
         public IServiceCollection WithMqttTcpServerAdapter()
         {
-            _ = MQTTnet.AspNetCore.ServiceCollectionExtensions.AddMqttTcpServerAdapter(services);
+            _ = services.AddMqttTcpServerAdapter();
             return services;
         }
 
@@ -100,7 +103,7 @@ public static class MqttAspNetCoreServiceCollectionExtensions
         /// <returns>The same service collection.</returns>
         public IServiceCollection WithMqttWebSocketServerAdapter()
         {
-            _ = MQTTnet.AspNetCore.ServiceCollectionExtensions.AddMqttWebSocketServerAdapter(services);
+            _ = services.AddMqttWebSocketServerAdapter();
             return services;
         }
     }

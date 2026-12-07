@@ -10,4 +10,5 @@ namespace MQTTnet.Rx.Client;
 
 /// <summary>Represents a point-in-time low-level MQTT client property snapshot.</summary>
 /// <param name="IsConnected">Whether the low-level MQTT client is connected.</param>
+[System.Diagnostics.DebuggerDisplay("LowLevelMqttClientProperties: {ToString(),nq}")]
 public sealed record LowLevelMqttClientProperties(bool IsConnected);

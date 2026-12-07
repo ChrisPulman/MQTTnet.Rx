@@ -15,13 +15,13 @@ namespace MQTTnet.Rx.Client;
 public enum ReconnectionResult
 {
     /// <summary>Gets a value indicating whether the connection to the remote server is still active.</summary>
-    StillConnected,
+    StillConnected = 0,
     /// <summary>Indicates that the connection was re-established.</summary>
-    Reconnected,
+    Reconnected = 1,
 
     /// <summary>Indicates that the operation or entity has completed a recovery process.</summary>
-    Recovered,
+    Recovered = 2,
 
     /// <summary>Indicates that the connection has not been established.</summary>
-    NotConnected,
+    NotConnected = 3,
 }

@@ -196,6 +196,7 @@ public sealed class MitsubishiApplicationMessageBridgeExtensionsTests
 
     /// <summary>Creates the complete MQTT message forwarded by the publisher.</summary>
     /// <returns>The expected application message.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static MqttApplicationMessage CreateMessage() => new MqttApplicationMessageBuilder()
         .WithTopic(Topic)
         .WithPayload(Payload)

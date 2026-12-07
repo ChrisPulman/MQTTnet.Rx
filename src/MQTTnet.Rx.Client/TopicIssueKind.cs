@@ -12,20 +12,20 @@ namespace MQTTnet.Rx.Client;
 public enum TopicIssueKind
 {
     /// <summary>The MQTT topic name is empty.</summary>
-    EmptyTopic,
+    EmptyTopic = 0,
 
     /// <summary>The MQTT publish topic contains wildcard characters.</summary>
-    ContainsWildcard,
+    ContainsWildcard = 1,
 
     /// <summary>The MQTT topic contains whitespace and is shown as a convention warning only.</summary>
-    ContainsWhitespace,
+    ContainsWhitespace = 2,
 
     /// <summary>The MQTT topic starts with a slash and is shown as a convention warning only.</summary>
-    LeadingSlash,
+    LeadingSlash = 3,
 
     /// <summary>The MQTT topic contains an empty level and is shown as a convention warning only.</summary>
-    ConsecutiveSlash,
+    ConsecutiveSlash = 4,
 
     /// <summary>The payload does not match the declared metadata.</summary>
-    InvalidPayload,
+    InvalidPayload = 5,
 }

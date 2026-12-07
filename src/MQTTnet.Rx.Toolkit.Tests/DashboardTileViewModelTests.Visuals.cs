@@ -70,11 +70,13 @@ public sealed partial class DashboardTileViewModelTests
         await Assert.That(tile.EditableValue).IsEqualTo(payload);
         await Assert.That(tile.DisplayValue).IsEqualTo(payload);
         await Assert.That(tile.LastSeen).IsEqualTo(DateTimeOffset.UnixEpoch);
-        if (kind == (int)DashboardVisualKind.Gauge)
+        if (kind != (int)DashboardVisualKind.Gauge)
         {
-            await Assert.That(tile.NumericValue).IsEqualTo(ExpandedGaugeValue);
-            await Assert.That(tile.Maximum).IsEqualTo(ExpandedGaugeMaximum);
+            return;
         }
+
+        await Assert.That(tile.NumericValue).IsEqualTo(ExpandedGaugeValue);
+        await Assert.That(tile.Maximum).IsEqualTo(ExpandedGaugeMaximum);
     }
 
     /// <summary>Checks saved layout controls survive restoration and commands delegate the same tile instance.</summary>

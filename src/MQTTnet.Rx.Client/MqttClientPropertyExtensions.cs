@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives.Async;
 #if REACTIVE_SHIM
 using ReactiveUI.Primitives.Reactive.Signals;
@@ -48,31 +49,37 @@ public static class MqttClientPropertyExtensions
 
         /// <summary>Captures every public client property once per subscription.</summary>
         /// <returns>A cold client-property snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientProperties> PropertySnapshots() =>
             client.Property(static value => value.Properties());
 
         /// <summary>Captures every public client property once per asynchronous subscription.</summary>
         /// <returns>A cold asynchronous client-property snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientProperties> ObservePropertySnapshots() =>
             client.ObserveProperty(static value => value.Properties());
 
         /// <summary>Reads the connected state once per subscription.</summary>
         /// <returns>A cold connected-state snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<bool> IsConnectedValue() =>
             client.Property(static value => value.IsConnected);
 
         /// <summary>Reads the connected state once per asynchronous subscription.</summary>
         /// <returns>A cold asynchronous connected-state snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<bool> ObserveIsConnected() =>
             client.ObserveProperty(static value => value.IsConnected);
 
         /// <summary>Reads the current options once per subscription.</summary>
         /// <returns>A cold options snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientOptions?> OptionsSnapshot() =>
             client.Property(static value => (MqttClientOptions?)value.Options);
 
         /// <summary>Reads the current options once per asynchronous subscription.</summary>
         /// <returns>A cold asynchronous options snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientOptions?> ObserveOptionsSnapshot() =>
             client.ObserveProperty(static value => (MqttClientOptions?)value.Options);
     }

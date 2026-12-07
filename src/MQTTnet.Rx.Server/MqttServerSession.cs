@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Server;
 
 #if REACTIVE_SHIM
@@ -15,6 +16,7 @@ namespace MQTTnet.Rx.Server;
 /// Dispose the session to remove subscriber-owned resources and release the shared server. Synchronous disposal waits
 /// for server shutdown to finish; asynchronous callers can use <see cref="DisposeAsync"/> directly.
 /// </remarks>
+[System.Diagnostics.DebuggerDisplay("MqttServerSession: {IsDisposed}")]
 public sealed class MqttServerSession : IDisposable, IAsyncDisposable
 {
     /// <summary>Releases this session from the shared server lifetime.</summary>
@@ -50,6 +52,7 @@ public sealed class MqttServerSession : IDisposable, IAsyncDisposable
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
 
     /// <inheritdoc/>

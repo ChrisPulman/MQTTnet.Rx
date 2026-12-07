@@ -12,6 +12,7 @@ namespace MQTTnet.Rx.TwinCAT;
 #endif
 
 /// <summary>Configures automatic TwinCAT structure publication to MQTT topics.</summary>
+[System.Diagnostics.DebuggerDisplay("TwinCatStructureOptions: {AmsNetId}")]
 public class TwinCatStructureOptions
 {
     /// <summary>Gets or sets the AMS Net ID used by owned ADS client factories.</summary>

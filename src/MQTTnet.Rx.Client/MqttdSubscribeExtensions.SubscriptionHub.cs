@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using ReactiveUI.Primitives.Disposables;
 #if REACTIVE_SHIM
@@ -28,16 +29,38 @@ public static partial class MqttdSubscribeExtensions
 {
     /// <summary>Stores a topic filter and creates raw-client subscriptions for it.</summary>
     /// <param name="topic">The MQTT topic filter.</param>
-    private sealed class RawTopicSubscription(string topic)
+    internal sealed class RawTopicSubscription(string topic)
     {
         /// <summary>Tracks raw-client topic subscription hubs.</summary>
         private static readonly Dictionary<IMqttClient, Dictionary<string, SubscriptionHub>>
             RawTopicHubs = [];
 
+        /// <summary>Releases a raw-client subscription hub and broker subscription.</summary>
+        /// <param name="client">The raw MQTT client.</param>
+        /// <param name="topic">The MQTT topic filter.</param>
+        /// <returns>A task that completes after the hub is released.</returns>
+        internal static async Task ReleaseRawHubAsync(IMqttClient client, string topic)
+        {
+            if (!RemoveRawHub(client, topic))
+            {
+                return;
+            }
+
+            try
+            {
+                await client.UnsubscribeAsync(topic).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                System.Diagnostics.Debug.WriteLine(exception);
+            }
+        }
+
         /// <summary>Creates the subscription for a client.</summary>
         /// <param name="client">The raw MQTT client.</param>
         /// <returns>The received-message sequence.</returns>
-        public IObservable<MqttApplicationMessageReceivedEventArgs> Create(IMqttClient client) =>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal IObservable<MqttApplicationMessageReceivedEventArgs> Create(IMqttClient client) =>
             Signal.Create<MqttApplicationMessageReceivedEventArgs>(
                 async (observer, cancellationToken) =>
                 {
@@ -112,27 +135,6 @@ public static partial class MqttdSubscribeExtensions
             }
         }
 
-        /// <summary>Releases a raw-client subscription hub and broker subscription.</summary>
-        /// <param name="client">The raw MQTT client.</param>
-        /// <param name="topic">The MQTT topic filter.</param>
-        /// <returns>A task that completes after the hub is released.</returns>
-        private static async Task ReleaseRawHubAsync(IMqttClient client, string topic)
-        {
-            if (!RemoveRawHub(client, topic))
-            {
-                return;
-            }
-
-            try
-            {
-                await client.UnsubscribeAsync(topic).ConfigureAwait(false);
-            }
-            catch (Exception exception)
-            {
-                System.Diagnostics.Debug.WriteLine(exception);
-            }
-        }
-
         /// <summary>Removes the final raw-client hub reference.</summary>
         /// <param name="client">The raw MQTT client.</param>
         /// <param name="topic">The MQTT topic filter.</param>
@@ -168,7 +170,7 @@ public static partial class MqttdSubscribeExtensions
 
     /// <summary>Stores a topic filter and creates resilient-client subscriptions for it.</summary>
     /// <param name="topic">The MQTT topic filter.</param>
-    private sealed class ResilientTopicSubscription(string topic)
+    internal sealed class ResilientTopicSubscription(string topic)
     {
         /// <summary>Tracks resilient-client topic subscription hubs.</summary>
         private static readonly Dictionary<
@@ -176,10 +178,34 @@ public static partial class MqttdSubscribeExtensions
             Dictionary<string, SubscriptionHub>
         > ResilientTopicHubs = [];
 
+        /// <summary>Releases a resilient-client subscription hub and broker subscription.</summary>
+        /// <param name="client">The resilient MQTT client.</param>
+        /// <param name="topic">The MQTT topic filter.</param>
+        /// <returns>A task that completes after the hub is released.</returns>
+        internal static async Task ReleaseResilientHubAsync(
+            IResilientMqttClient client,
+            string topic)
+        {
+            if (!RemoveResilientHub(client, topic))
+            {
+                return;
+            }
+
+            try
+            {
+                await client.UnsubscribeAsync([topic]).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                System.Diagnostics.Debug.WriteLine(exception);
+            }
+        }
+
         /// <summary>Creates the subscription for a client.</summary>
         /// <param name="client">The resilient MQTT client.</param>
         /// <returns>The received-message sequence.</returns>
-        public IObservable<MqttApplicationMessageReceivedEventArgs> Create(
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal IObservable<MqttApplicationMessageReceivedEventArgs> Create(
             IResilientMqttClient client) =>
             Signal.Create<MqttApplicationMessageReceivedEventArgs>(
                 async (observer, cancellationToken) =>
@@ -252,29 +278,6 @@ public static partial class MqttdSubscribeExtensions
             }
         }
 
-        /// <summary>Releases a resilient-client subscription hub and broker subscription.</summary>
-        /// <param name="client">The resilient MQTT client.</param>
-        /// <param name="topic">The MQTT topic filter.</param>
-        /// <returns>A task that completes after the hub is released.</returns>
-        private static async Task ReleaseResilientHubAsync(
-            IResilientMqttClient client,
-            string topic)
-        {
-            if (!RemoveResilientHub(client, topic))
-            {
-                return;
-            }
-
-            try
-            {
-                await client.UnsubscribeAsync([topic]).ConfigureAwait(false);
-            }
-            catch (Exception exception)
-            {
-                System.Diagnostics.Debug.WriteLine(exception);
-            }
-        }
-
         /// <summary>Removes the final resilient-client hub reference.</summary>
         /// <param name="client">The resilient MQTT client.</param>
         /// <param name="topic">The MQTT topic filter.</param>
@@ -318,6 +321,7 @@ public static partial class MqttdSubscribeExtensions
         /// <summary>Applies the topic filter to a message sequence.</summary>
         /// <param name="messages">The received MQTT message sequence.</param>
         /// <returns>The matching messages.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttApplicationMessageReceivedEventArgs> Apply(
             IObservable<MqttApplicationMessageReceivedEventArgs> messages) => messages.Where(IsMatch).Retry();
 
@@ -393,11 +397,13 @@ public static partial class MqttdSubscribeExtensions
                 {
                     for (var index = 0; index < _topics.Count; index++)
                     {
-                        if (_topics[index].Topic == topic)
+                        if (_topics[index].Topic != topic)
                         {
-                            _topics.RemoveAt(index);
-                            break;
+                            continue;
                         }
+
+                        _topics.RemoveAt(index);
+                        break;
                     }
 
                     _topics.Add((topic, now));

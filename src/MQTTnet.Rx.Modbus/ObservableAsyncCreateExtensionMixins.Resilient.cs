@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Protocol;
 #if REACTIVE_SHIM
 using ModbusMasterSignal = ReactiveUI.Primitives.Async.IObservableAsync<
@@ -36,6 +37,7 @@ public static partial class ObservableAsyncCreateExtensionMixins
         /// <param name="startAddress">The first input-register address.</param>
         /// <param name="numberOfPoints">The number of input registers.</param>
         /// <returns>The asynchronous resilient publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ResilientResult PublishInputRegisters(
             ModbusMasterSignal modbus,
             string topic,
@@ -55,6 +57,7 @@ public static partial class ObservableAsyncCreateExtensionMixins
         /// <param name="numberOfPoints">The number of input registers.</param>
         /// <param name="interval">The polling interval in milliseconds.</param>
         /// <returns>The asynchronous resilient publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ResilientResult PublishInputRegisters(
             ModbusMasterSignal modbus,
             string topic,
@@ -77,6 +80,7 @@ public static partial class ObservableAsyncCreateExtensionMixins
         /// <param name="interval">The polling interval in milliseconds.</param>
         /// <param name="qos">The MQTT quality of service.</param>
         /// <returns>The asynchronous resilient publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ResilientResult PublishInputRegisters(
             ModbusMasterSignal modbus,
             string topic,
@@ -131,6 +135,7 @@ public static partial class ObservableAsyncCreateExtensionMixins
         /// <param name="startAddress">The first holding-register address.</param>
         /// <param name="numberOfPoints">The number of holding registers.</param>
         /// <returns>The asynchronous resilient publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ResilientResult PublishHoldingRegisters(
             ModbusMasterSignal modbus,
             string topic,
@@ -150,6 +155,7 @@ public static partial class ObservableAsyncCreateExtensionMixins
         /// <param name="numberOfPoints">The number of holding registers.</param>
         /// <param name="interval">The polling interval in milliseconds.</param>
         /// <returns>The asynchronous resilient publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ResilientResult PublishHoldingRegisters(
             ModbusMasterSignal modbus,
             string topic,
@@ -172,6 +178,7 @@ public static partial class ObservableAsyncCreateExtensionMixins
         /// <param name="interval">The polling interval in milliseconds.</param>
         /// <param name="qos">The MQTT quality of service.</param>
         /// <returns>The asynchronous resilient publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ResilientResult PublishHoldingRegisters(
             ModbusMasterSignal modbus,
             string topic,
@@ -226,6 +233,7 @@ public static partial class ObservableAsyncCreateExtensionMixins
         /// <param name="startAddress">The first input address.</param>
         /// <param name="numberOfPoints">The number of inputs.</param>
         /// <returns>The asynchronous resilient publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ResilientResult PublishInputs(
             ModbusMasterSignal modbus,
             string topic,
@@ -245,6 +253,7 @@ public static partial class ObservableAsyncCreateExtensionMixins
         /// <param name="numberOfPoints">The number of inputs.</param>
         /// <param name="interval">The polling interval in milliseconds.</param>
         /// <returns>The asynchronous resilient publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ResilientResult PublishInputs(
             ModbusMasterSignal modbus,
             string topic,
@@ -267,6 +276,7 @@ public static partial class ObservableAsyncCreateExtensionMixins
         /// <param name="interval">The polling interval in milliseconds.</param>
         /// <param name="qos">The MQTT quality of service.</param>
         /// <returns>The asynchronous resilient publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ResilientResult PublishInputs(
             ModbusMasterSignal modbus,
             string topic,
@@ -321,6 +331,7 @@ public static partial class ObservableAsyncCreateExtensionMixins
         /// <param name="startAddress">The first coil address.</param>
         /// <param name="numberOfPoints">The number of coils.</param>
         /// <returns>The asynchronous resilient publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ResilientResult PublishCoils(
             ModbusMasterSignal modbus,
             string topic,
@@ -340,6 +351,7 @@ public static partial class ObservableAsyncCreateExtensionMixins
         /// <param name="numberOfPoints">The number of coils.</param>
         /// <param name="interval">The polling interval in milliseconds.</param>
         /// <returns>The asynchronous resilient publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ResilientResult PublishCoils(
             ModbusMasterSignal modbus,
             string topic,
@@ -362,6 +374,7 @@ public static partial class ObservableAsyncCreateExtensionMixins
         /// <param name="interval">The polling interval in milliseconds.</param>
         /// <param name="qos">The MQTT quality of service.</param>
         /// <returns>The asynchronous resilient publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ResilientResult PublishCoils(
             ModbusMasterSignal modbus,
             string topic,
@@ -416,6 +429,7 @@ public static partial class ObservableAsyncCreateExtensionMixins
         /// <param name="topic">The MQTT topic.</param>
         /// <param name="payloadFactory">Creates the MQTT payload.</param>
         /// <returns>The asynchronous resilient publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ResilientResult PublishModbus<TPayload>(
             ModbusReaderSignal reader,
             string topic,
@@ -433,6 +447,7 @@ public static partial class ObservableAsyncCreateExtensionMixins
         /// <param name="payloadFactory">Creates the MQTT payload.</param>
         /// <param name="qos">The MQTT quality of service.</param>
         /// <returns>The asynchronous resilient publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ResilientResult PublishModbus<TPayload>(
             ModbusReaderSignal reader,
             string topic,

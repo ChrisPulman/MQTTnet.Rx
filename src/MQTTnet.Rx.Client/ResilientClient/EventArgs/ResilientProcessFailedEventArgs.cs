@@ -14,6 +14,7 @@ namespace MQTTnet.Rx.Client;
 /// <remarks>This event argument is typically used to notify subscribers about failures in a resilient process,
 /// such as a background service or connection, along with information about which subscriptions were added or removed
 /// as a result of the failure.</remarks>
+[System.Diagnostics.DebuggerDisplay("ResilientProcessFailedEventArgs: {Exception}")]
 public class ResilientProcessFailedEventArgs : EventArgs
 {
     /// <summary>Initializes a new instance of the <see cref="ResilientProcessFailedEventArgs"/> class.</summary>

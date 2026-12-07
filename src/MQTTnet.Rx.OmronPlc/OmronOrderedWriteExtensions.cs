@@ -21,8 +21,6 @@ public static class OmronOrderedWriteExtensions
     extension(IObservable<IMqttClient> client)
     {
         /// <summary>Queues MQTT payloads and awaits each native write before starting the next.</summary>
-        /// <remarks>Disposal or cancellation removes the MQTT subscription, cancels the active write, and discards queued writes.
-        /// Parser, source, and write failures end the bridge and invoke the required error callback.</remarks>
         /// <typeparam name="T">The registered tag value type.</typeparam>
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="tag">The registered destination tag.</param>
@@ -31,6 +29,8 @@ public static class OmronOrderedWriteExtensions
         /// <param name="onError">Receives source, parser, or native write failures.</param>
         /// <param name="cancellationToken">Cancels active and queued writes and the MQTT subscription.</param>
         /// <returns>The disposable lifetime of the ordered write bridge.</returns>
+        /// <remarks>Disposal or cancellation removes the MQTT subscription, cancels the active write, and discards queued writes.
+        /// Parser, source, and write failures end the bridge and invoke the required error callback.</remarks>
         public IDisposable SubscribeOmronPlcTagOrdered<T>(
             string topic,
             LogicalTagKey<T> tag,
@@ -56,8 +56,6 @@ public static class OmronOrderedWriteExtensions
     extension(IObservable<IResilientMqttClient> client)
     {
         /// <summary>Queues MQTT payloads and awaits each native write before starting the next.</summary>
-        /// <remarks>Disposal or cancellation removes the MQTT subscription, cancels the active write, and discards queued writes.
-        /// Parser, source, and write failures end the bridge and invoke the required error callback.</remarks>
         /// <typeparam name="T">The registered tag value type.</typeparam>
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="tag">The registered destination tag.</param>
@@ -66,6 +64,8 @@ public static class OmronOrderedWriteExtensions
         /// <param name="onError">Receives source, parser, or native write failures.</param>
         /// <param name="cancellationToken">Cancels active and queued writes and the MQTT subscription.</param>
         /// <returns>The disposable lifetime of the ordered write bridge.</returns>
+        /// <remarks>Disposal or cancellation removes the MQTT subscription, cancels the active write, and discards queued writes.
+        /// Parser, source, and write failures end the bridge and invoke the required error callback.</remarks>
         public IDisposable SubscribeOmronPlcTagOrdered<T>(
             string topic,
             LogicalTagKey<T> tag,
@@ -91,8 +91,6 @@ public static class OmronOrderedWriteExtensions
     extension(IObservableAsync<IMqttClient> client)
     {
         /// <summary>Queues MQTT payloads and awaits each native write before starting the next.</summary>
-        /// <remarks>Disposal or cancellation removes the MQTT subscription, cancels the active write, and discards queued writes.
-        /// Parser, source, and write failures end the bridge and invoke the required error callback.</remarks>
         /// <typeparam name="T">The registered tag value type.</typeparam>
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="tag">The registered destination tag.</param>
@@ -101,6 +99,8 @@ public static class OmronOrderedWriteExtensions
         /// <param name="onError">Receives source, parser, or native write failures.</param>
         /// <param name="cancellationToken">Cancels active and queued writes and the MQTT subscription.</param>
         /// <returns>The disposable lifetime of the ordered write bridge.</returns>
+        /// <remarks>Disposal or cancellation removes the MQTT subscription, cancels the active write, and discards queued writes.
+        /// Parser, source, and write failures end the bridge and invoke the required error callback.</remarks>
         public IDisposable SubscribeOmronPlcTagOrdered<T>(
             string topic,
             LogicalTagKey<T> tag,
@@ -121,8 +121,6 @@ public static class OmronOrderedWriteExtensions
     extension(IObservableAsync<IResilientMqttClient> client)
     {
         /// <summary>Queues MQTT payloads and awaits each native write before starting the next.</summary>
-        /// <remarks>Disposal or cancellation removes the MQTT subscription, cancels the active write, and discards queued writes.
-        /// Parser, source, and write failures end the bridge and invoke the required error callback.</remarks>
         /// <typeparam name="T">The registered tag value type.</typeparam>
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="tag">The registered destination tag.</param>
@@ -131,6 +129,8 @@ public static class OmronOrderedWriteExtensions
         /// <param name="onError">Receives source, parser, or native write failures.</param>
         /// <param name="cancellationToken">Cancels active and queued writes and the MQTT subscription.</param>
         /// <returns>The disposable lifetime of the ordered write bridge.</returns>
+        /// <remarks>Disposal or cancellation removes the MQTT subscription, cancels the active write, and discards queued writes.
+        /// Parser, source, and write failures end the bridge and invoke the required error callback.</remarks>
         public IDisposable SubscribeOmronPlcTagOrdered<T>(
             string topic,
             LogicalTagKey<T> tag,

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers;
+using System.Runtime.CompilerServices;
 using System.Text;
 using MQTTnet.Packets;
 
@@ -18,6 +19,7 @@ public static class TestDataHelpers
     /// <param name="topic">The message topic.</param>
     /// <param name="payload">The message payload.</param>
     /// <returns>The event args.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static MqttApplicationMessageReceivedEventArgs CreateMessageReceivedArgs(string topic, string payload) =>
         CreateMessageReceivedArgs(topic, payload, DefaultClientId);
 
@@ -37,17 +39,9 @@ public static class TestDataHelpers
 
         var payloadBytes = Encoding.UTF8.GetBytes(payload);
         var payloadSequence = new ReadOnlySequence<byte>(payloadBytes);
-        MqttApplicationMessage message = new()
-        {
-            Topic = topic,
-            Payload = payloadSequence,
-        };
+        MqttApplicationMessage message = new() { Topic = topic, Payload = payloadSequence, };
 
-        MqttPublishPacket publishPacket = new()
-        {
-            Topic = topic,
-            Payload = payloadSequence,
-        };
+        MqttPublishPacket publishPacket = new() { Topic = topic, Payload = payloadSequence, };
 
         return new(clientId, message, publishPacket, null);
     }
@@ -56,6 +50,7 @@ public static class TestDataHelpers
     /// <param name="topic">The message topic.</param>
     /// <param name="payload">The message payload as bytes.</param>
     /// <returns>The event args.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static MqttApplicationMessageReceivedEventArgs CreateMessageReceivedArgs(string topic, byte[] payload) =>
         CreateMessageReceivedArgs(topic, payload, DefaultClientId);
 
@@ -74,17 +69,9 @@ public static class TestDataHelpers
         ArgumentNullException.ThrowIfNull(clientId);
 
         var payloadSequence = new ReadOnlySequence<byte>(payload);
-        MqttApplicationMessage message = new()
-        {
-            Topic = topic,
-            Payload = payloadSequence,
-        };
+        MqttApplicationMessage message = new() { Topic = topic, Payload = payloadSequence, };
 
-        MqttPublishPacket publishPacket = new()
-        {
-            Topic = topic,
-            Payload = payloadSequence,
-        };
+        MqttPublishPacket publishPacket = new() { Topic = topic, Payload = payloadSequence, };
 
         return new(clientId, message, publishPacket, null);
     }
@@ -94,6 +81,7 @@ public static class TestDataHelpers
     /// <param name="topic">The message topic.</param>
     /// <param name="payload">The object to serialize as JSON.</param>
     /// <returns>The event args.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static MqttApplicationMessageReceivedEventArgs CreateJsonMessageReceivedArgs<T>(string topic, T payload) =>
         CreateJsonMessageReceivedArgs(topic, payload, DefaultClientId);
 

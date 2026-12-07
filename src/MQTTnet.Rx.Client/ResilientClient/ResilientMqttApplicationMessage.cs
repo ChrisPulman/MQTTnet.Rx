@@ -12,6 +12,7 @@ namespace MQTTnet.Rx.Client;
 /// <remarks>This class is typically used to track and manage MQTT messages that require reliable delivery or
 /// retry logic. The unique identifier can be used to correlate messages across retries or application
 /// restarts.</remarks>
+[System.Diagnostics.DebuggerDisplay("ResilientMqttApplicationMessage: {Id}")]
 public class ResilientMqttApplicationMessage
 {
     /// <summary>Gets or sets the unique identifier for the entity.</summary>

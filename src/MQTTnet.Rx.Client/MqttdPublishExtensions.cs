@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Protocol;
 #if REACTIVE_SHIM
 using ReactiveUI.Primitives.Reactive;
@@ -27,6 +28,7 @@ public static class MqttdPublishExtensions
         /// <summary>Publishes string-payload messages using the default MQTT delivery settings.</summary>
         /// <param name="message">The topics and string payloads to publish.</param>
         /// <returns>The publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishMessage(
             IObservable<(string Topic, string Payload)> message) =>
             client.PublishMessage(
@@ -38,6 +40,7 @@ public static class MqttdPublishExtensions
         /// <param name="message">The topics and string payloads to publish.</param>
         /// <param name="qos">The quality of service level to use.</param>
         /// <returns>The publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishMessage(
             IObservable<(string Topic, string Payload)> message,
             MqttQualityOfServiceLevel qos) => client.PublishMessage(message, qos, true);
@@ -47,6 +50,7 @@ public static class MqttdPublishExtensions
         /// <param name="qos">The quality of service level to use.</param>
         /// <param name="retain">Whether the broker should retain each message.</param>
         /// <returns>The publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishMessage(
             IObservable<(string Topic, string Payload)> message,
             MqttQualityOfServiceLevel qos,
@@ -56,6 +60,7 @@ public static class MqttdPublishExtensions
         /// <param name="message">The topics and string payloads to publish.</param>
         /// <param name="messageBuilder">Configures each application-message builder.</param>
         /// <returns>The publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishMessage(
             IObservable<(string Topic, string Payload)> message,
             Action<MqttApplicationMessageBuilder> messageBuilder) =>
@@ -70,6 +75,7 @@ public static class MqttdPublishExtensions
         /// <param name="messageBuilder">Configures each application-message builder.</param>
         /// <param name="qos">The quality of service level to use.</param>
         /// <returns>The publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishMessage(
             IObservable<(string Topic, string Payload)> message,
             Action<MqttApplicationMessageBuilder> messageBuilder,
@@ -81,6 +87,7 @@ public static class MqttdPublishExtensions
         /// <param name="qos">The quality of service level to use.</param>
         /// <param name="retain">Whether the broker should retain each message.</param>
         /// <returns>The publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishMessage(
             IObservable<(string Topic, string Payload)> message,
             Action<MqttApplicationMessageBuilder> messageBuilder,
@@ -90,6 +97,7 @@ public static class MqttdPublishExtensions
         /// <summary>Publishes byte-payload messages using the default MQTT delivery settings.</summary>
         /// <param name="message">The topics and byte payloads to publish.</param>
         /// <returns>The publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishMessage(
             IObservable<(string Topic, byte[] Payload)> message) =>
             client.PublishMessage(
@@ -101,6 +109,7 @@ public static class MqttdPublishExtensions
         /// <param name="message">The topics and byte payloads to publish.</param>
         /// <param name="qos">The quality of service level to use.</param>
         /// <returns>The publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishMessage(
             IObservable<(string Topic, byte[] Payload)> message,
             MqttQualityOfServiceLevel qos) => client.PublishMessage(message, qos, true);
@@ -110,6 +119,7 @@ public static class MqttdPublishExtensions
         /// <param name="qos">The quality of service level to use.</param>
         /// <param name="retain">Whether the broker should retain each message.</param>
         /// <returns>The publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishMessage(
             IObservable<(string Topic, byte[] Payload)> message,
             MqttQualityOfServiceLevel qos,
@@ -119,6 +129,7 @@ public static class MqttdPublishExtensions
         /// <param name="message">The topics and byte payloads to publish.</param>
         /// <param name="messageBuilder">Configures each application-message builder.</param>
         /// <returns>The publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishMessage(
             IObservable<(string Topic, byte[] Payload)> message,
             Action<MqttApplicationMessageBuilder> messageBuilder) =>
@@ -133,6 +144,7 @@ public static class MqttdPublishExtensions
         /// <param name="messageBuilder">Configures each application-message builder.</param>
         /// <param name="qos">The quality of service level to use.</param>
         /// <returns>The publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishMessage(
             IObservable<(string Topic, byte[] Payload)> message,
             Action<MqttApplicationMessageBuilder> messageBuilder,
@@ -144,6 +156,7 @@ public static class MqttdPublishExtensions
         /// <param name="qos">The quality of service level to use.</param>
         /// <param name="retain">Whether the broker should retain each message.</param>
         /// <returns>The publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishMessage(
             IObservable<(string Topic, byte[] Payload)> message,
             Action<MqttApplicationMessageBuilder> messageBuilder,
@@ -158,6 +171,7 @@ public static class MqttdPublishExtensions
         /// <summary>Enqueues string-payload messages using the default MQTT delivery settings.</summary>
         /// <param name="message">The topics and string payloads to enqueue.</param>
         /// <returns>The processed-message events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage(
             IObservable<(string Topic, string Payload)> message) =>
             client.PublishMessage(
@@ -169,6 +183,7 @@ public static class MqttdPublishExtensions
         /// <param name="message">The topics and string payloads to enqueue.</param>
         /// <param name="qos">The quality of service level to use.</param>
         /// <returns>The processed-message events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage(
             IObservable<(string Topic, string Payload)> message,
             MqttQualityOfServiceLevel qos) => client.PublishMessage(message, qos, true);
@@ -178,6 +193,7 @@ public static class MqttdPublishExtensions
         /// <param name="qos">The quality of service level to use.</param>
         /// <param name="retain">Whether the broker should retain each message.</param>
         /// <returns>The processed-message events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage(
             IObservable<(string Topic, string Payload)> message,
             MqttQualityOfServiceLevel qos,
@@ -186,6 +202,7 @@ public static class MqttdPublishExtensions
         /// <summary>Enqueues byte-payload messages using the default MQTT delivery settings.</summary>
         /// <param name="message">The topics and byte payloads to enqueue.</param>
         /// <returns>The processed-message events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage(
             IObservable<(string Topic, byte[] Payload)> message) =>
             client.PublishMessage(
@@ -197,6 +214,7 @@ public static class MqttdPublishExtensions
         /// <param name="message">The topics and byte payloads to enqueue.</param>
         /// <param name="qos">The quality of service level to use.</param>
         /// <returns>The processed-message events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage(
             IObservable<(string Topic, byte[] Payload)> message,
             MqttQualityOfServiceLevel qos) => client.PublishMessage(message, qos, true);
@@ -206,6 +224,7 @@ public static class MqttdPublishExtensions
         /// <param name="qos">The quality of service level to use.</param>
         /// <param name="retain">Whether the broker should retain each message.</param>
         /// <returns>The processed-message events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage(
             IObservable<(string Topic, byte[] Payload)> message,
             MqttQualityOfServiceLevel qos,
@@ -219,6 +238,7 @@ public static class MqttdPublishExtensions
     /// <param name="qos">The quality of service level.</param>
     /// <param name="retain">Whether the broker should retain each message.</param>
     /// <returns>The publish results.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<MqttClientPublishResult> PublishMessageCore(
         IObservable<IMqttClient> client,
         IObservable<(string Topic, string Payload)> message,
@@ -246,6 +266,7 @@ public static class MqttdPublishExtensions
     /// <param name="qos">The quality of service level.</param>
     /// <param name="retain">Whether the broker should retain each message.</param>
     /// <returns>The publish results.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<MqttClientPublishResult> PublishMessageCore(
         IObservable<IMqttClient> client,
         IObservable<(string Topic, byte[] Payload)> message,
@@ -272,6 +293,7 @@ public static class MqttdPublishExtensions
     /// <param name="qos">The quality of service level.</param>
     /// <param name="retain">Whether the broker should retain each message.</param>
     /// <returns>The processed-message events.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<ApplicationMessageProcessedEventArgs> PublishMessageCore(
         IObservable<IResilientMqttClient> client,
         IObservable<(string Topic, string Payload)> message,
@@ -305,6 +327,7 @@ public static class MqttdPublishExtensions
     /// <param name="qos">The quality of service level.</param>
     /// <param name="retain">Whether the broker should retain each message.</param>
     /// <returns>The processed-message events.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<ApplicationMessageProcessedEventArgs> PublishMessageCore(
         IObservable<IResilientMqttClient> client,
         IObservable<(string Topic, byte[] Payload)> message,

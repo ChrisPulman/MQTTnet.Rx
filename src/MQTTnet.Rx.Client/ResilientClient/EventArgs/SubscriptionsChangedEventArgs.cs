@@ -11,6 +11,7 @@ namespace MQTTnet.Rx.Client;
 /// <summary>Provides the results of a subscription synchronization operation.</summary>
 /// <param name="subscribeResult">A list of results for each subscription attempt. Cannot be null.</param>
 /// <param name="unsubscribeResult">A list of results for each unsubscription attempt. Cannot be null.</param>
+[System.Diagnostics.DebuggerDisplay("SubscriptionsChangedEventArgs: {SubscribeResult}")]
 public sealed class SubscriptionsChangedEventArgs(
     List<MqttClientSubscribeResult> subscribeResult,
     List<MqttClientUnsubscribeResult> unsubscribeResult) : EventArgs

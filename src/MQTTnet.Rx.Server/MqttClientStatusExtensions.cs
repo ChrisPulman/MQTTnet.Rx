@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Server;
 
 #if REACTIVE_SHIM
@@ -58,11 +59,13 @@ public static class MqttClientStatusExtensions
 
         /// <summary>Captures every public status property once per subscription.</summary>
         /// <returns>A cold status-property snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientStatusProperties> PropertySnapshots() =>
             client.Property(static value => value.Properties());
 
         /// <summary>Captures every public status property once per asynchronous subscription.</summary>
         /// <returns>A cold asynchronous status-property snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientStatusProperties> ObservePropertySnapshots() =>
             client.ObserveProperty(static value => value.Properties());
 
@@ -117,6 +120,7 @@ public static class MqttClientStatusExtensions
 
         /// <summary>Resets statistics when subscribed.</summary>
         /// <returns>A cold reset operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> ResetStatisticsOperation() =>
             CreateObservable.FromTask(_ =>
             {
@@ -126,6 +130,7 @@ public static class MqttClientStatusExtensions
 
         /// <summary>Resets statistics through an asynchronous observable.</summary>
         /// <returns>A cold asynchronous reset operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RxVoid> ObserveResetStatistics() =>
             CreateObservable.FromTaskSignal(_ =>
             {

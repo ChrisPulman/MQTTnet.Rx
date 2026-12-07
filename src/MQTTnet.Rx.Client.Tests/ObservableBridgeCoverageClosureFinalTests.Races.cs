@@ -30,6 +30,7 @@ public sealed partial class ObservableBridgeCoverageClosureFinalTests
     /// <summary>Verifies that queued task-pool deliveries are serialized and ignored after disposal.</summary>
     /// <param name="message">The message used for each delivery.</param>
     /// <returns>The number of deliveries completed before disposal.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>observer</c> is <see langword="null"/>.</exception>
     private static async Task<int> VerifyTaskPoolDeliveryRaceAsync(MqttApplicationMessageReceivedEventArgs message)
     {
         IObserver<MqttApplicationMessageReceivedEventArgs>? observer = null;
@@ -42,7 +43,7 @@ public sealed partial class ObservableBridgeCoverageClosureFinalTests
         var firstDelivery = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var secondDelivery = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var deliveryCount = 0;
-        using var subscription = TestObservableExtensions.Subscribe(
+        var subscription = TestObservableExtensions.Subscribe(
             LowAllocExtensions.ObserveOnThreadPool(source),
             value => ProcessTaskPoolDelivery(value, ref deliveryCount, firstDelivery, secondDelivery, release));
         var assignedObserver = observer ?? throw new InvalidOperationException("Task-pool observer was not assigned.");
@@ -83,6 +84,7 @@ public sealed partial class ObservableBridgeCoverageClosureFinalTests
     /// <summary>Verifies a subscription can dispose itself while handling a task-pool notification.</summary>
     /// <param name="message">The message used for the notification.</param>
     /// <returns>A task that represents the asynchronous verification.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>observer</c> is <see langword="null"/>.</exception>
     private static async Task VerifySelfDisposingTaskPoolSubscriptionAsync(
         MqttApplicationMessageReceivedEventArgs message)
     {

@@ -8,17 +8,17 @@ namespace MQTTnet.Rx.Toolkit.Models;
 internal enum DashboardVisualKind
 {
     /// <summary>Displays payload content as text.</summary>
-    Text,
+    Text = 0,
 
     /// <summary>Displays boolean payload content as a toggle.</summary>
-    Toggle,
+    Toggle = 1,
 
     /// <summary>Displays numeric payload content as a gauge.</summary>
-    Gauge,
+    Gauge = 2,
 
     /// <summary>Displays JSON payload content in a structured text panel.</summary>
-    Json,
+    Json = 3,
 
     /// <summary>Displays binary payload content as encoded bytes.</summary>
-    Binary,
+    Binary = 4,
 }

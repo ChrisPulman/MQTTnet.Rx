@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Text;
 using MQTTnet.Extensions.Rpc;
 using MQTTnet.Protocol;
@@ -50,6 +51,7 @@ public static class MqttRpcReactiveExtensions
         /// <param name="methodName">The RPC method name.</param>
         /// <param name="payload">The binary request payload.</param>
         /// <returns>A cold observable that emits the binary response payload.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> Execute(TimeSpan timeout, string methodName, byte[] payload) =>
             client.Execute(timeout, methodName, payload, MqttQualityOfServiceLevel.AtMostOnce, EmptyParameters());
 
@@ -59,6 +61,7 @@ public static class MqttRpcReactiveExtensions
         /// <param name="payload">The binary request payload.</param>
         /// <param name="qualityOfServiceLevel">The MQTT quality of service level.</param>
         /// <returns>A cold observable that emits the binary response payload.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> Execute(
             TimeSpan timeout,
             string methodName,
@@ -99,6 +102,7 @@ public static class MqttRpcReactiveExtensions
         /// <param name="methodName">The RPC method name.</param>
         /// <param name="payload">The UTF-8 request payload.</param>
         /// <returns>A cold observable that emits the binary response payload.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> Execute(TimeSpan timeout, string methodName, string payload) =>
             client.Execute(timeout, methodName, payload, MqttQualityOfServiceLevel.AtMostOnce, EmptyParameters());
 
@@ -108,6 +112,7 @@ public static class MqttRpcReactiveExtensions
         /// <param name="payload">The UTF-8 request payload.</param>
         /// <param name="qualityOfServiceLevel">The MQTT quality of service level.</param>
         /// <returns>A cold observable that emits the binary response payload.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte[]> Execute(
             TimeSpan timeout,
             string methodName,
@@ -137,6 +142,7 @@ public static class MqttRpcReactiveExtensions
         /// <param name="methodName">The RPC method name.</param>
         /// <param name="payload">The binary request payload.</param>
         /// <returns>A cold asynchronous observable that emits the binary response payload.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<byte[]> ObserveExecute(string methodName, byte[] payload) =>
             client.ObserveExecute(methodName, payload, MqttQualityOfServiceLevel.AtMostOnce, EmptyParameters());
 
@@ -145,6 +151,7 @@ public static class MqttRpcReactiveExtensions
         /// <param name="payload">The binary request payload.</param>
         /// <param name="qualityOfServiceLevel">The MQTT quality of service level.</param>
         /// <returns>A cold asynchronous observable that emits the binary response payload.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<byte[]> ObserveExecute(
             string methodName,
             byte[] payload,
@@ -179,6 +186,7 @@ public static class MqttRpcReactiveExtensions
         /// <param name="methodName">The RPC method name.</param>
         /// <param name="payload">The UTF-8 request payload.</param>
         /// <returns>A cold asynchronous observable that emits the binary response payload.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<byte[]> ObserveExecute(string methodName, string payload) =>
             client.ObserveExecute(methodName, payload, MqttQualityOfServiceLevel.AtMostOnce, EmptyParameters());
 
@@ -187,6 +195,7 @@ public static class MqttRpcReactiveExtensions
         /// <param name="payload">The UTF-8 request payload.</param>
         /// <param name="qualityOfServiceLevel">The MQTT quality of service level.</param>
         /// <returns>A cold asynchronous observable that emits the binary response payload.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<byte[]> ObserveExecute(
             string methodName,
             string payload,
@@ -214,6 +223,7 @@ public static class MqttRpcReactiveExtensions
         /// <param name="methodName">The RPC method name.</param>
         /// <param name="payload">The UTF-8 request payload.</param>
         /// <returns>A cold observable that emits the UTF-8 response payload.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<string> ExecuteString(TimeSpan timeout, string methodName, string payload) =>
             client.ExecuteString(timeout, methodName, payload, MqttQualityOfServiceLevel.AtMostOnce, EmptyParameters());
 
@@ -223,6 +233,7 @@ public static class MqttRpcReactiveExtensions
         /// <param name="payload">The UTF-8 request payload.</param>
         /// <param name="qualityOfServiceLevel">The MQTT quality of service level.</param>
         /// <returns>A cold observable that emits the UTF-8 response payload.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<string> ExecuteString(
             TimeSpan timeout,
             string methodName,
@@ -237,6 +248,7 @@ public static class MqttRpcReactiveExtensions
         /// <param name="qualityOfServiceLevel">The MQTT quality of service level.</param>
         /// <param name="parameters">The topic generation parameters.</param>
         /// <returns>A cold observable that emits the UTF-8 response payload.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<string> ExecuteString(
             TimeSpan timeout,
             string methodName,
@@ -249,6 +261,7 @@ public static class MqttRpcReactiveExtensions
         /// <param name="methodName">The RPC method name.</param>
         /// <param name="payload">The UTF-8 request payload.</param>
         /// <returns>A cold asynchronous observable that emits the UTF-8 response payload.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<string> ObserveExecuteString(string methodName, string payload) =>
             client.ObserveExecuteString(methodName, payload, MqttQualityOfServiceLevel.AtMostOnce, EmptyParameters());
 
@@ -257,6 +270,7 @@ public static class MqttRpcReactiveExtensions
         /// <param name="payload">The UTF-8 request payload.</param>
         /// <param name="qualityOfServiceLevel">The MQTT quality of service level.</param>
         /// <returns>A cold asynchronous observable that emits the UTF-8 response payload.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<string> ObserveExecuteString(
             string methodName,
             string payload,
@@ -312,11 +326,13 @@ public static class MqttRpcReactiveExtensions
 
     /// <summary>Creates an empty RPC parameter dictionary.</summary>
     /// <returns>An empty RPC parameter dictionary.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IDictionary<string, object> EmptyParameters() => new Dictionary<string, object>();
 
     /// <summary>Decodes bytes as a UTF-8 string.</summary>
     /// <param name="response">The response bytes.</param>
     /// <returns>The decoded string.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string DecodeUtf8(byte[] response) => Encoding.UTF8.GetString(response);
 
     /// <summary>Executes an RPC request with timeout and subscription cancellation support.</summary>

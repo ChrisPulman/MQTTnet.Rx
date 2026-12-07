@@ -2,12 +2,14 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Packets;
 using ReactiveUI.Primitives.Async;
 
 namespace MQTTnet.Rx.Client.Tests.Helpers;
 
 /// <summary>Mocks <see cref="IResilientMqttClient"/> for testing asynchronous observable extensions.</summary>
+[System.Diagnostics.DebuggerDisplay("MockResilientMqttClient: {ApplicationMessageProcessed}")]
 public sealed class MockResilientMqttClient : IResilientMqttClient
 {
     /// <summary>Stores awaited processed-message handlers.</summary>
@@ -171,56 +173,68 @@ public sealed class MockResilientMqttClient : IResilientMqttClient
     public int PendingApplicationMessagesCount => 0;
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterApplicationMessageProcessedHandler(
         Func<ApplicationMessageProcessedEventArgs, CancellationToken, ValueTask> handler) =>
         RegisterHandler(_applicationMessageProcessedHandlers, handler);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterApplicationMessageReceivedHandler(
         Func<MqttApplicationMessageReceivedEventArgs, CancellationToken, ValueTask> handler) =>
         RegisterHandler(_applicationMessageReceivedHandlers, handler);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterApplicationMessageSkippedHandler(
         Func<ApplicationMessageSkippedEventArgs, CancellationToken, ValueTask> handler) =>
         RegisterHandler(_applicationMessageSkippedHandlers, handler);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterConnectedHandler(
         Func<MqttClientConnectedEventArgs, CancellationToken, ValueTask> handler) =>
         RegisterHandler(_connectedHandlers, handler);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterConnectingFailedHandler(
         Func<ConnectingFailedEventArgs, CancellationToken, ValueTask> handler) =>
         RegisterHandler(_connectingFailedHandlers, handler);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterConnectionStateChangedHandler(Func<EventArgs, CancellationToken, ValueTask> handler) =>
         RegisterHandler(_connectionStateChangedHandlers, handler);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterDisconnectedHandler(
         Func<MqttClientDisconnectedEventArgs, CancellationToken, ValueTask> handler) =>
         RegisterHandler(_disconnectedHandlers, handler);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterSynchronizingSubscriptionsFailedHandler(
         Func<ResilientProcessFailedEventArgs, CancellationToken, ValueTask> handler) =>
         RegisterHandler(_synchronizingSubscriptionsFailedHandlers, handler);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterSubscriptionsChangedHandler(
         Func<SubscriptionsChangedEventArgs, CancellationToken, ValueTask> handler) =>
         RegisterHandler(_subscriptionsChangedHandlers, handler);
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task EnqueueAsync(MqttApplicationMessage applicationMessage) => Task.CompletedTask;
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task EnqueueAsync(ResilientMqttApplicationMessage applicationMessage) => Task.CompletedTask;
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task PingAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     /// <inheritdoc/>
@@ -242,9 +256,11 @@ public sealed class MockResilientMqttClient : IResilientMqttClient
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task SubscribeAsync(IEnumerable<MqttTopicFilter> topicFilters) => Task.CompletedTask;
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task UnsubscribeAsync(IEnumerable<string> topics) => Task.CompletedTask;
 
     /// <inheritdoc/>
@@ -310,10 +326,7 @@ public sealed class MockResilientMqttClient : IResilientMqttClient
     public async Task SimulateApplicationMessageProcessedAsync()
     {
         var args = new ApplicationMessageProcessedEventArgs(
-            new ResilientMqttApplicationMessage
-            {
-                ApplicationMessage = new MqttApplicationMessage { Topic = "processed/topic" },
-            },
+            new ResilientMqttApplicationMessage { ApplicationMessage = new MqttApplicationMessage { Topic = "processed/topic" }, },
             null);
 
         ApplicationMessageProcessedEvent?.Invoke(this, args);
@@ -471,17 +484,16 @@ public sealed class MockResilientMqttClient : IResilientMqttClient
         Func<T, CancellationToken, ValueTask> handler) : IDisposable
     {
         /// <summary>Indicates whether this registration has been disposed.</summary>
-        private bool _isDisposed;
+        private int _isDisposed;
 
         /// <inheritdoc/>
         public void Dispose()
         {
-            if (_isDisposed)
+            if (Interlocked.Exchange(ref _isDisposed, 1) != 0)
             {
                 return;
             }
 
-            _isDisposed = true;
             lock (handlers)
             {
                 _ = handlers.Remove(handler);
@@ -510,17 +522,16 @@ public sealed class MockResilientMqttClient : IResilientMqttClient
         private readonly IObserver<T> _observer = observer;
 
         /// <summary>Indicates whether the subscription has been disposed.</summary>
-        private bool _isDisposed;
+        private int _isDisposed;
 
         /// <inheritdoc/>
         public void Dispose()
         {
-            if (_isDisposed)
+            if (Interlocked.Exchange(ref _isDisposed, 1) != 0)
             {
                 return;
             }
 
-            _isDisposed = true;
             _source.Unsubscribe(_observer);
         }
     }

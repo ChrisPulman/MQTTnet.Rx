@@ -168,10 +168,13 @@ internal sealed partial class PublishMessageViewModel : ViewModelBase
 
     /// <summary>Validates payload bytes against explicit MQTT metadata.</summary>
     /// <param name="payload">The payload bytes that will be sent.</param>
+    /// <exception cref="FormatException">
+    /// The payload is not valid UTF-8 when character data is specified, or is not valid JSON when the content type declares JSON.
+    /// </exception>
     private void ValidatePayloadMetadata(byte[] payload)
     {
-        if (UsePayloadFormatIndicator && PayloadFormatIndicator == MqttPayloadFormatIndicator.CharacterData &&
-            !PayloadInspector.IsStrictUtf8(payload))
+        if (UsePayloadFormatIndicator && PayloadFormatIndicator == MqttPayloadFormatIndicator.CharacterData
+            && !PayloadInspector.IsStrictUtf8(payload))
         {
             throw new FormatException("Payload format indicator CharacterData requires valid UTF-8 payload bytes.");
         }
@@ -184,10 +187,12 @@ internal sealed partial class PublishMessageViewModel : ViewModelBase
 
     /// <summary>Determines whether the content type declares JSON payload bytes.</summary>
     /// <returns><see langword="true"/> when content type declares JSON.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private bool DeclaresJsonContentType() =>
         ContentType.Contains("json", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Builds the raw MQTT payload bytes.</summary>
     /// <returns>The payload bytes represented by the selected format.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private byte[] BuildPayload() => MqttPayloadEncoding.BuildBytes(Payload, PayloadFormat);
 }

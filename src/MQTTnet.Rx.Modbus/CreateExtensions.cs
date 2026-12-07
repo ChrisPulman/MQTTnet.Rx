@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.Modbus.Reactive;
@@ -46,6 +47,7 @@ public static partial class CreateExtensions
     /// <summary>Parses a single register value.</summary>
     /// <param name="payload">The MQTT payload.</param>
     /// <returns>The parsed register value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ushort ParseRegister(string payload) =>
         ushort.Parse(payload, CultureInfo.InvariantCulture);
 

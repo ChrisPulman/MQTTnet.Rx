@@ -280,6 +280,7 @@ public sealed partial class S7PlcLiveBridgeTests
     /// <param name="client">The connected raw bridge client.</param>
     /// <param name="topic">The exact bridge topic.</param>
     /// <returns>A task representing the broker subscription handshake.</returns>
+    /// <exception cref="InvalidOperationException">The broker rejected the topic subscription.</exception>
     private static async Task EnsureRawSubscriptionAsync(IMqttClient client, string topic)
     {
         var options = new MqttClientSubscribeOptionsBuilder()

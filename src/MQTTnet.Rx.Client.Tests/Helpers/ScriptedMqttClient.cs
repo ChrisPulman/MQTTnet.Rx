@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Diagnostics.PacketInspection;
 
 namespace MQTTnet.Rx.Client.Tests.Helpers;
@@ -148,6 +149,7 @@ internal sealed class ScriptedMqttClient : IMqttClient
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task SendEnhancedAuthenticationExchangeDataAsync(
         MqttEnhancedAuthenticationExchangeData data,
         CancellationToken cancellationToken = default) =>

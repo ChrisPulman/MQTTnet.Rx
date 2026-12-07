@@ -20,7 +20,7 @@ public static class MqttAspNetCoreHostingExtensions
         /// <returns>The same application builder.</returns>
         public IApplicationBuilder ConfigureMqttServer(Action<MqttServer> configure)
         {
-            _ = MQTTnet.AspNetCore.ApplicationBuilderExtensions.UseMqttServer(app, configure);
+            _ = app.UseMqttServer(configure);
             return app;
         }
     }
@@ -33,7 +33,7 @@ public static class MqttAspNetCoreHostingExtensions
         /// <returns>The same connection builder.</returns>
         public IConnectionBuilder UseMqttConnectionHandler()
         {
-            _ = MQTTnet.AspNetCore.ConnectionBuilderExtensions.UseMqtt(builder);
+            _ = builder.UseMqtt();
             return builder;
         }
     }
@@ -47,7 +47,7 @@ public static class MqttAspNetCoreHostingExtensions
         /// <returns>The same endpoint route builder.</returns>
         public IEndpointRouteBuilder MapMqttEndpoint(string pattern)
         {
-            MQTTnet.AspNetCore.EndpointRouterExtensions.MapMqtt(endpoints, pattern);
+            endpoints.MapMqtt(pattern);
             return endpoints;
         }
     }

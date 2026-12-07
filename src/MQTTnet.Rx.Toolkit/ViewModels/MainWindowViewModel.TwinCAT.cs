@@ -22,6 +22,7 @@ internal sealed partial class MainWindowViewModel
 
     /// <summary>Starts publishing every member of the configured PLC structure.</summary>
     /// <returns>The asynchronous bridge startup operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [ReactiveCommand]
     private Task StartTwinCatBridgeAsync() => RunOperationAsync(
         "Subscribe structure",
@@ -29,6 +30,7 @@ internal sealed partial class MainWindowViewModel
 
     /// <summary>Stops the active PLC structure publisher.</summary>
     /// <returns>The asynchronous bridge stop operation.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [ReactiveCommand]
     private Task StopTwinCatBridgeAsync() => RunOperationAsync(
         "Stop structure",

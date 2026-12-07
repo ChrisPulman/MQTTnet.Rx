@@ -17,6 +17,15 @@ internal sealed partial class ResilientMqttClient
     /// <summary>Indicates whether the most recent disconnect was intentional.</summary>
     private bool _isCleanDisconnect;
 
+    /// <summary>Gets the duration from now until the specified UTC time.</summary>
+    /// <param name="endTime">The end time, expressed as UTC.</param>
+    /// <returns>The remaining duration, or zero when the time has passed.</returns>
+    internal static TimeSpan GetRemainingTime(in DateTime endTime)
+    {
+        var remainingTime = endTime - TimeProvider.System.GetUtcNow().UtcDateTime;
+        return remainingTime < TimeSpan.Zero ? TimeSpan.Zero : remainingTime;
+    }
+
     /// <summary>Releases unmanaged and, optionally, managed resources.</summary>
     /// <param name="disposing"><c>true</c> to release managed resources; otherwise, <c>false</c>.</param>
     protected override void Dispose(bool disposing)
@@ -43,14 +52,5 @@ internal sealed partial class ResilientMqttClient
         }
 
         base.Dispose(disposing);
-    }
-
-    /// <summary>Gets the duration from now until the specified UTC time.</summary>
-    /// <param name="endTime">The end time, expressed as UTC.</param>
-    /// <returns>The remaining duration, or zero when the time has passed.</returns>
-    private static TimeSpan GetRemainingTime(in DateTime endTime)
-    {
-        var remainingTime = endTime - TimeProvider.System.GetUtcNow().UtcDateTime;
-        return remainingTime < TimeSpan.Zero ? TimeSpan.Zero : remainingTime;
     }
 }

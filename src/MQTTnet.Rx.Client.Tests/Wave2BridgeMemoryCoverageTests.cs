@@ -142,11 +142,11 @@ public class Wave2BridgeMemoryCoverageTests
     public async Task AsyncPayloadBridge_ExercisesResidualProjectionBranchesAsync()
     {
         const string complexJson =
-            "{\"text\":\"value\",\"decimal\":1.5,\"flag\":false,\"none\":null,\"items\":[1,\"two\"]," +
-            "\"child\":{\"key\":3}}";
+            "{\"text\":\"value\",\"decimal\":1.5,\"flag\":false,\"none\":null,\"items\":[1,\"two\"],"
+            + "\"child\":{\"key\":3}}";
         var first = Helpers.TestDataHelpers.CreateMessageReceivedArgs("root/alpha/value", complexJson);
         var second = Helpers.TestDataHelpers.CreateMessageReceivedArgs("root/beta/value", "[]");
-        IObservableAsync<MqttApplicationMessageReceivedEventArgs> source =
+        var source =
             TestObservableBridge.ToSignal(Signal.FromEnumerable([first, second]));
 
         var topics = await TestLinqExtensions.Select(
@@ -364,13 +364,13 @@ public class Wave2BridgeMemoryCoverageTests
     /// <returns>A task that represents the asynchronous verification.</returns>
     private static async Task VerifyScalarConversionsAsync()
     {
-        IObservableAsync<object?> values = TestObservableBridge.ToSignal(Signal
+        var values = TestObservableBridge.ToSignal(Signal
             .FromEnumerable<object?>([
                 true,
                 ConversionValue,
                 ConversionValue.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ]));
-        IObservableAsync<object?> booleanValues = TestObservableBridge.ToSignal(Signal
+        var booleanValues = TestObservableBridge.ToSignal(Signal
             .FromEnumerable<object?>([true, false, "true"]));
         var booleans = await booleanValues.ToBool().ToObservable().CollectAsync(Timeout);
         var bytes = await values.ToByte().ToObservable().CollectAsync(Timeout);
@@ -424,6 +424,7 @@ public class Wave2BridgeMemoryCoverageTests
     /// <summary>Creates a cold asynchronous message source that permits temporal operators to produce a value.</summary>
     /// <param name="messages">The messages to deliver in source order.</param>
     /// <returns>An asynchronous observable that completes after the configured temporal window.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static IObservableAsync<MqttApplicationMessageReceivedEventArgs> CreateAsyncMessageSource(
         params MqttApplicationMessageReceivedEventArgs[] messages) =>
         SignalAsync.Create<MqttApplicationMessageReceivedEventArgs>(async (observer, cancellationToken) =>
@@ -461,8 +462,7 @@ public class Wave2BridgeMemoryCoverageTests
         /// <returns>The appended segment.</returns>
         public ByteSequenceSegment Append(ReadOnlyMemory<byte> memory)
         {
-            var runningIndex = RunningIndex;
-            var segment = new ByteSequenceSegment(memory) { RunningIndex = runningIndex };
+            var segment = new ByteSequenceSegment(memory) { RunningIndex = RunningIndex };
             segment.RunningIndex += Memory.Length;
             Next = segment;
             return segment;

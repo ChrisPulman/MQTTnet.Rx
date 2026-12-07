@@ -2,10 +2,15 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Reflection;
 using MQTTnet.Diagnostics.Logger;
 using MQTTnet.Packets;
 using MQTTnet.Rx.Client.Tests.Helpers;
+
+#if REACTIVE_SHIM
+using ClientImplementation = MQTTnet.Rx.Client.Reactive.ResilientClient.Internal.ResilientMqttClient;
+#else
+using ClientImplementation = MQTTnet.Rx.Client.ResilientClient.Internal.ResilientMqttClient;
+#endif
 
 namespace MQTTnet.Rx.Client.Tests;
 
@@ -13,9 +18,6 @@ namespace MQTTnet.Rx.Client.Tests;
 [NotInParallel]
 public sealed class FinalResilientCoverageClosureTests
 {
-    /// <summary>The internal resilient-client type name.</summary>
-    private const string ResilientClientTypeName = TestTypeNames.ResilientClient;
-
     /// <summary>The internal connection-maintenance method name.</summary>
     private const string MaintainConnectionMethodName = "MaintainConnectionAsync";
 
@@ -140,21 +142,12 @@ public sealed class FinalResilientCoverageClosureTests
     /// <param name="internalClient">The underlying client.</param>
     /// <param name="logger">The optional logger.</param>
     /// <returns>The resilient client instance.</returns>
-    private static IResilientMqttClient CreateClient(
+    /// <exception cref="InvalidOperationException">Thrown when <c>typeof(Create).Assembly.GetType(ResilientClientTypeName, throwOnError: true)</c> is <see langword="null"/>.</exception>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static ClientImplementation CreateClient(
         IMqttClient internalClient,
-        IMqttNetLogger? logger = null)
-    {
-        var clientType = typeof(Create).Assembly.GetType(ResilientClientTypeName, throwOnError: true)
-            ?? throw new InvalidOperationException("The resilient client type could not be resolved.");
-        var resolvedLogger = logger ?? new MqttClientFactory().DefaultLogger;
-        return Activator.CreateInstance(
-                clientType,
-                BindingFlags.Instance | BindingFlags.Public,
-                binder: null,
-                [internalClient, resolvedLogger],
-                culture: null) as IResilientMqttClient
-            ?? throw new InvalidOperationException("The resilient client could not be created.");
-    }
+        IMqttNetLogger? logger = null) =>
+        new(internalClient, logger ?? new MqttClientFactory().DefaultLogger);
 
     /// <summary>Creates deterministic resilient-client options.</summary>
     /// <returns>The configured options.</returns>
@@ -181,27 +174,29 @@ public sealed class FinalResilientCoverageClosureTests
     /// <summary>Sets the internal client's options without starting background processing.</summary>
     /// <param name="client">The resilient client.</param>
     /// <param name="options">The options to assign.</param>
-    private static void SetOptions(IResilientMqttClient client, ResilientMqttClientOptions options)
-    {
-        var property = client.GetType().GetProperty(nameof(IResilientMqttClient.Options))
-            ?? throw new MissingMemberException("The resilient client options property could not be resolved.");
-        property.SetValue(client, options);
-    }
+    private static void SetOptions(IResilientMqttClient client, ResilientMqttClientOptions options) =>
+        ((ClientImplementation)client).Options = options;
 
     /// <summary>Invokes a private task-returning method.</summary>
     /// <param name="client">The resilient client.</param>
     /// <param name="methodName">The method name.</param>
     /// <param name="arguments">The method arguments.</param>
     /// <returns>A task representing the method invocation.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>method.Invoke(client, arguments) as Task</c> is <see langword="null"/>.</exception>
     private static Task InvokeTaskAsync(
         IResilientMqttClient client,
         string methodName,
         params object?[] arguments)
     {
-        var method = client.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(client.GetType().FullName, methodName);
-        return method.Invoke(client, arguments) as Task
-            ?? throw new InvalidOperationException($"The {methodName} invocation did not return a task.");
+        var implementation = (ClientImplementation)client;
+        return methodName switch
+        {
+            MaintainConnectionMethodName => implementation.MaintainConnectionAsync((CancellationToken)arguments[0]!),
+            PublishQueuedMessagesMethodName => implementation.PublishQueuedMessagesAsync((CancellationToken)arguments[0]!),
+            ReconnectIfRequiredMethodName => implementation.ReconnectIfRequiredAsync((CancellationToken)arguments[0]!),
+            TryMaintainConnectionMethodName => implementation.TryMaintainConnectionAsync((CancellationToken)arguments[0]!),
+            _ => implementation.HandleSubscriptionExceptionAsync((Exception)arguments[0]!, (List<MqttTopicFilter>?)arguments[1], (List<string>?)arguments[2]),
+        };
     }
 
     /// <summary>Throws one configured exception from the first log publication.</summary>

@@ -73,7 +73,7 @@ public sealed partial class ObservableBridgeCoverageClosureFinalTests
             ExpectedInteger.ToString(System.Globalization.CultureInfo.InvariantCulture));
         var malformed = TestDataHelpers.CreateMessageReceivedArgs("root/beta/value", "not-json");
         var empty = TestDataHelpers.CreateMessageReceivedArgs("root/gamma/value", string.Empty);
-        IObservableAsync<MqttApplicationMessageReceivedEventArgs> source =
+        var source =
             TestObservableBridge.ToSignal(Signal.FromEnumerable([matching, malformed]));
         await VerifyTopicFilteringAsync(source);
         await VerifyPayloadConversionsAsync(source, empty);
@@ -320,7 +320,7 @@ public sealed partial class ObservableBridgeCoverageClosureFinalTests
             _ = subscribed.TrySetResult(true);
             return new ValueTask<IAsyncDisposable>(new RecordingAsyncDisposable(disposed));
         });
-        using var subscription = TestObservableExtensions.Subscribe(source.ToObservable());
+        var subscription = TestObservableExtensions.Subscribe(source.ToObservable());
         await subscribed.Task.WaitAsync(Timeout);
         subscription.Dispose();
         subscription.Dispose();
@@ -398,7 +398,7 @@ public sealed partial class ObservableBridgeCoverageClosureFinalTests
 
         var canceledDisposal = new ThrowingAsyncDisposable(new OperationCanceledException("dispose"));
         var canceledDisposeSource = CreateAsyncDisposableSource(canceledDisposal);
-        using var canceledDisposeSubscription = TestObservableExtensions.Subscribe(
+        var canceledDisposeSubscription = TestObservableExtensions.Subscribe(
             canceledDisposeSource.ToObservable());
         await canceledDisposal.Subscribed.WaitAsync(Timeout);
         canceledDisposeSubscription.Dispose();
@@ -406,7 +406,7 @@ public sealed partial class ObservableBridgeCoverageClosureFinalTests
 
         var failedDisposal = new ThrowingAsyncDisposable(new InvalidOperationException("dispose"));
         var failedDisposeSource = CreateAsyncDisposableSource(failedDisposal);
-        using var failedDisposeSubscription = TestObservableExtensions.Subscribe(failedDisposeSource.ToObservable());
+        var failedDisposeSubscription = TestObservableExtensions.Subscribe(failedDisposeSource.ToObservable());
         await failedDisposal.Subscribed.WaitAsync(Timeout);
         failedDisposeSubscription.Dispose();
         await failedDisposal.Attempted.WaitAsync(Timeout);
@@ -420,6 +420,7 @@ public sealed partial class ObservableBridgeCoverageClosureFinalTests
 
     /// <summary>Exercises retry reentrancy, retry disposal, task creation, and task-pool coordination.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>retryObserver</c> is <see langword="null"/>.</exception>
     [Test]
     public async Task PrimitivesCompatibilityBridge_HandlesRetryAndTaskPoolRacesAsync()
     {
@@ -468,6 +469,7 @@ public sealed partial class ObservableBridgeCoverageClosureFinalTests
     /// <summary>Creates an asynchronous source whose returned lifetime fails when disposed.</summary>
     /// <param name="disposable">The failing lifetime.</param>
     /// <returns>The asynchronous source.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static IObservableAsync<int> CreateAsyncDisposableSource(ThrowingAsyncDisposable disposable) =>
         SignalAsync.Create<int>((_, _) =>
         {
@@ -507,6 +509,7 @@ public sealed partial class ObservableBridgeCoverageClosureFinalTests
     /// <param name="source">The source to convert.</param>
     /// <param name="empty">The empty-payload message.</param>
     /// <returns>A task that represents the asynchronous verification.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>dictionaryWithNull</c> is <see langword="null"/>.</exception>
     private static async Task VerifyPayloadConversionsAsync(
         IObservableAsync<MqttApplicationMessageReceivedEventArgs> source,
         MqttApplicationMessageReceivedEventArgs empty)

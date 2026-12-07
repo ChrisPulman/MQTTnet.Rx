@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 using ServerPropertyExtensions = MQTTnet.Rx.Server.Reactive.MqttServerPropertyExtensions;
 namespace MQTTnet.Rx.AspNetCore.Reactive;
@@ -48,10 +50,12 @@ public static class MqttHostedServerExtensions
 
         /// <summary>Observes the current and subsequent hosted-server started state.</summary>
         /// <returns>An observable state sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<bool> IsStartedChanges() => ServerPropertyExtensions.IsStartedChanges(server);
 
         /// <summary>Observes the current and subsequent hosted-server started state asynchronously.</summary>
         /// <returns>An asynchronous observable state sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<bool> ObserveIsStarted() =>
             ServerPropertyExtensions.ObserveIsStartedChanges(server);
     }

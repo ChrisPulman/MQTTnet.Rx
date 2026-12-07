@@ -50,7 +50,7 @@ internal sealed partial class MqttToolkitSessionService : IDisposable, IAsyncDis
     private TaskCompletionSource? _embeddedClientDisconnected;
 
     /// <summary>Tracks whether this instance has been disposed.</summary>
-    private bool _disposed;
+    private int _disposed;
 
     /// <summary>Stores the current embedded MQTT server.</summary>
     private MqttServer? _server;
@@ -87,18 +87,18 @@ internal sealed partial class MqttToolkitSessionService : IDisposable, IAsyncDis
     internal event EventHandler<bool>? ConnectionChanged;
 
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
 
     /// <summary>Asynchronously cancels pending operations and releases MQTT resources.</summary>
     /// <returns>A task representing asynchronous cleanup.</returns>
     public async ValueTask DisposeAsync()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
         {
             return;
         }
 
-        _disposed = true;
         await _disposeCancellation.CancelAsync().ConfigureAwait(false);
         await _lifecycleGate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
         try
@@ -126,12 +126,14 @@ internal sealed partial class MqttToolkitSessionService : IDisposable, IAsyncDis
     /// <summary>Builds a Toolkit message model from MQTTnet application-message data.</summary>
     /// <param name="args">The MQTTnet received-message event arguments.</param>
     /// <returns>The Toolkit message model.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal ReceivedMqttMessage CreateReceivedMessage(MqttApplicationMessageReceivedEventArgs args) =>
         CreateReceivedMessage(args.ApplicationMessage, "Client received");
 
     /// <summary>Builds a Toolkit message model from MQTTnet application-message data.</summary>
     /// <param name="message">The MQTTnet application message.</param>
     /// <returns>The Toolkit message model.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal ReceivedMqttMessage CreateReceivedMessage(MqttApplicationMessage message) =>
         CreateReceivedMessage(message, "Client received");
 
@@ -139,6 +141,7 @@ internal sealed partial class MqttToolkitSessionService : IDisposable, IAsyncDis
     /// <param name="message">The MQTTnet application message.</param>
     /// <param name="source">The Toolkit source that observed the message.</param>
     /// <returns>The Toolkit message model.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     internal ReceivedMqttMessage CreateReceivedMessage(MqttApplicationMessage message, string source) =>
         message.ToReceivedMqttMessage(source, _timeProvider);
 
@@ -208,6 +211,7 @@ internal sealed partial class MqttToolkitSessionService : IDisposable, IAsyncDis
     /// <param name="subscription">The subscription configuration.</param>
     /// <param name="cancellationToken">Cancels the subscribe operation.</param>
     /// <returns>A task that completes when the subscription has been acknowledged.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>failureText.Length &gt; 0</c>.</exception>
     internal async Task SubscribeAsync(SubscriptionViewModel subscription, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(subscription);
@@ -252,6 +256,7 @@ internal sealed partial class MqttToolkitSessionService : IDisposable, IAsyncDis
     /// <param name="topicFilter">The MQTT topic filter to remove.</param>
     /// <param name="cancellationToken">Cancels the unsubscribe operation.</param>
     /// <returns>A task that completes when the unsubscribe has been acknowledged.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>failureText.Length &gt; 0</c>.</exception>
     internal async Task UnsubscribeAsync(string topicFilter, CancellationToken cancellationToken)
     {
         var client = RequireClient();
@@ -284,6 +289,7 @@ internal sealed partial class MqttToolkitSessionService : IDisposable, IAsyncDis
     /// <param name="step">The enhanced-authentication exchange data to send.</param>
     /// <param name="cancellationToken">Cancels the send operation.</param>
     /// <returns>A task that completes when MQTTnet accepts the exchange data.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>step.ReasonCode == MqttAuthenticateReasonCode.Success</c>.</exception>
     internal async Task SendEnhancedAuthenticationExchangeDataAsync(
         EnhancedAuthenticationStepViewModel step,
         CancellationToken cancellationToken)
@@ -295,8 +301,8 @@ internal sealed partial class MqttToolkitSessionService : IDisposable, IAsyncDis
             throw new InvalidOperationException("Only an MQTT server can send authentication success.");
         }
 
-        if (step.ReasonCode == MqttAuthenticateReasonCode.ReAuthenticate &&
-            client.Options.EnhancedAuthenticationHandler is ScriptedEnhancedAuthenticationHandler handler)
+        if (step.ReasonCode == MqttAuthenticateReasonCode.ReAuthenticate
+            && client.Options.EnhancedAuthenticationHandler is ScriptedEnhancedAuthenticationHandler handler)
         {
             handler.Reset();
         }
@@ -397,6 +403,7 @@ internal sealed partial class MqttToolkitSessionService : IDisposable, IAsyncDis
     /// <summary>Creates a token source linked to disposal cancellation.</summary>
     /// <param name="cancellationToken">The caller cancellation token.</param>
     /// <returns>The linked cancellation source.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private CancellationTokenSource CreateOperationCancellation(CancellationToken cancellationToken) =>
         CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _disposeCancellation.Token);
 
@@ -404,6 +411,7 @@ internal sealed partial class MqttToolkitSessionService : IDisposable, IAsyncDis
     /// <param name="options">The MQTT client options to use.</param>
     /// <param name="cancellationToken">Cancels the connect operation.</param>
     /// <returns>A task that completes when the client has connected.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>result.ResultCode is not MqttClientConnectResultCode.Success</c>.</exception>
     private async Task ConnectCoreAsync(MqttClientOptions options, CancellationToken cancellationToken)
     {
         var client = new MqttClientFactory().CreateMqttClient();
@@ -492,8 +500,8 @@ internal sealed partial class MqttToolkitSessionService : IDisposable, IAsyncDis
         var isEmbedded = tcp.RemoteEndpoint switch
         {
             IPEndPoint endpoint => endpoint.Port == _embeddedServerPort && IPAddress.IsLoopback(endpoint.Address),
-            DnsEndPoint endpoint => endpoint.Port == _embeddedServerPort &&
-                string.Equals(endpoint.Host, "localhost", StringComparison.OrdinalIgnoreCase),
+            DnsEndPoint endpoint => endpoint.Port == _embeddedServerPort
+                && string.Equals(endpoint.Host, "localhost", StringComparison.OrdinalIgnoreCase),
             _ => false,
         };
         return isEmbedded ? _server : null;
@@ -501,11 +509,13 @@ internal sealed partial class MqttToolkitSessionService : IDisposable, IAsyncDis
 
     /// <summary>Handles MQTT packet inspection diagnostics.</summary>
     /// <param name="args">The MQTTnet packet inspection event arguments.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void InspectPacket(InspectMqttPacketEventArgs args) =>
         Log("Trace", "Packet", $"{args.Direction} packet ({args.Buffer.Length} bytes)");
 
     /// <summary>Returns the current client or throws when disconnected.</summary>
     /// <returns>The connected MQTT client.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>_client</c> is <see langword="null"/>.</exception>
     private IMqttClient RequireClient() =>
         _client ?? throw new InvalidOperationException("Connect before using MQTT operations.");
 
@@ -513,6 +523,7 @@ internal sealed partial class MqttToolkitSessionService : IDisposable, IAsyncDis
     /// <param name="level">The log level text.</param>
     /// <param name="source">The log source text.</param>
     /// <param name="message">The log message text.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private void Log(string level, string source, string message) =>
         LogReceived?.Invoke(this, new(_timeProvider.GetLocalNow(), level, source, message));
 
@@ -580,7 +591,8 @@ internal sealed partial class MqttToolkitSessionService : IDisposable, IAsyncDis
     }
 
     /// <summary>Throws when this service has already been disposed.</summary>
-    private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(_disposed, this);
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private void ThrowIfDisposed() => ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
 
     /// <summary>Hooks MQTT client observable events into Toolkit events.</summary>
     /// <param name="client">The MQTT client to observe.</param>

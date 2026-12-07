@@ -61,10 +61,7 @@ public sealed partial class TwinCatToolkitBridgeTests
     public async Task StartTwinCatBridgeAsync_AdsFactoryFails_ReportsErrorAsync()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TimeoutSeconds));
-        await using var service = new MqttToolkitSessionService
-        {
-            TwinCatClientFactory = static () => throw new InvalidOperationException("ADS factory unavailable"),
-        };
+        await using var service = new MqttToolkitSessionService { TwinCatClientFactory = static () => throw new InvalidOperationException("ADS factory unavailable"), };
         var error = new TaskCompletionSource<MqttLogEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
         service.LogReceived += (_, log) =>
         {

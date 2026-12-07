@@ -28,6 +28,7 @@ namespace MQTTnet.Rx.Server;
 /// <param name="SentApplicationMessagesCount">The sent application-message count.</param>
 /// <param name="SentPacketsCount">The sent packet count.</param>
 /// <param name="Session">The associated session status.</param>
+[System.Diagnostics.DebuggerDisplay("MqttClientStatusProperties: {ToString(),nq}")]
 public sealed record MqttClientStatusProperties(
     long BytesReceived,
     long BytesSent,

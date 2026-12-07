@@ -14,6 +14,7 @@ namespace MQTTnet.Rx.Client;
 /// <param name="IsStarted">Whether the resilient client is started.</param>
 /// <param name="Options">The current resilient-client options.</param>
 /// <param name="PendingApplicationMessagesCount">The pending application-message count.</param>
+[System.Diagnostics.DebuggerDisplay("ResilientMqttClientProperties: {ToString(),nq}")]
 public sealed record ResilientMqttClientProperties(
     IMqttClient InternalClient,
     bool IsConnected,

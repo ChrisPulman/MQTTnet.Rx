@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.S7Plc.Reactive;
 #else
@@ -25,6 +27,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="typeWitness">A value used to infer <typeparamref name="T"/>.</param>
         /// <param name="variables">The variables to observe as a batch.</param>
         /// <returns>The MQTT publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishS7PlcTags<T>(
             string topic,
             IRxS7 plc,
@@ -98,6 +101,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="logicalTags">The S7 logical-tag client.</param>
         /// <param name="tagNames">The logical tag names to observe.</param>
         /// <returns>The MQTT publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishS7LogicalTags(
             string topic,
             S7LogicalTagClient logicalTags,
@@ -171,6 +175,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="typeWitness">A value used to infer <typeparamref name="T"/>.</param>
         /// <param name="variables">The variables to observe as a batch.</param>
         /// <returns>The resilient MQTT publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishS7PlcTags<T>(
             string topic,
             IRxS7 plc,
@@ -321,6 +326,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="typeWitness">A value used to infer <typeparamref name="T"/>.</param>
         /// <param name="variables">The variables to observe as a batch.</param>
         /// <returns>The MQTT publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientPublishResult> PublishS7PlcTags<T>(
             string topic,
             IRxS7 plc,
@@ -337,6 +343,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="payloadFormatter">Formats each batch into an MQTT payload.</param>
         /// <param name="variables">The variables to observe as a batch.</param>
         /// <returns>The MQTT publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientPublishResult> PublishS7PlcTags<T>(
             string topic,
             IRxS7 plc,
@@ -353,6 +360,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="payloadParser">Parses an MQTT payload into tag values.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeS7PlcTags<T>(
             string topic,
             IRxS7 plc,
@@ -368,6 +376,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="onError">A callback for payload conversion or PLC write failures.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeS7PlcTags<T>(
             string topic,
             IRxS7 plc,
@@ -381,6 +390,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="logicalTags">The S7 logical-tag client.</param>
         /// <param name="tagNames">The logical tag names to observe.</param>
         /// <returns>The MQTT publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientPublishResult> PublishS7LogicalTags(
             string topic,
             S7LogicalTagClient logicalTags,
@@ -393,6 +403,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="payloadFormatter">Formats each logical tag value.</param>
         /// <param name="tagNames">The logical tag names to observe.</param>
         /// <returns>The MQTT publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientPublishResult> PublishS7LogicalTags(
             string topic,
             S7LogicalTagClient logicalTags,
@@ -407,6 +418,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="payloadParser">Parses an MQTT payload into logical tag values.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeS7LogicalTags(
             string topic,
             S7LogicalTagClient logicalTags,
@@ -421,6 +433,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="onError">A callback for payload conversion or logical-tag write failures.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeS7LogicalTags(
             string topic,
             S7LogicalTagClient logicalTags,
@@ -441,6 +454,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="typeWitness">A value used to infer <typeparamref name="T"/>.</param>
         /// <param name="variables">The variables to observe as a batch.</param>
         /// <returns>The resilient MQTT publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishS7PlcTags<T>(
             string topic,
             IRxS7 plc,
@@ -457,6 +471,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="payloadFormatter">Formats each batch into an MQTT payload.</param>
         /// <param name="variables">The variables to observe as a batch.</param>
         /// <returns>The resilient MQTT publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishS7PlcTags<T>(
             string topic,
             IRxS7 plc,
@@ -473,6 +488,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="payloadParser">Parses an MQTT payload into tag values.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeS7PlcTags<T>(
             string topic,
             IRxS7 plc,
@@ -488,6 +504,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="onError">A callback for payload conversion or PLC write failures.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeS7PlcTags<T>(
             string topic,
             IRxS7 plc,
@@ -501,6 +518,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="logicalTags">The S7 logical-tag client.</param>
         /// <param name="tagNames">The logical tag names to observe.</param>
         /// <returns>The resilient MQTT publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishS7LogicalTags(
             string topic,
             S7LogicalTagClient logicalTags,
@@ -513,6 +531,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="payloadFormatter">Formats each logical tag value.</param>
         /// <param name="tagNames">The logical tag names to observe.</param>
         /// <returns>The resilient MQTT publish results.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishS7LogicalTags(
             string topic,
             S7LogicalTagClient logicalTags,
@@ -527,6 +546,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="payloadParser">Parses an MQTT payload into logical tag values.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeS7LogicalTags(
             string topic,
             S7LogicalTagClient logicalTags,
@@ -541,6 +561,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="onError">A callback for payload conversion or logical-tag write failures.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeS7LogicalTags(
             string topic,
             S7LogicalTagClient logicalTags,
@@ -554,12 +575,14 @@ public static class S7PlcBulkMqttExtensions
     /// <typeparam name="T">The value type.</typeparam>
     /// <param name="values">The values to serialize.</param>
     /// <returns>The JSON payload.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string SerializeValues<T>(IReadOnlyDictionary<string, T?> values) =>
         System.Text.Json.JsonSerializer.Serialize(values);
 
     /// <summary>Formats one logical tag value.</summary>
     /// <param name="value">The logical tag value.</param>
     /// <returns>The formatted value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string FormatLogicalTagValue(LogicalTagValue value) =>
         string.Format(System.Globalization.CultureInfo.InvariantCulture, LogicalValueFormat, value.Value);
 
@@ -679,6 +702,7 @@ public static class S7PlcBulkMqttExtensions
     /// <summary>Validates a list of names.</summary>
     /// <param name="names">The names to validate.</param>
     /// <param name="parameterName">The parameter name.</param>
+    /// <exception cref="ArgumentException">Thrown when <c>names.Length == 0</c>.</exception>
     private static void ValidateNames(string[] names, string parameterName)
     {
         ArgumentNullException.ThrowIfNull(names);
@@ -698,8 +722,7 @@ public static class S7PlcBulkMqttExtensions
         IRxS7 plc,
         Func<string, IReadOnlyDictionary<string, T>> payloadParser,
         Action<Exception>? onError,
-        CancellationToken cancellationToken)
-        : OrderedWriteObserver<IReadOnlyDictionary<string, T>>(onError, cancellationToken)
+        CancellationToken cancellationToken) : OrderedWriteObserver<IReadOnlyDictionary<string, T>>(onError, cancellationToken)
     {
         /// <inheritdoc/>
         internal override IReadOnlyDictionary<string, T> Parse(string payload)
@@ -737,8 +760,7 @@ public static class S7PlcBulkMqttExtensions
         S7LogicalTagClient logicalTags,
         Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser,
         Action<Exception>? onError,
-        CancellationToken cancellationToken)
-        : OrderedWriteObserver<IReadOnlyCollection<LogicalTagValue>>(onError, cancellationToken)
+        CancellationToken cancellationToken) : OrderedWriteObserver<IReadOnlyCollection<LogicalTagValue>>(onError, cancellationToken)
     {
         /// <inheritdoc/>
         internal override IReadOnlyCollection<LogicalTagValue> Parse(string payload)
@@ -759,8 +781,11 @@ public static class S7PlcBulkMqttExtensions
     /// <typeparam name="T">The parsed write value type.</typeparam>
     /// <param name="onError">The optional error callback.</param>
     /// <param name="cancellationToken">The write cancellation token.</param>
-    internal abstract class OrderedWriteObserver<T>(Action<Exception>? onError, CancellationToken cancellationToken)
-        : IObserver<MqttApplicationMessageReceivedEventArgs>, IDisposable
+#if NET11_0_OR_GREATER
+    internal closed class OrderedWriteObserver<T>(Action<Exception>? onError, CancellationToken cancellationToken) : IObserver<MqttApplicationMessageReceivedEventArgs>, IDisposable
+#else
+    internal abstract class OrderedWriteObserver<T>(Action<Exception>? onError, CancellationToken cancellationToken) : IObserver<MqttApplicationMessageReceivedEventArgs>, IDisposable
+#endif
     {
         /// <summary>Synchronizes subscription lifetime and queued writes.</summary>
         private readonly Lock _gate = new();
@@ -778,12 +803,11 @@ public static class S7PlcBulkMqttExtensions
         private bool _disposed;
 
         /// <inheritdoc/>
-        public void Dispose()
-        {
-            Dispose(true);
-        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void Dispose() => Dispose(true);
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => Dispose();
 
         /// <inheritdoc/>
@@ -843,6 +867,11 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="cancellationToken">The cancellation token.</param>
         /// <returns>A task representing the write operation.</returns>
         internal abstract Task WriteAsync(T value, CancellationToken cancellationToken);
+
+        /// <summary>Releases the observer resources.</summary>
+        /// <param name="disposing">Whether managed resources should be released.</param>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        internal void DisposeResources(bool disposing) => Dispose(disposing);
 
         /// <summary>Releases the observer resources.</summary>
         /// <param name="disposing">Whether managed resources should be released.</param>

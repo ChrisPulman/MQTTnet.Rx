@@ -357,10 +357,7 @@ public partial class Wave2ResilientCoverageTests
     [Test]
     public async Task TryMaintainConnection_ExercisesRecoveredCommunicationAndGeneralFailuresAsync()
     {
-        using var recoveredInternalClient = new ScriptedMqttClient
-        {
-            ConnectHandler = static (_, _) => Task.FromResult(new MqttClientConnectResult { IsSessionPresent = true }),
-        };
+        using var recoveredInternalClient = new ScriptedMqttClient { ConnectHandler = static (_, _) => Task.FromResult(new MqttClientConnectResult { IsSessionPresent = true }), };
         using var recoveredClient = CreateClient(recoveredInternalClient);
         SetOptions(recoveredClient, CreateOptions());
 
@@ -458,16 +455,12 @@ public partial class Wave2ResilientCoverageTests
 
         var pastRemaining = GetInvocationResult<TimeSpan>(
             InvokeStatic(
-                client.GetType(),
                 GetRemainingTimeMethodName,
-                [typeof(DateTime).MakeByRefType()],
                 [past]),
             GetRemainingTimeMethodName);
         var futureRemaining = GetInvocationResult<TimeSpan>(
             InvokeStatic(
-                client.GetType(),
                 GetRemainingTimeMethodName,
-                [typeof(DateTime).MakeByRefType()],
                 [future]),
             GetRemainingTimeMethodName);
         await InvokeTaskAsync(

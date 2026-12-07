@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 using ModbusMasterState = (bool Connected, System.Exception? Error, IoT.Driver.ModbusRx.Reactive.Device.ModbusIpMaster? Master);
 #else
@@ -99,6 +101,7 @@ public static partial class CreateExtensions
         /// <param name="address">The register address.</param>
         /// <param name="writer">Writes the address and parsed register value.</param>
         /// <returns>A disposable that ends the subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeWriteSingleRegister(
             IObservable<ModbusMasterState> modbus,
             string topic,
@@ -112,6 +115,7 @@ public static partial class CreateExtensions
         /// <param name="startAddress">The first register address.</param>
         /// <param name="writer">Writes the starting address and parsed register values.</param>
         /// <returns>A disposable that ends the subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeWriteMultipleRegisters(
             IObservable<ModbusMasterState> modbus,
             string topic,
@@ -129,6 +133,7 @@ public static partial class CreateExtensions
         /// <param name="address">The coil address.</param>
         /// <param name="writer">Writes the address and parsed coil value.</param>
         /// <returns>A disposable that ends the subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeWriteSingleCoil(
             IObservable<ModbusMasterState> modbus,
             string topic,
@@ -142,6 +147,7 @@ public static partial class CreateExtensions
         /// <param name="startAddress">The first coil address.</param>
         /// <param name="writer">Writes the starting address and parsed coil values.</param>
         /// <returns>A disposable that ends the subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeWriteMultipleCoils(
             IObservable<ModbusMasterState> modbus,
             string topic,

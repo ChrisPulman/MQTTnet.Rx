@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Diagnostics.PacketInspection;
 using ReactiveUI.Primitives.Async;
 
@@ -20,6 +21,7 @@ public static class MqttClientExtensions
     {
         /// <summary>Observes received application messages.</summary>
         /// <returns>An observable sequence of received application messages.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttApplicationMessageReceivedEventArgs> ApplicationMessageReceived() =>
             CreateObservable.FromAsyncEvent<MqttApplicationMessageReceivedEventArgs>(
                 handler => client.ApplicationMessageReceivedAsync += handler,
@@ -27,6 +29,7 @@ public static class MqttClientExtensions
 
         /// <summary>Observes received application messages asynchronously.</summary>
         /// <returns>An asynchronous observable sequence of received application messages.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttApplicationMessageReceivedEventArgs> ObserveApplicationMessageReceived() =>
             CreateObservable.FromAsyncEventSignal<MqttApplicationMessageReceivedEventArgs>(
                 handler => client.ApplicationMessageReceivedAsync += handler,
@@ -34,6 +37,7 @@ public static class MqttClientExtensions
 
         /// <summary>Observes client connections.</summary>
         /// <returns>An observable sequence of client connection events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientConnectedEventArgs> Connected() =>
             CreateObservable.FromAsyncEvent<MqttClientConnectedEventArgs>(
                 handler => client.ConnectedAsync += handler,
@@ -41,6 +45,7 @@ public static class MqttClientExtensions
 
         /// <summary>Observes client connections asynchronously.</summary>
         /// <returns>An asynchronous observable sequence of client connection events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientConnectedEventArgs> ObserveConnected() =>
             CreateObservable.FromAsyncEventSignal<MqttClientConnectedEventArgs>(
                 handler => client.ConnectedAsync += handler,
@@ -48,6 +53,7 @@ public static class MqttClientExtensions
 
         /// <summary>Observes client connection attempts.</summary>
         /// <returns>An observable sequence of client connection attempt events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientConnectingEventArgs> Connecting() =>
             CreateObservable.FromAsyncEvent<MqttClientConnectingEventArgs>(
                 handler => client.ConnectingAsync += handler,
@@ -55,6 +61,7 @@ public static class MqttClientExtensions
 
         /// <summary>Observes client connection attempts asynchronously.</summary>
         /// <returns>An asynchronous observable sequence of client connection attempt events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientConnectingEventArgs> ObserveConnecting() =>
             CreateObservable.FromAsyncEventSignal<MqttClientConnectingEventArgs>(
                 handler => client.ConnectingAsync += handler,
@@ -62,6 +69,7 @@ public static class MqttClientExtensions
 
         /// <summary>Observes client disconnections.</summary>
         /// <returns>An observable sequence of client disconnection events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientDisconnectedEventArgs> Disconnected() =>
             CreateObservable.FromAsyncEvent<MqttClientDisconnectedEventArgs>(
                 handler => client.DisconnectedAsync += handler,
@@ -69,6 +77,7 @@ public static class MqttClientExtensions
 
         /// <summary>Observes client disconnections asynchronously.</summary>
         /// <returns>An asynchronous observable sequence of client disconnection events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientDisconnectedEventArgs> ObserveDisconnected() =>
             CreateObservable.FromAsyncEventSignal<MqttClientDisconnectedEventArgs>(
                 handler => client.DisconnectedAsync += handler,
@@ -76,6 +85,7 @@ public static class MqttClientExtensions
 
         /// <summary>Observes MQTT packet inspection events.</summary>
         /// <returns>An observable sequence of MQTT packet inspection events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<InspectMqttPacketEventArgs> InspectPacket() =>
             CreateObservable.FromAsyncEvent<InspectMqttPacketEventArgs>(
                 handler => client.InspectPacketAsync += handler,
@@ -83,6 +93,7 @@ public static class MqttClientExtensions
 
         /// <summary>Observes MQTT packet inspection events asynchronously.</summary>
         /// <returns>An asynchronous observable sequence of MQTT packet inspection events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<InspectMqttPacketEventArgs> ObserveInspectPacket() =>
             CreateObservable.FromAsyncEventSignal<InspectMqttPacketEventArgs>(
                 handler => client.InspectPacketAsync += handler,

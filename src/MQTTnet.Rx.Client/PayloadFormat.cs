@@ -12,23 +12,23 @@ namespace MQTTnet.Rx.Client;
 public enum PayloadFormat
 {
     /// <summary>Strict UTF-8 text.</summary>
-    Utf8Text,
+    Utf8Text = 0,
 
     /// <summary>JSON object or array text.</summary>
-    Json,
+    Json = 1,
 
     /// <summary>Boolean text.</summary>
-    Boolean,
+    Boolean = 2,
 
     /// <summary>Invariant-culture numeric text.</summary>
-    Number,
+    Number = 3,
 
     /// <summary>Hexadecimal encoded bytes.</summary>
-    Hex,
+    Hex = 4,
 
     /// <summary>Base64 encoded bytes.</summary>
-    Base64,
+    Base64 = 5,
 
     /// <summary>An empty payload.</summary>
-    Empty,
+    Empty = 6,
 }

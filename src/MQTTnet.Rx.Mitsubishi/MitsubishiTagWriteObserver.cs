@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.Mitsubishi.Reactive;
 #else
@@ -59,6 +61,9 @@ internal sealed class MitsubishiTagWriteObserver<T> : IObserver<MqttApplicationM
         _stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
     }
 
+    /// <summary>Gets the tail of the serialized write queue.</summary>
+    internal Task PendingWrite => _pendingWrite;
+
     /// <inheritdoc/>
     public void Dispose()
     {
@@ -81,6 +86,7 @@ internal sealed class MitsubishiTagWriteObserver<T> : IObserver<MqttApplicationM
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void OnCompleted() => Dispose();
 
     /// <inheritdoc/>

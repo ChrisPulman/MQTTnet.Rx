@@ -12,6 +12,7 @@ namespace MQTTnet.Rx.Client;
 /// <param name="applicationMessage">The application message that was processed. Cannot be null.</param>
 /// <param name="exception">The exception that occurred during message processing, or null if the message was processed
 /// successfully.</param>
+[System.Diagnostics.DebuggerDisplay("ApplicationMessageProcessedEventArgs: {ApplicationMessage}")]
 public sealed class ApplicationMessageProcessedEventArgs(
     ResilientMqttApplicationMessage applicationMessage,
     Exception? exception) : EventArgs

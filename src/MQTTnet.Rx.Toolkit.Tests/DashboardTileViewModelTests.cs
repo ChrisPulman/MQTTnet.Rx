@@ -24,13 +24,7 @@ public sealed partial class DashboardTileViewModelTests
             "plant/value",
             static _ => Task.CompletedTask,
             static _ => { },
-            static (_, _) => { })
-        {
-            AutoVisual = false,
-            VisualKind = DashboardVisualKind.Text,
-            PreserveEditor = true,
-            EditableValue = "manual edit",
-        };
+            static (_, _) => { }) { AutoVisual = false, VisualKind = DashboardVisualKind.Text, PreserveEditor = true, EditableValue = "manual edit", };
         var message = new ReceivedMqttMessage(
             DateTimeOffset.UnixEpoch,
             "Client received",

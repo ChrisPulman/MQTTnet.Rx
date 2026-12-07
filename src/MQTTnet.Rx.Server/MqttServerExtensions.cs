@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Server;
 
 #if REACTIVE_SHIM
@@ -19,6 +20,7 @@ public static class MqttServerExtensions
     {
         /// <summary>Observes application messages that were enqueued or dropped for a client.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageEnqueuedEventArgs> ApplicationMessageEnqueuedOrDropped() =>
             CreateObservable.FromAsyncEvent<ApplicationMessageEnqueuedEventArgs>(
                 handler => server.ApplicationMessageEnqueuedOrDroppedAsync += handler,
@@ -26,6 +28,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes application messages that were enqueued or dropped for a client asynchronously.</summary>
         /// <returns>An asynchronous observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ApplicationMessageEnqueuedEventArgs> ObserveApplicationMessageEnqueuedOrDropped() =>
             CreateObservable.FromAsyncEventSignal<ApplicationMessageEnqueuedEventArgs>(
                 handler => server.ApplicationMessageEnqueuedOrDroppedAsync += handler,
@@ -33,6 +36,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageNotConsumedEventArgs> ApplicationMessageNotConsumed() =>
             CreateObservable.FromAsyncEvent<ApplicationMessageNotConsumedEventArgs>(
                 handler => server.ApplicationMessageNotConsumedAsync += handler,
@@ -40,6 +44,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ApplicationMessageNotConsumedEventArgs> ObserveApplicationMessageNotConsumed() =>
             CreateObservable.FromAsyncEventSignal<ApplicationMessageNotConsumedEventArgs>(
                 handler => server.ApplicationMessageNotConsumedAsync += handler,
@@ -47,6 +52,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ClientAcknowledgedPublishPacketEventArgs> ClientAcknowledgedPublishPacket() =>
             CreateObservable.FromAsyncEvent<ClientAcknowledgedPublishPacketEventArgs>(
                 handler => server.ClientAcknowledgedPublishPacketAsync += handler,
@@ -54,6 +60,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ClientAcknowledgedPublishPacketEventArgs> ObserveClientAcknowledgedPublishPacket() =>
             CreateObservable.FromAsyncEventSignal<ClientAcknowledgedPublishPacketEventArgs>(
                 handler => server.ClientAcknowledgedPublishPacketAsync += handler,
@@ -61,6 +68,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ClientConnectedEventArgs> ClientConnected() =>
             CreateObservable.FromAsyncEvent<ClientConnectedEventArgs>(
                 handler => server.ClientConnectedAsync += handler,
@@ -68,6 +76,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ClientConnectedEventArgs> ObserveClientConnected() =>
             CreateObservable.FromAsyncEventSignal<ClientConnectedEventArgs>(
                 handler => server.ClientConnectedAsync += handler,
@@ -75,6 +84,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ClientDisconnectedEventArgs> ClientDisconnected() =>
             CreateObservable.FromAsyncEvent<ClientDisconnectedEventArgs>(
                 handler => server.ClientDisconnectedAsync += handler,
@@ -82,6 +92,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ClientDisconnectedEventArgs> ObserveClientDisconnected() =>
             CreateObservable.FromAsyncEventSignal<ClientDisconnectedEventArgs>(
                 handler => server.ClientDisconnectedAsync += handler,
@@ -89,6 +100,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ClientSubscribedTopicEventArgs> ClientSubscribedTopic() =>
             CreateObservable.FromAsyncEvent<ClientSubscribedTopicEventArgs>(
                 handler => server.ClientSubscribedTopicAsync += handler,
@@ -96,6 +108,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ClientSubscribedTopicEventArgs> ObserveClientSubscribedTopic() =>
             CreateObservable.FromAsyncEventSignal<ClientSubscribedTopicEventArgs>(
                 handler => server.ClientSubscribedTopicAsync += handler,
@@ -103,6 +116,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ClientUnsubscribedTopicEventArgs> ClientUnsubscribedTopic() =>
             CreateObservable.FromAsyncEvent<ClientUnsubscribedTopicEventArgs>(
                 handler => server.ClientUnsubscribedTopicAsync += handler,
@@ -110,6 +124,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ClientUnsubscribedTopicEventArgs> ObserveClientUnsubscribedTopic() =>
             CreateObservable.FromAsyncEventSignal<ClientUnsubscribedTopicEventArgs>(
                 handler => server.ClientUnsubscribedTopicAsync += handler,
@@ -117,6 +132,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<InterceptingClientApplicationMessageEnqueueEventArgs> InterceptingClientEnqueue() =>
             CreateObservable.FromAsyncEvent<InterceptingClientApplicationMessageEnqueueEventArgs>(
                 handler => server.InterceptingClientEnqueueAsync += handler,
@@ -124,6 +140,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<InterceptingClientApplicationMessageEnqueueEventArgs>
             ObserveInterceptingClientEnqueue() =>
             CreateObservable.FromAsyncEventSignal<InterceptingClientApplicationMessageEnqueueEventArgs>(
@@ -132,6 +149,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<InterceptingPacketEventArgs> InterceptingInboundPacket() =>
             CreateObservable.FromAsyncEvent<InterceptingPacketEventArgs>(
                 handler => server.InterceptingInboundPacketAsync += handler,
@@ -139,6 +157,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<InterceptingPacketEventArgs> ObserveInterceptingInboundPacket() =>
             CreateObservable.FromAsyncEventSignal<InterceptingPacketEventArgs>(
                 handler => server.InterceptingInboundPacketAsync += handler,
@@ -146,6 +165,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<InterceptingPacketEventArgs> InterceptingOutboundPacket() =>
             CreateObservable.FromAsyncEvent<InterceptingPacketEventArgs>(
                 handler => server.InterceptingOutboundPacketAsync += handler,
@@ -153,6 +173,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<InterceptingPacketEventArgs> ObserveInterceptingOutboundPacket() =>
             CreateObservable.FromAsyncEventSignal<InterceptingPacketEventArgs>(
                 handler => server.InterceptingOutboundPacketAsync += handler,
@@ -160,6 +181,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<InterceptingPublishEventArgs> InterceptingPublish() =>
             CreateObservable.FromAsyncEvent<InterceptingPublishEventArgs>(
                 handler => server.InterceptingPublishAsync += handler,
@@ -167,6 +189,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<InterceptingPublishEventArgs> ObserveInterceptingPublish() =>
             CreateObservable.FromAsyncEventSignal<InterceptingPublishEventArgs>(
                 handler => server.InterceptingPublishAsync += handler,
@@ -174,6 +197,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<InterceptingSubscriptionEventArgs> InterceptingSubscription() =>
             CreateObservable.FromAsyncEvent<InterceptingSubscriptionEventArgs>(
                 handler => server.InterceptingSubscriptionAsync += handler,
@@ -181,6 +205,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<InterceptingSubscriptionEventArgs> ObserveInterceptingSubscription() =>
             CreateObservable.FromAsyncEventSignal<InterceptingSubscriptionEventArgs>(
                 handler => server.InterceptingSubscriptionAsync += handler,
@@ -188,6 +213,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<InterceptingUnsubscriptionEventArgs> InterceptingUnsubscription() =>
             CreateObservable.FromAsyncEvent<InterceptingUnsubscriptionEventArgs>(
                 handler => server.InterceptingUnsubscriptionAsync += handler,
@@ -195,6 +221,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<InterceptingUnsubscriptionEventArgs> ObserveInterceptingUnsubscription() =>
             CreateObservable.FromAsyncEventSignal<InterceptingUnsubscriptionEventArgs>(
                 handler => server.InterceptingUnsubscriptionAsync += handler,
@@ -202,6 +229,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<LoadingRetainedMessagesEventArgs> LoadingRetainedMessage() =>
             CreateObservable.FromAsyncEvent<LoadingRetainedMessagesEventArgs>(
                 handler => server.LoadingRetainedMessageAsync += handler,
@@ -209,6 +237,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<LoadingRetainedMessagesEventArgs> ObserveLoadingRetainedMessage() =>
             CreateObservable.FromAsyncEventSignal<LoadingRetainedMessagesEventArgs>(
                 handler => server.LoadingRetainedMessageAsync += handler,
@@ -216,6 +245,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<EventArgs> PreparingSession() =>
             CreateObservable.FromAsyncEvent<EventArgs>(
                 handler => server.PreparingSessionAsync += handler,
@@ -223,6 +253,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<EventArgs> ObservePreparingSession() =>
             CreateObservable.FromAsyncEventSignal<EventArgs>(
                 handler => server.PreparingSessionAsync += handler,
@@ -230,6 +261,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes queued application messages that were overwritten.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<QueueMessageOverwrittenEventArgs> QueuedApplicationMessageOverwritten() =>
             CreateObservable.FromAsyncEvent<QueueMessageOverwrittenEventArgs>(
                 handler => server.QueuedApplicationMessageOverwrittenAsync += handler,
@@ -237,6 +269,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes queued application messages that were overwritten asynchronously.</summary>
         /// <returns>An asynchronous observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<QueueMessageOverwrittenEventArgs> ObserveQueuedApplicationMessageOverwritten() =>
             CreateObservable.FromAsyncEventSignal<QueueMessageOverwrittenEventArgs>(
                 handler => server.QueuedApplicationMessageOverwrittenAsync += handler,
@@ -244,6 +277,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RetainedMessageChangedEventArgs> RetainedMessageChanged() =>
             CreateObservable.FromAsyncEvent<RetainedMessageChangedEventArgs>(
                 handler => server.RetainedMessageChangedAsync += handler,
@@ -251,6 +285,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RetainedMessageChangedEventArgs> ObserveRetainedMessageChanged() =>
             CreateObservable.FromAsyncEventSignal<RetainedMessageChangedEventArgs>(
                 handler => server.RetainedMessageChangedAsync += handler,
@@ -258,6 +293,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<EventArgs> RetainedMessagesCleared() =>
             CreateObservable.FromAsyncEvent<EventArgs>(
                 handler => server.RetainedMessagesClearedAsync += handler,
@@ -265,6 +301,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<EventArgs> ObserveRetainedMessagesCleared() =>
             CreateObservable.FromAsyncEventSignal<EventArgs>(
                 handler => server.RetainedMessagesClearedAsync += handler,
@@ -272,6 +309,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<SessionDeletedEventArgs> SessionDeleted() =>
             CreateObservable.FromAsyncEvent<SessionDeletedEventArgs>(
                 handler => server.SessionDeletedAsync += handler,
@@ -279,6 +317,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<SessionDeletedEventArgs> ObserveSessionDeleted() =>
             CreateObservable.FromAsyncEventSignal<SessionDeletedEventArgs>(
                 handler => server.SessionDeletedAsync += handler,
@@ -286,6 +325,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<EventArgs> Started() =>
             CreateObservable.FromAsyncEvent<EventArgs>(
                 handler => server.StartedAsync += handler,
@@ -293,6 +333,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<EventArgs> ObserveStarted() =>
             CreateObservable.FromAsyncEventSignal<EventArgs>(
                 handler => server.StartedAsync += handler,
@@ -300,6 +341,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<EventArgs> Stopped() =>
             CreateObservable.FromAsyncEvent<EventArgs>(
                 handler => server.StoppedAsync += handler,
@@ -307,6 +349,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<EventArgs> ObserveStopped() =>
             CreateObservable.FromAsyncEventSignal<EventArgs>(
                 handler => server.StoppedAsync += handler,
@@ -314,6 +357,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ValidatingConnectionEventArgs> ValidatingConnection() =>
             CreateObservable.FromAsyncEvent<ValidatingConnectionEventArgs>(
                 handler => server.ValidatingConnectionAsync += handler,
@@ -321,6 +365,7 @@ public static class MqttServerExtensions
 
         /// <summary>Observes the associated MQTT server event.</summary>
         /// <returns>An observable event sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ValidatingConnectionEventArgs> ObserveValidatingConnection() =>
             CreateObservable.FromAsyncEventSignal<ValidatingConnectionEventArgs>(
                 handler => server.ValidatingConnectionAsync += handler,
