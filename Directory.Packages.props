@@ -3,7 +3,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <IOTDriverVersion>2.1.0</IOTDriverVersion>
     <RxUIPrimitivesVersion>10.4.1</RxUIPrimitivesVersion>
-    <RoslyAnalysersVersion>5.5.4</RoslyAnalysersVersion>
+    <RoslynAnalysersVersion>5.5.4</RoslynAnalysersVersion>
     <MQTTnetVersion>5.2.0.1603</MQTTnetVersion>
   </PropertyGroup>
 
@@ -40,15 +40,15 @@
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
     <PackageVersion Include="Nuke.Common" Version="10.1.0" />
     <PackageVersion Include="MinVer" Version="8.0.0" />
-    <PackageVersion Include="PerformanceSharp.Analyzers" Version="$(RoslyAnalysersVersion)" />
+    <PackageVersion Include="PerformanceSharp.Analyzers" Version="$(RoslynAnalysersVersion)" />
     <PackageVersion Include="ReactiveUI.Avalonia" Version="12.1.9" />
     <PackageVersion Include="ReactiveUI.SourceGenerators" Version="7.2.0" />
     <PackageVersion Include="ReactiveUI.Primitives" Version="$(RxUIPrimitivesVersion)" />
     <PackageVersion Include="ReactiveUI.Primitives.Async" Version="$(RxUIPrimitivesVersion)" />
     <PackageVersion Include="ReactiveUI.Primitives.Async.Reactive" Version="$(RxUIPrimitivesVersion)" />
     <PackageVersion Include="ReactiveUI.Primitives.Reactive" Version="$(RxUIPrimitivesVersion)" />
-    <PackageVersion Include="SecuritySharp.Analyzers" Version="$(RoslyAnalysersVersion)" />
-    <PackageVersion Include="StyleSharp.Analyzers" Version="$(RoslyAnalysersVersion)" />
+    <PackageVersion Include="SecuritySharp.Analyzers" Version="$(RoslynAnalysersVersion)" />
+    <PackageVersion Include="StyleSharp.Analyzers" Version="$(RoslynAnalysersVersion)" />
     <PackageVersion Include="System.Reactive" Version="7.0.0" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.0" />
     <PackageVersion Include="TUnit" Version="1.90.6" />
