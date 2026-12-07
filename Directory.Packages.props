@@ -2,7 +2,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <IOTDriverVersion>2.0.1</IOTDriverVersion>
-    <RxUIPrimitivesVersion>9.0.0</RxUIPrimitivesVersion>
+    <RxUIPrimitivesVersion>10.4.1</RxUIPrimitivesVersion>
     <RoslyAnalysersVersion>5.5.4</RoslyAnalysersVersion>
     <MQTTnetVersion>5.2.0.1603</MQTTnetVersion>
   </PropertyGroup>
