@@ -37,11 +37,7 @@ internal sealed class ScriptedEnhancedAuthenticationHandler(IReadOnlyList<Enhanc
         }
 
         _nextStepIndex++;
-        var options = new SendMqttEnhancedAuthenticationDataOptions
-        {
-            Data = MqttPayloadEncoding.BuildBytes(step.Data, step.DataFormat),
-            ReasonString = step.Reason,
-        };
+        var options = new SendMqttEnhancedAuthenticationDataOptions { Data = MqttPayloadEncoding.BuildBytes(step.Data, step.DataFormat), ReasonString = step.Reason, };
         await eventArgs.SendAsync(options, eventArgs.CancellationToken).ConfigureAwait(false);
     }
 

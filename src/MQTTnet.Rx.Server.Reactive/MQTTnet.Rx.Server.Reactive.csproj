@@ -10,6 +10,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="MQTTnet.Rx.Client.Reactive.Tests" />
     <PackageReference Include="MQTTnet.Server" />
     <PackageReference Include="ReactiveUI.Primitives.Async.Reactive" />
     <PackageReference Include="ReactiveUI.Primitives.Reactive" />

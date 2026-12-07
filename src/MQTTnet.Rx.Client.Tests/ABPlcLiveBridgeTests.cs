@@ -99,7 +99,7 @@ public sealed class ABPlcLiveBridgeTests
             await Assert.That(publishResult.ReasonCode).IsEqualTo(MqttClientPublishReasonCode.Success);
 
             var inboundPublish = await PublishRetainedFromProbeAsync(broker, inboundTopic, inboundValue);
-            using var bridgeSubscription = broker.Bridge.SubscribeABPlcTag(
+            var bridgeSubscription = broker.Bridge.SubscribeABPlcTag(
                 inboundTopic,
                 InboundVariable,
                 plc,
@@ -380,13 +380,15 @@ public sealed class ABPlcLiveBridgeTests
         var successfulWriteRecorded = false;
         foreach (var entry in simulator.OperationLog)
         {
-            if (entry.Operation == ABPlcSimulatorOperation.Write
-                && string.Equals(entry.TagName, InboundPhysicalTag, StringComparison.Ordinal)
-                && entry.StatusCode == PlcTagStatus.StatusOK)
+            if (entry.Operation != ABPlcSimulatorOperation.Write
+                || !string.Equals(entry.TagName, InboundPhysicalTag, StringComparison.Ordinal)
+                || entry.StatusCode != PlcTagStatus.StatusOK)
             {
-                successfulWriteRecorded = true;
-                break;
+                continue;
             }
+
+            successfulWriteRecorded = true;
+            break;
         }
 
         await Assert.That(successfulWriteRecorded).IsTrue();
@@ -466,49 +468,61 @@ public sealed class ABPlcLiveBridgeTests
         public Task<int> Written => _written.Task;
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void AddUpdateTagItem<T>(string tagName, T? typeWitness) =>
             inner.AddUpdateTagItem(tagName, typeWitness);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void AddUpdateTagItem<T>(string variable, string tagName, T? typeWitness) =>
             inner.AddUpdateTagItem(variable, tagName, typeWitness);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void AddUpdateTagItem<T>(string variable, string tagName, string tagGroup, T? typeWitness) =>
             inner.AddUpdateTagItem(variable, tagName, tagGroup, typeWitness);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public bool RemoveTagItem(string variable) => inner.RemoveTagItem(variable);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservable<T?> Observe<T>(string? variable, T? typeWitness, int bit) =>
             inner.Observe(variable, typeWitness, bit);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<T?> ObserveAsyncObservable<T>(string? variable, T? typeWitness, int bit) =>
             inner.ObserveAsyncObservable(variable, typeWitness, bit);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservable<IReadOnlyDictionary<string, object?>> ObserveMany(params string[] variables) =>
             inner.ObserveMany(variables);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<IReadOnlyDictionary<string, object?>> ObserveManyAsyncObservable(
             params string[] variables) =>
             inner.ObserveManyAsyncObservable(variables);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservable<IPlcTag> ObserveGroup(string groupName) => inner.ObserveGroup(groupName);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<IPlcTag> ObserveGroupAsyncObservable(string groupName) =>
             inner.ObserveGroupAsyncObservable(groupName);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObserver<T> CreateWriter<T>(string variable, T? typeWitness, int bit) =>
             inner.CreateWriter(variable, typeWitness, bit);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservable<T?> ObserveSampled<T>(
             string variable,
             TimeSpan sampleInterval,
@@ -518,6 +532,7 @@ public sealed class ABPlcLiveBridgeTests
             inner.ObserveSampled(variable, sampleInterval, typeWitness, bit, scheduler);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<T?> ObserveSampledAsyncObservable<T>(
             string variable,
             TimeSpan sampleInterval,
@@ -527,13 +542,16 @@ public sealed class ABPlcLiveBridgeTests
             inner.ObserveSampledAsyncObservable(variable, sampleInterval, typeWitness, bit, scheduler);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservable<PlcTagResult> ObserveErrors() => inner.ObserveErrors();
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<PlcTagResult> ObserveErrorsAsyncObservable() =>
             inner.ObserveErrorsAsyncObservable();
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public T? GetValue<T>(string? variable, T? typeWitness, int bit) =>
             inner.GetValue(variable, typeWitness, bit);
 
@@ -550,30 +568,37 @@ public sealed class ABPlcLiveBridgeTests
         }
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IEnumerable<PlcTagResult> Write() => inner.Write();
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public PlcTagResult? Write(string? variable) => inner.Write(variable);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IEnumerable<PlcTagResult> Read() => inner.Read();
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public PlcTagResult? Read(string? variable) => inner.Read(variable);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public Task<IReadOnlyList<PlcTagResult>> ReadManyAsync(
             IReadOnlyCollection<string> variables,
             CancellationToken cancellationToken) =>
             inner.ReadManyAsync(variables, cancellationToken);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public Task<IReadOnlyList<PlcTagResult>> WriteManyAsync(
             IReadOnlyDictionary<string, object?> values,
             CancellationToken cancellationToken) =>
             inner.WriteManyAsync(values, cancellationToken);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public Task<TagOperationResult<T>> ReadValueAsync<T>(
             string variable,
             T? typeWitness,
@@ -582,6 +607,7 @@ public sealed class ABPlcLiveBridgeTests
             inner.ReadValueAsync(variable, typeWitness, bit, cancellationToken);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public Task<TagOperationResult<T>> WriteValueAsync<T>(
             string variable,
             T value,
@@ -590,17 +616,21 @@ public sealed class ABPlcLiveBridgeTests
             inner.WriteValueAsync(variable, value, bit, cancellationToken);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public bool Ping(bool echo) => inner.Ping(echo);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public Task<bool> PingAsync(bool echo, CancellationToken cancellationToken) =>
             inner.PingAsync(echo, cancellationToken);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservable<bool> ObservePing(TimeSpan interval, bool echo, ISequencer? scheduler) =>
             inner.ObservePing(interval, echo, scheduler);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<bool> ObservePingAsyncObservable(
             TimeSpan interval,
             bool echo,
@@ -608,6 +638,7 @@ public sealed class ABPlcLiveBridgeTests
             inner.ObservePingAsyncObservable(interval, echo, scheduler);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Dispose() => inner.Dispose();
     }
 

@@ -35,7 +35,6 @@ public static class ObservableAsyncCreateExtensions
         }
 
         /// <summary>Writes MQTT payloads to a typed Omron PLC tag.</summary>
-        /// <remarks>Dispose the returned subscription to stop the asynchronous MQTT-to-PLC flow.</remarks>
         /// <typeparam name="T">The registered PLC tag value type.</typeparam>
         /// <param name="topic">The MQTT topic whose payloads are written to the PLC.</param>
         /// <param name="tag">The typed logical key of the registered Omron tag.</param>
@@ -44,6 +43,7 @@ public static class ObservableAsyncCreateExtensions
         /// </param>
         /// <param name="payloadFactory">Converts an MQTT string payload to the PLC value type.</param>
         /// <returns>A disposable subscription that owns the asynchronous MQTT-to-PLC write flow.</returns>
+        /// <remarks>Dispose the returned subscription to stop the asynchronous MQTT-to-PLC flow.</remarks>
         public IDisposable SubscribeOmronPlcTag<T>(
             string topic,
             LogicalTagKey<T> tag,
@@ -81,7 +81,6 @@ public static class ObservableAsyncCreateExtensions
         }
 
         /// <summary>Writes MQTT payloads to a typed Omron PLC tag.</summary>
-        /// <remarks>Dispose the returned subscription to stop the asynchronous MQTT-to-PLC flow.</remarks>
         /// <typeparam name="T">The registered PLC tag value type.</typeparam>
         /// <param name="topic">The MQTT topic whose payloads are written to the PLC.</param>
         /// <param name="tag">The typed logical key of the registered Omron tag.</param>
@@ -90,6 +89,7 @@ public static class ObservableAsyncCreateExtensions
         /// </param>
         /// <param name="payloadFactory">Converts an MQTT string payload to the PLC value type.</param>
         /// <returns>A disposable subscription that owns the asynchronous MQTT-to-PLC write flow.</returns>
+        /// <remarks>Dispose the returned subscription to stop the asynchronous MQTT-to-PLC flow.</remarks>
         public IDisposable SubscribeOmronPlcTag<T>(
             string topic,
             LogicalTagKey<T> tag,

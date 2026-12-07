@@ -75,12 +75,7 @@ public sealed partial class TwinCatToolkitBridgeTests
 
     /// <summary>Creates the reusable test bridge settings.</summary>
     /// <returns>The simulated connection settings.</returns>
-    private static TwinCatBridgeViewModel CreateConfiguration() => new()
-    {
-        AmsNetId = "127.0.0.1.1.1",
-        PlcVariable = Symbol,
-        TopicPrefix = "test/rig",
-    };
+    private static TwinCatBridgeViewModel CreateConfiguration() => new() { AmsNetId = "127.0.0.1.1.1", PlcVariable = Symbol, TopicPrefix = "test/rig", };
 
     /// <summary>Gets a free loopback port for the test broker.</summary>
     /// <returns>The loopback TCP port.</returns>
@@ -92,6 +87,7 @@ public sealed partial class TwinCatToolkitBridgeTests
     }
 
     /// <summary>Represents a dynamically discovered PLC structure in the ADS simulator.</summary>
+    [System.Diagnostics.DebuggerDisplay("RigValues: {Pressure}")]
     public sealed class RigValues
     {
         /// <summary>Gets or sets the structure pressure member.</summary>

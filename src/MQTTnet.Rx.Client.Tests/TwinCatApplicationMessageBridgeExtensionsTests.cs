@@ -54,7 +54,7 @@ public sealed class TwinCatApplicationMessageBridgeExtensionsTests
     {
         using var table = CreateTable();
         var expected = CreateMessage();
-        IHashTableRx plc = table;
+        var plc = table;
 
         if (resilient)
         {
@@ -104,7 +104,7 @@ public sealed class TwinCatApplicationMessageBridgeExtensionsTests
     public async Task PublishTcPlcTag_ValidatesDependenciesAsync()
     {
         using var table = CreateTable();
-        IHashTableRx plc = table;
+        var plc = table;
         Func<int, MqttApplicationMessage> factory = static _ => new() { Topic = Topic };
         var raw = Signal.None<IMqttClient>();
         var resilient = Signal.None<IResilientMqttClient>();
@@ -148,7 +148,7 @@ public sealed class TwinCatApplicationMessageBridgeExtensionsTests
     public async Task PublishTcPlcTag_PropagatesFactoryFailureAsync(bool resilient, bool asynchronous)
     {
         using var table = CreateTable();
-        IHashTableRx plc = table;
+        var plc = table;
         var failure = new InvalidOperationException("message factory failed");
         Func<int, MqttApplicationMessage> factory = _ => throw failure;
 

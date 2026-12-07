@@ -26,8 +26,7 @@ public class ServerAsyncCoverageTests
     public async Task ServerObservableExtensionTypes_HaveAsyncCounterpartsAsync()
     {
         var missing = new List<string>();
-        var sourceType = typeof(MqttServerExtensions);
-        var methods = sourceType.GetMethods(BindingFlags.Public | BindingFlags.Static);
+        var methods = typeof(MqttServerExtensions).GetMethods(BindingFlags.Public | BindingFlags.Static);
         var candidates = new List<MethodInfo>();
         foreach (var method in methods)
         {

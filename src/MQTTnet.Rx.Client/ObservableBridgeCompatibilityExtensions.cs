@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives.Async;
 using ReactiveUI.Primitives.Async.Disposables;
 using PrimitivesResult = ReactiveUI.Primitives.Result;
@@ -99,6 +100,7 @@ public static class ObservableBridgeCompatibilityExtensions
         private bool _isDraining;
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => Enqueue(new(default, null, true));
 
         /// <inheritdoc/>
@@ -109,6 +111,7 @@ public static class ObservableBridgeCompatibilityExtensions
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => Enqueue(new(value, null, false));
 
         /// <summary>Queues a notification and starts delivery when necessary.</summary>
@@ -292,17 +295,21 @@ public static class ObservableBridgeCompatibilityExtensions
         ref WitnessAsyncState IWitnessState.Witness => ref _witness;
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ValueTask OnNextAsync(T value, CancellationToken cancellationToken = default) =>
             WitnessAsync.OnNextAsync(this, value, cancellationToken);
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ValueTask OnErrorResumeAsync(Exception error, CancellationToken cancellationToken = default) =>
             WitnessAsync.OnErrorResumeAsync(this, error, cancellationToken);
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ValueTask OnCompletedAsync(PrimitivesResult result) => WitnessAsync.OnCompletedAsync(this, result);
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ValueTask DisposeAsync() => WitnessAsync.DisposeStateAsync(this);
 
         /// <inheritdoc/>

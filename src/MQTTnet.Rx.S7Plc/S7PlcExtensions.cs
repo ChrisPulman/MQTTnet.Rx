@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.S7Plc.Reactive;
 #else
@@ -123,6 +125,7 @@ public static class S7PlcExtensions
     /// <typeparam name="T">The S7 tag value type.</typeparam>
     /// <param name="payload">The observed payload.</param>
     /// <returns>The payload string, or an empty string for null observed values.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string FormatTagPayload<T>(T? payload) =>
         string.Concat(payload);
 }

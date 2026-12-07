@@ -147,11 +147,7 @@ public sealed class ABPlcBulkBridgeTests
         using var subscription = clients.SubscribeABPlcTags(
             "tests/ab/bulk/subscribe",
             simulator,
-            static _ => new Dictionary<string, object?>
-            {
-                [FirstVariable] = WrittenFirstValue,
-                [SecondVariable] = WrittenSecondValue,
-            });
+            static _ => new Dictionary<string, object?> { [FirstVariable] = WrittenFirstValue, [SecondVariable] = WrittenSecondValue, });
 
         await client.SimulateMessageReceivedAsync("tests/ab/bulk/subscribe", IgnoredPayload);
         await WaitUntilAsync(() => simulator.GetTagValue(FirstPhysicalTag, 0) == WrittenFirstValue
@@ -441,6 +437,7 @@ public sealed class ABPlcBulkBridgeTests
     [Test]
     public async Task DefaultSubscriptionsDetachAfterSourceFailureAsync()
     {
+        const int expectedHandlerCount = 2;
         using var simulator = CreateSimulator();
         using var logicalTags = simulator.CreateLogicalTagClient();
         using var client = new MockMqttClient();
@@ -461,10 +458,12 @@ public sealed class ABPlcBulkBridgeTests
                 parsedCount++;
                 return [];
             });
+        await WaitUntilAsync(() => client.ApplicationMessageHandlerCount == expectedHandlerCount);
         ((IObserver<MqttApplicationMessageReceivedEventArgs>)bulk).OnError(new InvalidOperationException(SourceFailureMessage));
         ((IObserver<MqttApplicationMessageReceivedEventArgs>)logical).OnError(new InvalidOperationException(SourceFailureMessage));
         await client.SimulateMessageReceivedAsync(ABPlcBulkErrorTopic, IgnoredPayload);
         await client.SimulateMessageReceivedAsync(ABLogicalSubscribeTopic, IgnoredPayload);
+        await WaitUntilAsync(() => client.ApplicationMessageHandlerCount == 0);
         await Assert.That(parsedCount).IsEqualTo(0);
     }
 
@@ -639,11 +638,7 @@ public sealed class ABPlcBulkBridgeTests
     /// <param name="secondValue">The second value.</param>
     /// <returns>The bulk write values.</returns>
     private static Dictionary<string, object?> CreateBulkWriteValues(int firstValue, int secondValue) =>
-        new()
-        {
-            [FirstVariable] = firstValue,
-            [SecondVariable] = secondValue,
-        };
+        new() { [FirstVariable] = firstValue, [SecondVariable] = secondValue, };
 
     /// <summary>Creates logical write values.</summary>
     /// <param name="value">The logical value.</param>
@@ -654,24 +649,20 @@ public sealed class ABPlcBulkBridgeTests
     /// <summary>Invokes the default logical formatter for an edge-case logical value.</summary>
     /// <param name="value">The value to format.</param>
     /// <returns>The formatted payload.</returns>
-    private static string InvokeLogicalFormatter(LogicalTagValue value)
-    {
-        var method = typeof(ABPlcBulkMqttExtensions).GetMethod(
-            "FormatLogicalTagValue",
-            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(typeof(ABPlcBulkMqttExtensions).FullName, "FormatLogicalTagValue");
-        return (string)(method.Invoke(null, [value]) ?? string.Empty);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static string InvokeLogicalFormatter(LogicalTagValue value) => ABPlcBulkPayloadFormatter.FormatLogicalTagValue(value);
 
     /// <summary>Throws for bulk payload parser tests.</summary>
     /// <param name="payload">The ignored payload.</param>
     /// <returns>No value because the method always throws.</returns>
+    /// <exception cref="FormatException">Always thrown to exercise payload failures.</exception>
     private static IReadOnlyDictionary<string, object?> ThrowBulkPayload(string payload) =>
         throw new FormatException(payload);
 
     /// <summary>Throws for logical payload parser tests.</summary>
     /// <param name="payload">The ignored payload.</param>
     /// <returns>No value because the method always throws.</returns>
+    /// <exception cref="FormatException">Always thrown to exercise payload failures.</exception>
     private static IReadOnlyCollection<LogicalTagValue> ThrowLogicalPayload(string payload) =>
         throw new FormatException(payload);
 
@@ -692,14 +683,9 @@ public sealed class ABPlcBulkBridgeTests
     /// <summary>Invokes the ordered observer attach hook after disposal.</summary>
     /// <param name="subscription">The subscription returned by the bridge.</param>
     /// <param name="disposable">The disposable to attach.</param>
-    private static void InvokeObserverAttach(IDisposable subscription, IDisposable disposable)
-    {
-        var method = subscription.GetType().GetMethod(
-            "Attach",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(subscription.GetType().FullName, "Attach");
-        _ = method.Invoke(subscription, [disposable]);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static void InvokeObserverAttach(IDisposable subscription, IDisposable disposable) =>
+        ((ABPlcBulkMqttExtensions.OrderedWriteObserver<IReadOnlyDictionary<string, object?>>)subscription).Attach(disposable);
 
     /// <summary>Records whether a disposable was disposed.</summary>
     private sealed class TestDisposable : IDisposable

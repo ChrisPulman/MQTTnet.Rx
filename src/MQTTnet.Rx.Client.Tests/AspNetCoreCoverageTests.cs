@@ -300,6 +300,7 @@ public sealed class AspNetCoreCoverageTests
     /// <summary>Returns the only registered MQTT server adapter.</summary>
     /// <param name="provider">The service provider.</param>
     /// <returns>The registered adapter.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>found is not null</c>.</exception>
     private static IMqttServerAdapter GetOnlyAdapter(IServiceProvider provider)
     {
         IMqttServerAdapter? found = null;
@@ -336,6 +337,7 @@ public sealed class AspNetCoreCoverageTests
         public IServiceProvider ServiceProvider => applicationBuilder.ApplicationServices;
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IApplicationBuilder CreateApplicationBuilder() => applicationBuilder.New();
     }
 
@@ -361,6 +363,7 @@ public sealed class AspNetCoreCoverageTests
         public CancellationToken ApplicationStopping => _stopping.Token;
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void StopApplication() => _stopping.Cancel();
 
         /// <inheritdoc/>

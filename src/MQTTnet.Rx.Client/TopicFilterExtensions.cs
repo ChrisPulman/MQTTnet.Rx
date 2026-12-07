@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 using ReactiveUI.Primitives.Reactive;
 using ReactiveUI.Primitives.Reactive.Signals;
@@ -84,6 +86,7 @@ public static class TopicFilterExtensions
         /// <summary>Selects a topic level from each message.</summary>
         /// <param name="levelIndex">The zero-based topic-level index.</param>
         /// <returns>An observable sequence containing available topic levels.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<string> SelectTopicLevel(int levelIndex) =>
             source
                 .Select(message => GetTopicLevel(message.ApplicationMessage.Topic, levelIndex))
@@ -92,6 +95,7 @@ public static class TopicFilterExtensions
 
         /// <summary>Groups messages by their complete topic.</summary>
         /// <returns>An observable sequence of topic groups.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxLinq.IGroupedObservable<
             string,
             MqttApplicationMessageReceivedEventArgs
@@ -100,6 +104,7 @@ public static class TopicFilterExtensions
         /// <summary>Groups messages by a topic level.</summary>
         /// <param name="levelIndex">The zero-based topic-level index.</param>
         /// <returns>An observable sequence of topic-level groups.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxLinq.IGroupedObservable<
             string,
             MqttApplicationMessageReceivedEventArgs
@@ -168,6 +173,7 @@ public static class TopicFilterExtensions
     /// <param name="patternLevel">The topic-pattern level.</param>
     /// <param name="values">The placeholder values collected while matching.</param>
     /// <returns><see langword="true"/> when the level matches; otherwise, <see langword="false"/>.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool TryMatchTopicLevel(
         string topicLevel,
         string patternLevel,

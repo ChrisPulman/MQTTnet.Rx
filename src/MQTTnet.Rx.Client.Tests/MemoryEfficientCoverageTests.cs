@@ -269,11 +269,7 @@ public sealed class MemoryEfficientCoverageTests
         /// <returns>The appended segment.</returns>
         public ByteSequenceSegment Append(ReadOnlyMemory<byte> memory)
         {
-            var runningIndex = RunningIndex;
-            var segment = new ByteSequenceSegment(memory)
-            {
-                RunningIndex = runningIndex,
-            };
+            var segment = new ByteSequenceSegment(memory) { RunningIndex = RunningIndex, };
             segment.RunningIndex += Memory.Length;
             Next = segment;
             return segment;

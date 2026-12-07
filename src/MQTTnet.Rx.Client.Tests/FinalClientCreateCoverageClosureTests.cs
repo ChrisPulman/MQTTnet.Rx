@@ -108,6 +108,7 @@ public sealed class FinalClientCreateCoverageClosureTests
 
     /// <summary>Verifies awaited resilient handler registrations emit values and are disposed.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>registeredHandler</c> is <see langword="null"/>.</exception>
     [Test]
     public async Task HandlerRegistration_EmitsAndReleasesRegistrationAsync()
     {
@@ -147,6 +148,7 @@ public sealed class FinalClientCreateCoverageClosureTests
 
     /// <summary>Verifies retry resubscription, completion, disposal, and late-notification guards.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>firstSourceObserver</c> is <see langword="null"/>.</exception>
     [Test]
     public async Task RetryForever_ResubscribesAndIgnoresNotificationsAfterDisposalAsync()
     {
@@ -196,18 +198,8 @@ public sealed class FinalClientCreateCoverageClosureTests
     /// <typeparam name="T">The observable element type.</typeparam>
     /// <param name="source">The source whose failures are retried.</param>
     /// <returns>The retrying observable.</returns>
-    private static IObservable<T> InvokeRetryForever<T>(IObservable<T> source)
-    {
-        var factoryType = typeof(Create).Assembly.GetType(
-            TestTypeNames.CreateObservable,
-            throwOnError: true) ?? throw new InvalidOperationException("The observable factory type was not found.");
-        var factoryMethod = factoryType.GetMethod(
-                "RetryForever",
-                BindingFlags.NonPublic | BindingFlags.Static)
-            ?? throw new InvalidOperationException("The retry factory method was not found.");
-        return factoryMethod.MakeGenericMethod(typeof(T)).Invoke(null, [source]) as IObservable<T>
-            ?? throw new InvalidOperationException("The retry factory returned an unexpected value.");
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static IObservable<T> InvokeRetryForever<T>(IObservable<T> source) => CreateObservable.RetryForever(source);
 
     /// <summary>Subscribes through the async contract and returns its source-owned lifetime.</summary>
     /// <typeparam name="T">The observed value type.</typeparam>
@@ -215,6 +207,7 @@ public sealed class FinalClientCreateCoverageClosureTests
     /// <param name="onNext">The optional action invoked for each value.</param>
     /// <param name="cancellationToken">The token used to cancel the subscription.</param>
     /// <returns>The subscription lifetime returned by the source.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static ValueTask<IAsyncDisposable> SubscribeDirectAsync<T>(
         IObservableAsync<T> source,
         Action<T>? onNext = null,
@@ -227,6 +220,7 @@ public sealed class FinalClientCreateCoverageClosureTests
     private sealed class RecordingAsyncObserver<T>(Action<T>? onNext) : IObserverAsync<T>
     {
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         ValueTask IAsyncDisposable.DisposeAsync() => ValueTask.CompletedTask;
 
         /// <inheritdoc/>
@@ -270,9 +264,11 @@ public sealed class FinalClientCreateCoverageClosureTests
         public void OnCompleted() => CompletionCount++;
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => Errors.Add(error);
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => Values.Add(value);
     }
 
@@ -285,10 +281,10 @@ public sealed class FinalClientCreateCoverageClosureTests
             new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         /// <summary>Indicates whether this lifetime has been disposed.</summary>
-        private bool _isDisposed;
+        private int _isDisposed;
 
         /// <summary>Gets a value indicating whether this lifetime has been disposed.</summary>
-        internal bool IsDisposed => _isDisposed;
+        internal bool IsDisposed => Volatile.Read(ref _isDisposed) != 0;
 
         /// <summary>Gets the task that completes when this lifetime is disposed.</summary>
         internal Task Disposed => _disposed.Task;
@@ -296,12 +292,11 @@ public sealed class FinalClientCreateCoverageClosureTests
         /// <inheritdoc/>
         public void Dispose()
         {
-            if (_isDisposed)
+            if (Interlocked.Exchange(ref _isDisposed, 1) != 0)
             {
                 return;
             }
 
-            _isDisposed = true;
             onDispose?.Invoke();
             _ = _disposed.TrySetResult(true);
         }

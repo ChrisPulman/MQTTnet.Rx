@@ -369,6 +369,7 @@ public sealed class OmronOrderedWriteExtensionsTests
     /// <summary>Waits indefinitely until cancellation ends the native write.</summary>
     /// <param name="cancellationToken">The token supplied to the native write.</param>
     /// <returns>A task that completes only when canceled.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static Task WaitForCancellationAsync(CancellationToken cancellationToken) =>
         Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
 
@@ -389,6 +390,7 @@ public sealed class OmronOrderedWriteExtensionsTests
     /// <summary>Parses an integer payload using invariant culture.</summary>
     /// <param name="payload">The MQTT payload.</param>
     /// <returns>The parsed value.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static int ParseInteger(string payload) => int.Parse(payload, CultureInfo.InvariantCulture);
 
     /// <summary>Creates a simulator with the test tag registered.</summary>

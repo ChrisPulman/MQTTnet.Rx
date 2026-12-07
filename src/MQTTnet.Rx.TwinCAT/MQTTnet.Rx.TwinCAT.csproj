@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0-windows10.0.19041;net9.0-windows10.0.19041;net10.0-windows10.0.19041;net11.0-windows10.0.19041</TargetFrameworks>
+    <TargetFrameworks>$(MQTTnetRxWindowsTargetFrameworks)</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
@@ -24,6 +24,11 @@
     <Using Include="ReactiveUI.Primitives" />
     <Using Include="ReactiveUI.Primitives.Advanced" />
     <Using Include="ReactiveUI.Primitives.Async" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MQTTnet.Rx.Client.Tests" />
+    <InternalsVisibleTo Include="MQTTnet.Rx.Client.Reactive.Tests" />
   </ItemGroup>
 
 </Project>

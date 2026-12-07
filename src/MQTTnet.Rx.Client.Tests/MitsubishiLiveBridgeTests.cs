@@ -129,7 +129,7 @@ public class MitsubishiLiveBridgeTests
         await using var fixture = CreateFixture(broker.Port);
         fixture.Memory.WriteWord(Address, AsyncPublishedValue);
         await using var probe = await broker.SubscribeProbeAsync(AsyncPublishTopic);
-        IObservableAsync<IMqttClient> asyncBridge = broker.Bridge.ToSignal();
+        var asyncBridge = broker.Bridge.ToSignal();
 
         var publishResult = await asyncBridge
             .PublishMitsubishiTag(
@@ -180,7 +180,7 @@ public class MitsubishiLiveBridgeTests
         await using var broker = await LiveMqttBroker.StartAsync();
         _ = await broker.ConnectClientsAsync();
         await using var fixture = CreateFixture(broker.Port);
-        IObservableAsync<IMqttClient> asyncBridge = broker.Bridge.ToSignal();
+        var asyncBridge = broker.Bridge.ToSignal();
         using var subscription = asyncBridge.SubscribeMitsubishiTag(
             AsyncSubscribeTopic,
             fixture.Tag,
@@ -357,11 +357,7 @@ public class MitsubishiLiveBridgeTests
             TagName,
             Address,
             DataType,
-            new LogicalTagOptions
-            {
-                AccessMode = accessMode,
-                ScanInterval = TimeSpan.FromHours(1),
-            }));
+            new LogicalTagOptions { AccessMode = accessMode, ScanInterval = TimeSpan.FromHours(1), }));
         return new(memory, transport, owner, logicalTags, tag);
     }
 
@@ -387,6 +383,7 @@ public class MitsubishiLiveBridgeTests
     /// <param name="broker">The live broker fixture.</param>
     /// <param name="topic">The exact bridge topic.</param>
     /// <returns>A task that completes after the broker acknowledges the subscription.</returns>
+    /// <exception cref="InvalidOperationException">The broker rejected the topic subscription.</exception>
     private static async Task EnsureBridgeSubscriptionAsync(LiveMqttBroker broker, string topic)
     {
         var options = new MqttClientSubscribeOptionsBuilder()

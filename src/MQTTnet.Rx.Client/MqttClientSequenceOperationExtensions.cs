@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives.Async;
 
 #if REACTIVE_SHIM
@@ -20,6 +21,7 @@ public static class MqttClientSequenceOperationExtensions
         /// <summary>Connects each client with prebuilt options.</summary>
         /// <param name="options">The connection options.</param>
         /// <returns>The connection-result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientConnectResult> Connect(MqttClientOptions options) =>
             clients.SelectMany(client => client.Connect(options));
 
@@ -37,6 +39,7 @@ public static class MqttClientSequenceOperationExtensions
         /// <summary>Disconnects each client with prebuilt options.</summary>
         /// <param name="options">The disconnect options.</param>
         /// <returns>The disconnect-operation sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxUnit> Disconnect(MqttClientDisconnectOptions options) =>
             clients.SelectMany(client => client.Disconnect(options));
 
@@ -54,12 +57,14 @@ public static class MqttClientSequenceOperationExtensions
         /// <summary>Publishes a prebuilt message from each client.</summary>
         /// <param name="message">The application message.</param>
         /// <returns>The publish-result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> Publish(MqttApplicationMessage message) =>
             clients.SelectMany(client => client.Publish(message));
 
         /// <summary>Sends enhanced-authentication exchange data from each client.</summary>
         /// <param name="data">The authentication exchange data.</param>
         /// <returns>The authentication-operation sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxUnit> SendEnhancedAuthenticationExchangeData(
             MqttEnhancedAuthenticationExchangeData data) =>
             clients.SelectMany(client => client.SendEnhancedAuthenticationExchangeData(data));
@@ -67,6 +72,7 @@ public static class MqttClientSequenceOperationExtensions
         /// <summary>Subscribes each client with prebuilt options.</summary>
         /// <param name="options">The subscribe options.</param>
         /// <returns>The subscribe-result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientSubscribeResult> Subscribe(MqttClientSubscribeOptions options) =>
             clients.SelectMany(client => client.Subscribe(options));
 
@@ -84,6 +90,7 @@ public static class MqttClientSequenceOperationExtensions
         /// <summary>Unsubscribes each client with prebuilt options.</summary>
         /// <param name="options">The unsubscribe options.</param>
         /// <returns>The unsubscribe-result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientUnsubscribeResult> Unsubscribe(MqttClientUnsubscribeOptions options) =>
             clients.SelectMany(client => client.Unsubscribe(options));
 
@@ -107,6 +114,7 @@ public static class MqttClientSequenceOperationExtensions
         /// <summary>Connects each client with prebuilt options.</summary>
         /// <param name="options">The connection options.</param>
         /// <returns>The asynchronous connection-result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientConnectResult> Connect(MqttClientOptions options) =>
             clients.SelectMany(client => client.ObserveConnect(options));
 
@@ -124,6 +132,7 @@ public static class MqttClientSequenceOperationExtensions
         /// <summary>Disconnects each client with prebuilt options.</summary>
         /// <param name="options">The disconnect options.</param>
         /// <returns>The asynchronous disconnect-operation sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RxUnit> Disconnect(MqttClientDisconnectOptions options) =>
             clients.SelectMany(client => client.ObserveDisconnect(options));
 
@@ -141,12 +150,14 @@ public static class MqttClientSequenceOperationExtensions
         /// <summary>Publishes a prebuilt message from each client.</summary>
         /// <param name="message">The application message.</param>
         /// <returns>The asynchronous publish-result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientPublishResult> Publish(MqttApplicationMessage message) =>
             clients.SelectMany(client => client.ObservePublish(message));
 
         /// <summary>Sends enhanced-authentication exchange data from each client.</summary>
         /// <param name="data">The authentication exchange data.</param>
         /// <returns>The asynchronous authentication-operation sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RxUnit> SendEnhancedAuthenticationExchangeData(
             MqttEnhancedAuthenticationExchangeData data) =>
             clients.SelectMany(client => client.ObserveSendEnhancedAuthenticationExchangeData(data));
@@ -154,6 +165,7 @@ public static class MqttClientSequenceOperationExtensions
         /// <summary>Subscribes each client with prebuilt options.</summary>
         /// <param name="options">The subscribe options.</param>
         /// <returns>The asynchronous subscribe-result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientSubscribeResult> Subscribe(MqttClientSubscribeOptions options) =>
             clients.SelectMany(client => client.ObserveSubscribe(options));
 
@@ -172,6 +184,7 @@ public static class MqttClientSequenceOperationExtensions
         /// <summary>Unsubscribes each client with prebuilt options.</summary>
         /// <param name="options">The unsubscribe options.</param>
         /// <returns>The asynchronous unsubscribe-result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientUnsubscribeResult> Unsubscribe(MqttClientUnsubscribeOptions options) =>
             clients.SelectMany(client => client.ObserveUnsubscribe(options));
 

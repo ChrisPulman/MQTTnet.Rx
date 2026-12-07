@@ -15,6 +15,7 @@ using Signal = ReactiveUI.Primitives.Signals.Signal;
 namespace MQTTnet.Rx.Client.Tests.Helpers;
 
 /// <summary>Hosts a real loopback MQTT broker and two real clients for integration tests.</summary>
+[System.Diagnostics.DebuggerDisplay("LiveMqttBroker: {BridgeClient}")]
 public sealed class LiveMqttBroker : IAsyncDisposable
 {
     /// <summary>The maximum number of bind attempts used to tolerate a port-reservation race.</summary>
@@ -84,11 +85,13 @@ public sealed class LiveMqttBroker : IAsyncDisposable
 
     /// <summary>Starts a real MQTTnet server on an ephemeral loopback port.</summary>
     /// <returns>The started live MQTT broker fixture.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static Task<LiveMqttBroker> StartAsync() => StartAsync(CancellationToken.None);
 
     /// <summary>Starts a real MQTTnet server on an ephemeral loopback port.</summary>
     /// <param name="cancellationToken">The token used to cancel the bounded startup operation.</param>
     /// <returns>The started live MQTT broker fixture.</returns>
+    /// <exception cref="InvalidOperationException">The broker could not bind a loopback endpoint.</exception>
     public static async Task<LiveMqttBroker> StartAsync(CancellationToken cancellationToken)
     {
         Exception? finalCollision = null;
@@ -129,6 +132,7 @@ public sealed class LiveMqttBroker : IAsyncDisposable
 
     /// <summary>Connects both real clients to the hosted broker.</summary>
     /// <returns>The CONNACK results for the bridge and probe clients.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<(MqttClientConnectResult Bridge, MqttClientConnectResult Probe)> ConnectClientsAsync() =>
         ConnectClientsAsync(CancellationToken.None);
 
@@ -157,6 +161,7 @@ public sealed class LiveMqttBroker : IAsyncDisposable
     /// <summary>Subscribes the probe client and waits for the broker's subscription event.</summary>
     /// <param name="topic">The exact topic to subscribe to and capture.</param>
     /// <returns>A subscription containing readiness and received-message completion tasks.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task<LiveMqttSubscription> SubscribeProbeAsync(string topic) =>
         SubscribeProbeAsync(topic, CancellationToken.None);
 
@@ -164,6 +169,7 @@ public sealed class LiveMqttBroker : IAsyncDisposable
     /// <param name="topic">The exact topic to subscribe to and capture.</param>
     /// <param name="cancellationToken">The token used to cancel the bounded subscription operation.</param>
     /// <returns>A subscription containing readiness and received-message completion tasks.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>!ProbeClient.IsConnected</c>.</exception>
     public async Task<LiveMqttSubscription> SubscribeProbeAsync(
         string topic,
         CancellationToken cancellationToken)

@@ -108,11 +108,7 @@ public sealed class ReceivedMqttMessageTests
     [Test]
     public async Task ToReceivedMqttMessageCopiesMultiSegmentPayloadAsync()
     {
-        var message = new MqttApplicationMessage
-        {
-            Topic = PlantValueTopic,
-            Payload = CreateMultiSegmentPayload("4"u8.ToArray(), "2"u8.ToArray()),
-        };
+        var message = new MqttApplicationMessage { Topic = PlantValueTopic, Payload = CreateMultiSegmentPayload("4"u8.ToArray(), "2"u8.ToArray()), };
 
         var received = message.ToReceivedMqttMessage();
 
@@ -125,10 +121,7 @@ public sealed class ReceivedMqttMessageTests
     [Test]
     public async Task ToReceivedMqttMessageMapsNullTopicToEmptyTextAsync()
     {
-        var message = new MqttApplicationMessage
-        {
-            Payload = new("42"u8.ToArray()),
-        };
+        var message = new MqttApplicationMessage { Payload = new("42"u8.ToArray()), };
 
         var received = message.ToReceivedMqttMessage();
 
@@ -160,16 +153,8 @@ public sealed class ReceivedMqttMessageTests
     public async Task ToReceivedMqttMessageSupportsReceivedEventArgumentsAsync()
     {
         var payload = new ReadOnlySequence<byte>("42"u8.ToArray());
-        var message = new MqttApplicationMessage
-        {
-            Topic = PlantValueTopic,
-            Payload = payload,
-        };
-        var packet = new MqttPublishPacket
-        {
-            Topic = message.Topic,
-            Payload = payload,
-        };
+        var message = new MqttApplicationMessage { Topic = PlantValueTopic, Payload = payload, };
+        var packet = new MqttPublishPacket { Topic = message.Topic, Payload = payload, };
         var args = new MqttApplicationMessageReceivedEventArgs("client", message, packet, null);
 
         var defaultSnapshot = args.ToReceivedMqttMessage();
@@ -203,10 +188,7 @@ public sealed class ReceivedMqttMessageTests
         /// <returns>The appended segment.</returns>
         public Segment Append(ReadOnlyMemory<byte> memory)
         {
-            var segment = new Segment(memory)
-            {
-                RunningIndex = RunningIndex + Memory.Length,
-            };
+            var segment = new Segment(memory) { RunningIndex = RunningIndex + Memory.Length, };
             Next = segment;
             return segment;
         }

@@ -42,13 +42,13 @@ internal sealed class ResilientMqttApplicationMessageBuilder
     }
 
     /// <summary>Configures the MQTT application message to be published using the specified builder action.</summary>
-    /// <remarks>Use this method to set the topic, payload, QoS, and other properties of the MQTT application
-    /// message before publishing. This method supports a fluent configuration style.</remarks>
     /// <param name="builder">An action that receives an instance of <see cref="MqttApplicationMessageBuilder"/> to
     /// configure the application
     /// message properties.</param>
     /// <returns>The current <see cref="ResilientMqttApplicationMessageBuilder"/> instance for method
     /// chaining.</returns>
+    /// <remarks>Use this method to set the topic, payload, QoS, and other properties of the MQTT application
+    /// message before publishing. This method supports a fluent configuration style.</remarks>
     internal ResilientMqttApplicationMessageBuilder WithApplicationMessage(
         Action<MqttApplicationMessageBuilder> builder)
     {

@@ -3,7 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections;
-using System.Reflection;
+using System.Runtime.CompilerServices;
 using MQTTnet.Adapter;
 using MQTTnet.Packets;
 using MQTTnet.Rx.Client.Tests.Helpers;
@@ -15,6 +15,7 @@ using MQTTnet.Rx.Server;
 using MQTTnet.Server;
 using MQTTnet.Server.EnhancedAuthentication;
 using NSubstitute;
+using NSubstitute.Core;
 using ReactiveUI.Primitives.Async;
 #if REACTIVE_SHIM
 using ServerCreate = MQTTnet.Rx.Server.Reactive.Create;
@@ -44,6 +45,42 @@ public sealed class ServerCompleteSurfaceTests
 
     /// <summary>The maximum time allowed for a cold operation to produce its result.</summary>
     private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(5);
+
+    /// <summary>Verifies observer rejection waits for the rejected server session to finish releasing.</summary>
+    /// <param name="pendingRelease">Whether session release waits for an asynchronous completion.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task NotifySynchronousObserver_RejectionWaitsForSessionReleaseAsync(bool pendingRelease)
+    {
+        using var server = CreateServer();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!pendingRelease)
+        {
+            release.SetResult();
+        }
+
+        var session = new MqttServerSession(server, () => new ValueTask(release.Task));
+        var rejection = new InvalidOperationException("Rejected server session.");
+        var observer = Substitute.For<IObserver<(MqttServer Server, MqttServerSession Disposable)>>();
+        observer.When(static value => value.OnNext(Arg.Any<(MqttServer Server, MqttServerSession Disposable)>()))
+            .Do(_ => throw rejection);
+
+        var notification = ServerCreate.NotifySynchronousObserverAsync(observer, session).AsTask();
+        try
+        {
+            await Assert.That(session.IsDisposed).IsTrue();
+            await Assert.That(notification.IsCompleted).IsEqualTo(!pendingRelease);
+        }
+        finally
+        {
+            _ = release.TrySetResult();
+        }
+
+        var error = await Assert.That(async () => await notification).Throws<InvalidOperationException>();
+        await Assert.That(error).IsSameReferenceAs(rejection);
+    }
 
     /// <summary>Verifies direct, sequence, builder, and property configuration surfaces.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
@@ -155,10 +192,6 @@ public sealed class ServerCompleteSurfaceTests
             CancellationToken.None);
 
         await ExerciseLifecycleOperationsAsync(server);
-        synchronousSubscription.Dispose();
-        synchronousSubscription.Dispose();
-        await asynchronousSubscription.DisposeAsync();
-        await asynchronousSubscription.DisposeAsync();
 
         await Assert.That(synchronousStates).Count().IsEqualTo(ExpectedLifecycleStateCount);
         await Assert.That(asynchronousStates).Count().IsEqualTo(ExpectedLifecycleStateCount);
@@ -303,40 +336,25 @@ public sealed class ServerCompleteSurfaceTests
     public async Task LifecycleStateSubscriptions_HandleDeduplicationAndIdempotenceAsync()
     {
         using var server = CreateServer();
-        var owner = typeof(MqttServerPropertyExtensions);
-        var synchronousType = owner.GetNestedType("ServerStateSubscription", BindingFlags.NonPublic) ??
-            throw new InvalidOperationException("Synchronous server state subscription type was not found.");
         var synchronousObserver = Substitute.For<IObserver<bool>>();
-        var synchronous = Activator.CreateInstance(
-            synchronousType,
-            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
-            binder: null,
-            [server, synchronousObserver],
-            culture: null) ?? throw new InvalidOperationException("Synchronous state subscription was not created.");
-        var synchronousPublish = synchronousType.GetMethod("Publish", BindingFlags.Instance | BindingFlags.NonPublic) ??
-            throw new InvalidOperationException("Synchronous publish method was not found.");
-        _ = synchronousPublish.Invoke(synchronous, [false]);
-        ((IDisposable)synchronous).Dispose();
-        ((IDisposable)synchronous).Dispose();
-        _ = synchronousPublish.Invoke(synchronous, [true]);
+        var synchronous = new MqttServerPropertyExtensions.ServerStateSubscription(server, synchronousObserver);
+        synchronous.Publish(false);
+        synchronous.Dispose();
+        synchronous.Dispose();
+        synchronous.Publish(true);
 
-        var asynchronousType = owner.GetNestedType("ServerStateAsyncSubscription", BindingFlags.NonPublic) ??
-            throw new InvalidOperationException("Asynchronous server state subscription type was not found.");
         var asynchronousObserver = Substitute.For<IObserverAsync<bool>>();
-        var asynchronous = Activator.CreateInstance(
-            asynchronousType,
-            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
-            binder: null,
-            [server, asynchronousObserver, CancellationToken.None],
-            culture: null) ?? throw new InvalidOperationException("Asynchronous state subscription was not created.");
-        await InvokeValueTaskAsync(asynchronousType, asynchronous, "InitializeAsync", BindingFlags.Instance | BindingFlags.NonPublic);
-        await InvokeValueTaskAsync(asynchronousType, asynchronous, "PublishAsync", BindingFlags.Instance | BindingFlags.NonPublic, false);
-        await ((IAsyncDisposable)asynchronous).DisposeAsync();
-        await ((IAsyncDisposable)asynchronous).DisposeAsync();
-        await InvokeValueTaskAsync(asynchronousType, asynchronous, "PublishAsync", BindingFlags.Instance | BindingFlags.NonPublic, true);
+        var asynchronous = new MqttServerPropertyExtensions.ServerStateAsyncSubscription(server, asynchronousObserver, CancellationToken.None);
+        await asynchronous.InitializeAsync();
+        await asynchronous.PublishAsync(false);
+        await asynchronous.DisposeAsync();
+        await asynchronous.DisposeAsync();
+        await asynchronous.PublishAsync(true);
 
-        synchronousObserver.Received(1).OnNext(false);
-        await asynchronousObserver.Received(1).OnNextAsync(false, Arg.Any<CancellationToken>());
+        var synchronousStates = ReadObservedStates(synchronousObserver.ReceivedCalls(), nameof(IObserver<>.OnNext));
+        var asynchronousStates = ReadObservedStates(asynchronousObserver.ReceivedCalls(), nameof(IObserverAsync<>.OnNextAsync));
+        await Assert.That(synchronousStates).IsEquivalentTo([false]);
+        await Assert.That(asynchronousStates).IsEquivalentTo([false]);
         await Assert.That(server.IsStarted).IsFalse();
     }
 
@@ -349,10 +367,10 @@ public sealed class ServerCompleteSurfaceTests
         var releaseFailure = new InvalidOperationException("Release failed.");
         var resourceFailure = new InvalidOperationException("Resource failed.");
         var releasedAfterResourceFailure = false;
-        var releaseOnly = CreateServerSession(
+        var releaseOnly = new MqttServerSession(
             server,
             () => ValueTask.FromException(releaseFailure));
-        var resourceOnly = CreateServerSession(
+        var resourceOnly = new MqttServerSession(
             server,
             () =>
             {
@@ -362,7 +380,7 @@ public sealed class ServerCompleteSurfaceTests
         var resource = Substitute.For<IDisposable>();
         resource.When(static value => value.Dispose()).Do(_ => throw resourceFailure);
         resourceOnly.Add(resource);
-        var both = CreateServerSession(server, () => ValueTask.FromException(releaseFailure));
+        var both = new MqttServerSession(server, () => ValueTask.FromException(releaseFailure));
         var secondResource = Substitute.For<IDisposable>();
         secondResource.When(static value => value.Dispose()).Do(_ => throw resourceFailure);
         both.Add(secondResource);
@@ -415,6 +433,7 @@ public sealed class ServerCompleteSurfaceTests
     /// <summary>Exercises all direct server client-disconnect overloads.</summary>
     /// <param name="broker">The live broker.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>broker.BridgeClient.Options</c> is <see langword="null"/>.</exception>
     private static async Task ExerciseServerDisconnectOperationsAsync(LiveMqttBroker broker)
     {
         var bridgeOptions = broker.BridgeClient.Options ?? throw new InvalidOperationException("Bridge options missing.");
@@ -501,6 +520,7 @@ public sealed class ServerCompleteSurfaceTests
     /// <param name="statuses">The client statuses.</param>
     /// <param name="clientId">The client identifier.</param>
     /// <returns>The matching status.</returns>
+    /// <exception cref="InvalidOperationException">No client status matches the identifier.</exception>
     private static MqttClientStatus FindClientStatus(IEnumerable<MqttClientStatus> statuses, string clientId)
     {
         foreach (var status in statuses)
@@ -518,6 +538,7 @@ public sealed class ServerCompleteSurfaceTests
     /// <param name="statuses">The session statuses.</param>
     /// <param name="clientId">The client identifier.</param>
     /// <returns>The matching status.</returns>
+    /// <exception cref="InvalidOperationException">No session status matches the identifier.</exception>
     private static MqttSessionStatus FindSessionStatus(IEnumerable<MqttSessionStatus> statuses, string clientId)
     {
         foreach (var status in statuses)
@@ -540,10 +561,31 @@ public sealed class ServerCompleteSurfaceTests
         return factory.CreateMqttServer(options);
     }
 
+    /// <summary>Reads the server states delivered to an observer.</summary>
+    /// <param name="calls">The calls made to the observer.</param>
+    /// <param name="methodName">The method that receives each state.</param>
+    /// <returns>The delivered states in call order.</returns>
+    private static List<bool> ReadObservedStates(IEnumerable<ICall> calls, string methodName)
+    {
+        var states = new List<bool>();
+        foreach (var call in calls)
+        {
+            if (call.GetMethodInfo().Name != methodName)
+            {
+                continue;
+            }
+
+            states.Add((bool)call.GetArguments()[0]!);
+        }
+
+        return states;
+    }
+
     /// <summary>Creates an application message.</summary>
     /// <param name="topic">The message topic.</param>
     /// <param name="retain">Whether the message is retained.</param>
     /// <returns>The configured application message.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static MqttApplicationMessage CreateMessage(string topic, bool retain) =>
         new MqttApplicationMessageBuilder().WithTopic(topic).WithPayload("payload").WithRetainFlag(retain).Build();
 
@@ -552,58 +594,12 @@ public sealed class ServerCompleteSurfaceTests
     /// <returns>A task that represents the asynchronous test operation.</returns>
     private static async Task ExerciseServerNotifyObserverFailureAsync(MqttServer server)
     {
-        var session = CreateServerSession(server, static () => ValueTask.CompletedTask);
-        var notify = typeof(ServerCreate).GetMethod(
-            "NotifyObserverAsync",
-            BindingFlags.Static | BindingFlags.NonPublic) ??
-            throw new InvalidOperationException("Server notification method was not found.");
+        var session = new MqttServerSession(server, static () => ValueTask.CompletedTask);
         var observer = new ControlledAsyncObserver<(MqttServer Server, MqttServerSession Disposable)>(
             new InvalidOperationException("Reject server lease."));
-        var operation = notify.Invoke(null, [observer, session, CancellationToken.None]) ??
-            throw new InvalidOperationException("Server notification operation was not created.");
-        var asTask = operation.GetType().GetMethod("AsTask", BindingFlags.Instance | BindingFlags.Public) ??
-            throw new InvalidOperationException("Server notification task adapter was not found.");
-        var task = (Task)(asTask.Invoke(operation, null) ??
-            throw new InvalidOperationException("Server notification task was not created."));
-
-        await Assert.That(async () => await task).Throws<InvalidOperationException>();
+        await Assert.That(async () => await ServerCreate.NotifyObserverAsync(observer, session, CancellationToken.None))
+            .Throws<InvalidOperationException>();
         await Assert.That(session.IsDisposed).IsTrue();
-    }
-
-    /// <summary>Creates a server session through its package-internal constructor.</summary>
-    /// <param name="server">The session server.</param>
-    /// <param name="release">The session release callback.</param>
-    /// <returns>The created server session.</returns>
-    private static MqttServerSession CreateServerSession(MqttServer server, Func<ValueTask> release)
-    {
-        var constructor = typeof(MqttServerSession).GetConstructor(
-            BindingFlags.Instance | BindingFlags.NonPublic,
-            binder: null,
-            [typeof(MqttServer), typeof(Func<ValueTask>)],
-            modifiers: null) ?? throw new InvalidOperationException("Server session constructor was not found.");
-        return (MqttServerSession)constructor.Invoke([server, release]);
-    }
-
-    /// <summary>Invokes a reflected method that returns a non-generic value task.</summary>
-    /// <param name="ownerType">The method owner type.</param>
-    /// <param name="owner">The method owner instance.</param>
-    /// <param name="methodName">The method name.</param>
-    /// <param name="bindingFlags">The reflection binding flags.</param>
-    /// <param name="argument">The optional Boolean argument.</param>
-    /// <returns>A task that represents the reflected operation.</returns>
-    private static async Task InvokeValueTaskAsync(
-        Type ownerType,
-        object owner,
-        string methodName,
-        BindingFlags bindingFlags,
-        bool? argument = null)
-    {
-        var method = ownerType.GetMethod(methodName, bindingFlags) ??
-            throw new InvalidOperationException($"Value-task method '{methodName}' was not found.");
-        object?[]? arguments = argument.HasValue ? [argument.Value] : null;
-        var operation = (ValueTask)(method.Invoke(owner, arguments) ??
-            throw new InvalidOperationException($"Value-task method '{methodName}' returned no operation."));
-        await operation;
     }
 
     /// <summary>Reconnects after MQTTnet's previous disconnect state transition has fully settled.</summary>

@@ -26,4 +26,9 @@
     <Using Include="MQTTnet.Rx.Client.ObservableBridgeCompatibilityExtensions" Alias="ObservableSignalConversion" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="MQTTnet.Rx.Client.Tests" />
+    <InternalsVisibleTo Include="MQTTnet.Rx.Client.Reactive.Tests" />
+  </ItemGroup>
+
 </Project>

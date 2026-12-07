@@ -13,6 +13,7 @@ namespace MQTTnet.Rx.Server;
 #endif
 
 /// <summary>Represents the serializable state of a retained MQTT application message.</summary>
+[System.Diagnostics.DebuggerDisplay("MqttRetainedMessageModel: {ContentType}")]
 public sealed class MqttRetainedMessageModel : IMqttRetainedMessageModel
 {
     /// <summary>Gets or sets the message content type.</summary>

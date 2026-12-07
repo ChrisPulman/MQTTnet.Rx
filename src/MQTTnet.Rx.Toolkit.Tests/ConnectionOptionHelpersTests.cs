@@ -13,14 +13,13 @@ public sealed class ConnectionOptionHelpersTests
     [Test]
     [Arguments(8)]
     [Arguments(15)]
-    public async Task ValidateWebSocketDeflateWindowBits_AcceptsBoundariesAsync(int bits)
-    {
+    public async Task ValidateWebSocketDeflateWindowBits_AcceptsBoundariesAsync(int bits) =>
         await Assert.That(() => ConnectionOptionHelpers.ValidateWebSocketDeflateWindowBits(bits, "window")).ThrowsNothing();
-    }
 
     /// <summary>Verifies unsupported window sizes identify the invalid property.</summary>
     /// <param name="bits">The requested window size.</param>
     /// <returns>The asynchronous verification.</returns>
+    /// <exception cref="InvalidOperationException">The expected validation exception was not returned.</exception>
     [Test]
     [Arguments(7)]
     [Arguments(16)]

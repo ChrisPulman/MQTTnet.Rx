@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers;
+using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.Client.Reactive;
@@ -53,6 +54,7 @@ public static class ReceivedMqttMessageExtensions
 
         /// <summary>Builds a client-observed received-message snapshot using the system clock.</summary>
         /// <returns>The received-message snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ReceivedMqttMessage ToReceivedMqttMessage() =>
             message.ToReceivedMqttMessage("Client received", TimeProvider.System);
     }
@@ -73,6 +75,7 @@ public static class ReceivedMqttMessageExtensions
 
         /// <summary>Builds a client-observed received-message snapshot using the system clock.</summary>
         /// <returns>The received-message snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ReceivedMqttMessage ToReceivedMqttMessage() =>
             args.ToReceivedMqttMessage("Client received", TimeProvider.System);
     }
@@ -80,6 +83,7 @@ public static class ReceivedMqttMessageExtensions
     /// <summary>Copies MQTT payload sequence bytes into an array.</summary>
     /// <param name="payload">The MQTT payload sequence.</param>
     /// <returns>The copied payload bytes.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static byte[] CopyPayload(ReadOnlySequence<byte> payload) => payload.ToArray();
 
     /// <summary>Copies MQTT correlation data into an immutable snapshot array.</summary>

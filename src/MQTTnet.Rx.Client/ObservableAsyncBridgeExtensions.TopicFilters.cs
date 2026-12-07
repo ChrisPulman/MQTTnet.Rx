@@ -18,18 +18,18 @@ public static partial class ObservableAsyncBridgeExtensions
     /// <summary>Creates parsed topic-pattern segments.</summary>
     /// <param name="topicPattern">The topic pattern to compile.</param>
     /// <returns>The parsed topic-pattern segments.</returns>
+    /// <exception cref="ArgumentException">A topic placeholder name contains invalid characters.</exception>
     private static string[] CreateTopicPatternSegments(string topicPattern)
     {
         var matches = FindPlaceholders(topicPattern);
         for (var index = 0; index < matches.Count; index++)
         {
             var match = matches[index];
-            var placeholder = match.Name;
-            if (!IsValidRegexGroupName(placeholder))
+            if (!IsValidRegexGroupName(match.Name))
             {
                 throw new ArgumentException(
-                    "Topic placeholder names must begin with a letter or underscore and contain only letters, " +
-                    "digits, or underscores.",
+                    "Topic placeholder names must begin with a letter or underscore and contain only letters, "
+                    + "digits, or underscores.",
                     nameof(topicPattern));
             }
         }

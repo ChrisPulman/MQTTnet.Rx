@@ -95,7 +95,7 @@ public sealed class BridgePayloadFinalClosureTests
         const string Topic = "bridge/level/value";
         const string Payload = "42";
         var message = TestDataHelpers.CreateMessageReceivedArgs(Topic, Payload);
-        IObservableAsync<MqttApplicationMessageReceivedEventArgs> messages = SignalAsync.Return(message);
+        var messages = SignalAsync.Return(message);
         var values = SignalAsync.Return<object>(Payload).Select(static value => (object?)value);
 
         var text = await messages.ToUtf8String().ToObservable().CollectAsync(Timeout);
@@ -112,7 +112,7 @@ public sealed class BridgePayloadFinalClosureTests
         var integers = await values.ToInt32().ToObservable().CollectAsync(Timeout);
 
         using var client = new MockMqttClient();
-        IObservableAsync<IMqttClient> clients = SignalAsync.Return<IMqttClient>(client);
+        var clients = SignalAsync.Return<IMqttClient>(client);
         var textPayload = SignalAsync.Return(("bridge/text", Payload));
         var bytePayload = SignalAsync.Return(("bridge/bytes", Payload: "bytes"u8.ToArray()));
 

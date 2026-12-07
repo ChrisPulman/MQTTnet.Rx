@@ -16,6 +16,7 @@ namespace MQTTnet.Rx.AspNetCore;
 /// <param name="LocalEndPoint">The optional local endpoint.</param>
 /// <param name="RemoteEndPoint">The optional remote endpoint.</param>
 /// <param name="PacketFormatterAdapter">The packet formatter adapter.</param>
+[System.Diagnostics.DebuggerDisplay("MqttConnectionProperties: {ToString(),nq}")]
 public sealed record MqttConnectionProperties(
     long BytesReceived,
     long BytesSent,

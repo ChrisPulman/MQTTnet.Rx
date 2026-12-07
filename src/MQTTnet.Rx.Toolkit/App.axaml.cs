@@ -15,7 +15,7 @@ namespace MQTTnet.Rx.Toolkit;
 internal sealed class App : Application
 {
     /// <summary>Tracks whether asynchronous connection cleanup has started.</summary>
-    private bool _shutdownStarted;
+    private int _shutdownStarted;
 
     /// <summary>Allows the final close after connection cleanup completes.</summary>
     private bool _shutdownCompleted;
@@ -38,10 +38,7 @@ internal sealed class App : Application
     /// <returns>The initialized workspace window.</returns>
     internal MainWindow CreateMainWindow()
     {
-        var window = new MainWindow
-        {
-            ViewModel = new(new MqttToolkitSessionService()),
-        };
+        var window = new MainWindow { ViewModel = new(new MqttToolkitSessionService()), };
         window.Closing += OnMainWindowClosing;
         return window;
     }
@@ -57,12 +54,11 @@ internal sealed class App : Application
         }
 
         args.Cancel = true;
-        if (_shutdownStarted)
+        if (Interlocked.Exchange(ref _shutdownStarted, 1) != 0)
         {
             return;
         }
 
-        _shutdownStarted = true;
         try
         {
             await viewModel.DisposeAsync().ConfigureAwait(true);

@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Packets;
 using MQTTnet.Server;
 
@@ -20,6 +21,7 @@ public static class MqttServerOperationExtensions
     {
         /// <summary>Deletes every retained message when subscribed.</summary>
         /// <returns>A cold delete operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> DeleteRetainedMessages() =>
             CreateObservable.FromTask(cancellationToken =>
             {
@@ -29,6 +31,7 @@ public static class MqttServerOperationExtensions
 
         /// <summary>Deletes every retained message through an asynchronous observable.</summary>
         /// <returns>A cold asynchronous delete operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RxVoid> ObserveDeleteRetainedMessages() =>
             CreateObservable.FromTaskSignal(cancellationToken =>
             {
@@ -98,6 +101,7 @@ public static class MqttServerOperationExtensions
 
         /// <summary>Gets a point-in-time client-status collection when subscribed.</summary>
         /// <returns>A cold client query.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IList<MqttClientStatus>> GetClients() =>
             CreateObservable.FromTask<IList<MqttClientStatus>>(cancellationToken =>
             {
@@ -107,6 +111,7 @@ public static class MqttServerOperationExtensions
 
         /// <summary>Gets a point-in-time client-status collection asynchronously.</summary>
         /// <returns>A cold asynchronous client query.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<IList<MqttClientStatus>> ObserveClients() =>
             CreateObservable.FromTaskSignal<IList<MqttClientStatus>>(cancellationToken =>
             {
@@ -142,6 +147,7 @@ public static class MqttServerOperationExtensions
 
         /// <summary>Gets every retained message when subscribed.</summary>
         /// <returns>A cold retained-message query.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IList<MqttApplicationMessage>> GetRetainedMessages() =>
             CreateObservable.FromTask<IList<MqttApplicationMessage>>(cancellationToken =>
             {
@@ -151,6 +157,7 @@ public static class MqttServerOperationExtensions
 
         /// <summary>Gets every retained message asynchronously.</summary>
         /// <returns>A cold asynchronous retained-message query.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<IList<MqttApplicationMessage>> ObserveRetainedMessages() =>
             CreateObservable.FromTaskSignal<IList<MqttApplicationMessage>>(cancellationToken =>
             {
@@ -186,6 +193,7 @@ public static class MqttServerOperationExtensions
 
         /// <summary>Gets every session status when subscribed.</summary>
         /// <returns>A cold session query.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IList<MqttSessionStatus>> GetSessions() =>
             CreateObservable.FromTask<IList<MqttSessionStatus>>(cancellationToken =>
             {
@@ -195,6 +203,7 @@ public static class MqttServerOperationExtensions
 
         /// <summary>Gets every session status asynchronously.</summary>
         /// <returns>A cold asynchronous session query.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<IList<MqttSessionStatus>> ObserveSessions() =>
             CreateObservable.FromTaskSignal<IList<MqttSessionStatus>>(cancellationToken =>
             {
@@ -230,6 +239,7 @@ public static class MqttServerOperationExtensions
 
         /// <summary>Starts the server when subscribed.</summary>
         /// <returns>A cold start operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> Start() => CreateObservable.FromTask(cancellationToken =>
         {
             var operation = server.StartAsync();
@@ -238,6 +248,7 @@ public static class MqttServerOperationExtensions
 
         /// <summary>Starts the server through an asynchronous observable.</summary>
         /// <returns>A cold asynchronous start operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RxVoid> ObserveStart() => CreateObservable.FromTaskSignal(cancellationToken =>
         {
             var operation = server.StartAsync();
@@ -246,6 +257,7 @@ public static class MqttServerOperationExtensions
 
         /// <summary>Stops the server using default options when subscribed.</summary>
         /// <returns>A cold stop operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> Stop() => server.Stop(new MqttServerStopOptions());
 
         /// <summary>Stops the server when subscribed.</summary>
@@ -274,6 +286,7 @@ public static class MqttServerOperationExtensions
 
         /// <summary>Stops the server asynchronously using default options.</summary>
         /// <returns>A cold asynchronous stop operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RxVoid> ObserveStop() => server.ObserveStop(new MqttServerStopOptions());
 
         /// <summary>Stops the server through an asynchronous observable.</summary>

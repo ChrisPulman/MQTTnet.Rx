@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives.Async;
 #if REACTIVE_SHIM
 using ReactiveUI.Primitives.Async.Reactive;
@@ -30,16 +31,15 @@ public static class ObservableAsyncBridgeExtensions
     extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source)
     {
         /// <summary>Projects each received MQTT application message into a rented payload buffer.</summary>
+        /// <returns>An observable sequence of a rented buffer, its payload length, and its return action.</returns>
         /// <remarks>The caller is responsible for invoking the provided return action after processing each
         /// buffer to ensure proper resource management. Failing to return the buffer may exhaust resources.</remarks>
-        /// <returns>An observable sequence of a rented buffer, its payload length, and its return action.</returns>
         public IObservableAsync<(byte[] Buffer, int Length, Action ReturnBuffer)> ToPooledPayload()
         {
             ArgumentNullException.ThrowIfNull(source);
             return source.Select(static e =>
             {
-                var payload = e.ApplicationMessage.Payload;
-                var buffer = BufferPool.CopyToRented(payload, out var length);
+                var buffer = BufferPool.CopyToRented(e.ApplicationMessage.Payload, out var length);
                 return (buffer, length, new Action(() => BufferPool.Return(buffer)));
             });
         }
@@ -62,6 +62,7 @@ public static class ObservableAsyncBridgeExtensions
 
         /// <summary>Projects each message payload as a UTF-8 string using the default stack buffer size.</summary>
         /// <returns>An observable sequence of UTF-8 decoded message payloads.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<string> ToUtf8StringLowAlloc() =>
             source.ToUtf8StringLowAlloc(DefaultMaxStackSize);
 
@@ -107,6 +108,7 @@ public static class ObservableAsyncBridgeExtensions
         /// for the batch. Cannot be null.</param>
         /// <returns>An observable sequence that emits the result of processing each batch of received
         /// messages.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<TResult> BatchProcess<TResult>(
             TimeSpan timeSpan,
             Func<IList<MqttApplicationMessageReceivedEventArgs>, TResult> batchProcessor) =>
@@ -130,12 +132,12 @@ public static class ObservableAsyncBridgeExtensions
         }
 
         /// <summary>Processes MQTT messages in fixed-size batches.</summary>
-        /// <remarks>If the number of messages in the source sequence is not a multiple of the batch size, the
-        /// final batch may contain fewer messages. The method does not process empty batches.</remarks>
         /// <typeparam name="TResult">The type of the result produced by the batch processing function.</typeparam>
         /// <param name="count">The number of messages to include in each batch. Must be greater than zero.</param>
         /// <param name="batchProcessor">A function that processes each batch and returns a result.</param>
         /// <returns>An observable sequence containing results from the batch processor.</returns>
+        /// <remarks>If the number of messages in the source sequence is not a multiple of the batch size, the
+        /// final batch may contain fewer messages. The method does not process empty batches.</remarks>
         public IObservableAsync<TResult> BatchProcess<TResult>(
             int count,
             Func<IList<MqttApplicationMessageReceivedEventArgs>, TResult> batchProcessor)
@@ -150,6 +152,7 @@ public static class ObservableAsyncBridgeExtensions
         /// <param name="dueTime">The time interval to wait before emitting the most recent message. Messages received
         /// within this interval are suppressed except for the last one.</param>
         /// <returns>An observable sequence that emits only the most recent message in each interval.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttApplicationMessageReceivedEventArgs> ThrottleMessages(
             TimeSpan dueTime) => source.ThrottleMessages(dueTime, null);
 
@@ -170,6 +173,7 @@ public static class ObservableAsyncBridgeExtensions
         /// <summary>Samples MQTT messages at the specified interval using the default scheduler.</summary>
         /// <param name="interval">The time interval at which to sample the source sequence.</param>
         /// <returns>An observable sequence that emits the latest message at each sampling interval.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SampleMessages(
             TimeSpan interval) => source.SampleMessages(interval, null);
 
@@ -188,9 +192,9 @@ public static class ObservableAsyncBridgeExtensions
         }
 
         /// <summary>Groups received messages by their MQTT topic.</summary>
+        /// <returns>An observable sequence of grouped message sequences, one per topic.</returns>
         /// <remarks>Each group represents messages sharing the same topic. Subscribers can process messages for
         /// specific topics independently by subscribing to the corresponding group.</remarks>
-        /// <returns>An observable sequence of grouped message sequences, one per topic.</returns>
         public IObservableAsync<RxLinq.IGroupedObservable<
             string,
             MqttApplicationMessageReceivedEventArgs
@@ -227,9 +231,9 @@ public static class ObservableAsyncBridgeExtensions
         }
 
         /// <summary>Configures the observable sequence to invoke observer callbacks on a thread pool thread.</summary>
+        /// <returns>An observable sequence that notifies observers on a thread pool thread.</returns>
         /// <remarks>Use this method to ensure that event handlers for received MQTT application messages are
         /// executed on a thread pool thread, which can help avoid blocking the calling thread or UI thread.</remarks>
-        /// <returns>An observable sequence that notifies observers on a thread pool thread.</returns>
         public IObservableAsync<MqttApplicationMessageReceivedEventArgs> ObserveOnThreadPool()
         {
             ArgumentNullException.ThrowIfNull(source);
@@ -238,6 +242,7 @@ public static class ObservableAsyncBridgeExtensions
 
         /// <summary>Applies drop-based backpressure without a dropped-message action.</summary>
         /// <returns>An observable sequence that drops messages when the consumer cannot keep up.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WithBackPressureDrop() =>
             source.WithBackPressureDrop(null);
 
@@ -255,18 +260,21 @@ public static class ObservableAsyncBridgeExtensions
 
         /// <summary>Applies queue-based backpressure with the default queue size and no overflow action.</summary>
         /// <returns>An observable sequence that applies queue-based backpressure.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WithBackPressureQueue() =>
             source.WithBackPressureQueue(DefaultMaxQueueSize, null);
 
         /// <summary>Applies queue-based backpressure with the specified maximum queue size.</summary>
         /// <param name="maxQueueSize">The maximum number of messages to buffer.</param>
         /// <returns>An observable sequence that applies queue-based backpressure.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WithBackPressureQueue(
             int maxQueueSize) => source.WithBackPressureQueue(maxQueueSize, null);
 
         /// <summary>Applies queue-based backpressure with the default queue size and no overflow action.</summary>
         /// <param name="onOverflow">The action invoked for each message dropped from a full queue.</param>
         /// <returns>An observable sequence that applies queue-based backpressure.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WithBackPressureQueue(
             Action<MqttApplicationMessageReceivedEventArgs>? onOverflow) =>
             source.WithBackPressureQueue(DefaultMaxQueueSize, onOverflow);

@@ -179,6 +179,7 @@ public sealed class MqttFactoryAndLowLevelClientTests
     /// <summary>Builds no-endpoint server options.</summary>
     /// <param name="builder">The MQTT server options builder.</param>
     /// <returns>The configured server options.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static MqttServerOptions BuildNoEndpoint(MqttServerOptionsBuilder builder) =>
         builder.WithoutDefaultEndpoint().WithoutEncryptedEndpoint().Build();
 

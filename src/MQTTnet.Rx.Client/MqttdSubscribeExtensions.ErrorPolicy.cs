@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.Client.Reactive;
 #else
@@ -47,6 +49,7 @@ public static partial class MqttdSubscribeExtensions
     /// <param name="source">The topic subscription.</param>
     /// <param name="retryOnError">Whether to retry failures.</param>
     /// <returns>The shared subscription.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<MqttApplicationMessageReceivedEventArgs> ShareTopicSubscription(
         IObservable<MqttApplicationMessageReceivedEventArgs> source,
         bool retryOnError) => (retryOnError ? source.Retry() : source).Publish().RefCount();

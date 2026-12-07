@@ -70,11 +70,7 @@ public sealed class FinalClientOperationsCoverageClosureTests
                 _ = pinged.TrySetResult(true);
                 return Task.CompletedTask;
             });
-        using var subscriptions = new MultipleDisposable
-        {
-            clients.PingPeriodically().Subscribe(),
-            clients.PingPeriodically(PingInterval).Subscribe(),
-        };
+        using var subscriptions = new MultipleDisposable { clients.PingPeriodically().Subscribe(), clients.PingPeriodically(PingInterval).Subscribe(), };
 
         var pingWasObserved = await pinged.Task.WaitAsync(PingCompletionTimeout);
 

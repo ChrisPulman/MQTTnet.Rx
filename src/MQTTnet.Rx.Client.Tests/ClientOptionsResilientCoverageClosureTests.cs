@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Net.Security;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using MQTTnet.Rx.Client.Tests.Helpers;
@@ -201,6 +202,7 @@ public sealed class ClientOptionsResilientCoverageClosureTests
 
     /// <summary>Ensures skipped-message notifications are raised for both standard and awaited registrations.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>client</c> is <see langword="null"/>.</exception>
     [Test]
     public async Task ResilientClient_ReportsSkippedMessagesToBothPublicEventSurfacesAsync()
     {
@@ -254,6 +256,7 @@ public sealed class ClientOptionsResilientCoverageClosureTests
 
     /// <summary>Ensures disposal cancels and joins a running resilient connection-maintenance loop.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>client</c> is <see langword="null"/>.</exception>
     [Test]
     public async Task ResilientClient_DisposeCancelsAnActiveMaintenanceLoopAsync()
     {
@@ -300,6 +303,7 @@ public sealed class ClientOptionsResilientCoverageClosureTests
     /// <param name="autoReconnectDelay">The configured automatic reconnect delay.</param>
     /// <param name="maxPendingMessages">The maximum number of pending messages.</param>
     /// <returns>A task that completes when the client has been started.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Task StartResilientClientAsync(
         IResilientMqttClient client,
         LiveMqttBroker broker,
@@ -386,6 +390,7 @@ public sealed class ClientOptionsResilientCoverageClosureTests
         Action? onCompleted = null) : IObserver<T>
     {
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => onCompleted?.Invoke();
 
         /// <inheritdoc/>
@@ -400,6 +405,7 @@ public sealed class ClientOptionsResilientCoverageClosureTests
         }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => onNext(value);
     }
 }

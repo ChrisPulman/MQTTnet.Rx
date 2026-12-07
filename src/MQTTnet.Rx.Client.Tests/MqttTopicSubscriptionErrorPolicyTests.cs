@@ -33,6 +33,7 @@ public sealed class MqttTopicSubscriptionErrorPolicyTests
     /// <param name="retry">Whether to retry the failure.</param>
     /// <param name="asynchronous">Whether to use asynchronous observables.</param>
     /// <returns>The test task.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [Test]
     [Arguments(false, false)]
     [Arguments(false, true)]
@@ -48,6 +49,7 @@ public sealed class MqttTopicSubscriptionErrorPolicyTests
     /// <param name="retry">Whether to retry the failure.</param>
     /// <param name="asynchronous">Whether to use asynchronous observables.</param>
     /// <returns>The test task.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [Test]
     [Arguments(false, false)]
     [Arguments(false, true)]
@@ -84,10 +86,7 @@ public sealed class MqttTopicSubscriptionErrorPolicyTests
         }
         else
         {
-            using var client = new ScriptedMqttClient
-            {
-                SubscribeHandler = (_, _) => Task.FromException<MqttClientSubscribeResult>(failure),
-            };
+            using var client = new ScriptedMqttClient { SubscribeHandler = (_, _) => Task.FromException<MqttClientSubscribeResult>(failure), };
             var source = Signal.Emit<IMqttClient>(client);
             var operation = asynchronous
                 ? source.ToSignal().SubscribeToTopic(Topic, false).ToObservable()

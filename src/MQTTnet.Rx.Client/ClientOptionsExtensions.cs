@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using ReactiveUI.Primitives.Disposables;
@@ -36,11 +37,13 @@ public static class ClientOptionsExtensions
     {
         /// <summary>Monitors connection state changes and automatically reconnects.</summary>
         /// <returns>An observable sequence that emits the client and handles reconnection.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IMqttClient> WithAutoReconnect() => client.WithAutoReconnect(null, 0);
 
         /// <summary>Monitors connection state changes and automatically reconnects.</summary>
         /// <param name="reconnectDelay">The delay before attempting to reconnect.</param>
         /// <returns>An observable sequence that emits the client and handles reconnection.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IMqttClient> WithAutoReconnect(TimeSpan? reconnectDelay) =>
             client.WithAutoReconnect(reconnectDelay, 0);
 
@@ -203,11 +206,13 @@ public static class ClientOptionsExtensions
 
         /// <summary>Configures a clean MQTT session with no session-expiry interval.</summary>
         /// <returns>The configured options builder for method chaining.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithSessionOptions() => builder.WithSessionOptions(true, 0);
 
         /// <summary>Configures the MQTT session with no session-expiry interval.</summary>
         /// <param name="cleanStart">Whether to start with a clean session.</param>
         /// <returns>The configured options builder for method chaining.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithSessionOptions(bool cleanStart) =>
             builder.WithSessionOptions(cleanStart, 0);
 
@@ -228,12 +233,14 @@ public static class ClientOptionsExtensions
 
         /// <summary>Configures no explicit keep-alive period or connection timeout.</summary>
         /// <returns>The configured options builder for method chaining.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithConnectionSettings() =>
             builder.WithConnectionSettings(null, null);
 
         /// <summary>Configures the MQTT connection keep-alive period.</summary>
         /// <param name="keepAlivePeriod">The keep-alive period.</param>
         /// <returns>The configured options builder for method chaining.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithConnectionSettings(TimeSpan? keepAlivePeriod) =>
             builder.WithConnectionSettings(keepAlivePeriod, null);
 
@@ -407,6 +414,7 @@ public static class ClientOptionsExtensions
         public bool TryBegin() => Interlocked.CompareExchange(ref _inProgress, 1, 0) == 0;
 
         /// <summary>Marks the reconnect operation as complete.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Complete() => Volatile.Write(ref _inProgress, 0);
     }
 
@@ -421,12 +429,15 @@ public static class ClientOptionsExtensions
         Action onCompleted) : IObserver<T>
     {
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => onCompleted();
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnError(Exception error) => onError(error);
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => onNext(value);
     }
 }

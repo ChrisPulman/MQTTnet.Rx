@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives.Async;
 using ReactiveUI.Primitives.Async.Disposables;
 
@@ -23,11 +24,13 @@ public static class MqttClientAsyncAutoReconnectExtensions
     {
         /// <summary>Monitors disconnections and reconnects without an attempt limit.</summary>
         /// <returns>The auto-reconnecting client sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<IMqttClient> WithAutoReconnect() => clients.WithAutoReconnect(null, 0);
 
         /// <summary>Monitors disconnections and reconnects without an attempt limit.</summary>
         /// <param name="reconnectDelay">The delay before each reconnect attempt.</param>
         /// <returns>The auto-reconnecting client sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<IMqttClient> WithAutoReconnect(TimeSpan? reconnectDelay) =>
             clients.WithAutoReconnect(reconnectDelay, 0);
 

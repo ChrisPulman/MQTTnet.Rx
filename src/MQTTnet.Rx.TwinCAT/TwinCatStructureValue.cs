@@ -12,4 +12,5 @@ namespace MQTTnet.Rx.TwinCAT;
 /// <param name="MemberName">The structure member name.</param>
 /// <param name="Topic">The generated MQTT topic.</param>
 /// <param name="Value">The current member value.</param>
+[System.Diagnostics.DebuggerDisplay("TwinCatStructureValue: {ToString(),nq}")]
 public readonly record struct TwinCatStructureValue(string MemberName, string Topic, object? Value);

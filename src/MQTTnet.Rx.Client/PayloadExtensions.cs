@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers;
+using System.Runtime.CompilerServices;
 using System.Text;
 #if REACTIVE_SHIM
 using ReactiveUI.Primitives.Reactive;
@@ -25,6 +26,7 @@ public static class PayloadExtensions
     {
         /// <summary>Projects received messages to UTF-8 payload strings.</summary>
         /// <returns>An observable sequence of UTF-8 payload strings.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<string> ToUtf8String() => source.Select(static e => e.PayloadUtf8());
     }
 

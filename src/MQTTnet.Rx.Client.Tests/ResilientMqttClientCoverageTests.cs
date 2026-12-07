@@ -2,12 +2,17 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Reflection;
 using MQTTnet.Exceptions;
 using MQTTnet.Packets;
 using MQTTnet.Protocol;
 using MQTTnet.Rx.Client.Tests.Helpers;
 using ReactiveUI.Primitives.Async;
+
+#if REACTIVE_SHIM
+using ClientImplementation = MQTTnet.Rx.Client.Reactive.ResilientClient.Internal.ResilientMqttClient;
+#else
+using ClientImplementation = MQTTnet.Rx.Client.ResilientClient.Internal.ResilientMqttClient;
+#endif
 
 namespace MQTTnet.Rx.Client.Tests;
 
@@ -23,12 +28,6 @@ public class ResilientMqttClientCoverageTests
 
     /// <summary>Second topic used by subscription and queue tests.</summary>
     private const string SecondTopic = "coverage/second";
-
-    /// <summary>The internal queued-message publishing method name.</summary>
-    private const string TryPublishQueuedMessageMethodName = "TryPublishQueuedMessageAsync";
-
-    /// <summary>The internal reconnection method name.</summary>
-    private const string ReconnectIfRequiredMethodName = "ReconnectIfRequiredAsync";
 
     /// <summary>The minimum number of subscription change notifications.</summary>
     private const int MinimumSubscriptionChanges = 4;
@@ -370,30 +369,30 @@ public class ResilientMqttClientCoverageTests
         InvokeVoid(client, "AddInterceptPublishMessageHandler", rejectHandler);
         var rejected = CreateManagedMessage(FirstTopic);
         await client.EnqueueAsync(rejected);
-        await InvokePrivateTaskAsync(client, TryPublishQueuedMessageMethodName, rejected, CancellationToken.None);
+        await InvokePrivateTaskAsync(client, rejected, CancellationToken.None);
         InvokeVoid(client, "RemoveInterceptPublishMessageHandler", rejectHandler);
 
         var successful = CreateManagedMessage(SecondTopic);
         await client.EnqueueAsync(successful);
-        await InvokePrivateTaskAsync(client, TryPublishQueuedMessageMethodName, successful, CancellationToken.None);
+        await InvokePrivateTaskAsync(client, successful, CancellationToken.None);
 
         internalClient.PublishHandler = static (_, _) =>
             Task.FromException<MqttClientPublishResult>(
                 new MqttCommunicationException("communication failure"));
         var qosZeroFailure = CreateManagedMessage("coverage/qos-zero");
         await client.EnqueueAsync(qosZeroFailure);
-        await InvokePrivateTaskAsync(client, TryPublishQueuedMessageMethodName, qosZeroFailure, CancellationToken.None);
+        await InvokePrivateTaskAsync(client, qosZeroFailure, CancellationToken.None);
 
         var qosOneFailure = CreateManagedMessage("coverage/qos-one", MqttQualityOfServiceLevel.AtLeastOnce);
         await client.EnqueueAsync(qosOneFailure);
-        await InvokePrivateTaskAsync(client, TryPublishQueuedMessageMethodName, qosOneFailure, CancellationToken.None);
+        await InvokePrivateTaskAsync(client, qosOneFailure, CancellationToken.None);
 
         internalClient.PublishHandler = static (_, _) =>
             Task.FromException<MqttClientPublishResult>(
                 new InvalidOperationException("general failure"));
         var generalFailure = CreateManagedMessage("coverage/general-failure");
         await client.EnqueueAsync(generalFailure);
-        await InvokePrivateTaskAsync(client, TryPublishQueuedMessageMethodName, generalFailure, CancellationToken.None);
+        await InvokePrivateTaskAsync(client, generalFailure, CancellationToken.None);
 
         await Assert.That(internalClient.PublishedMessages.Count).IsEqualTo(ExpectedPublishAttempts);
         await Assert.That(client.PendingApplicationMessagesCount).IsEqualTo(ExpectedPendingMessages);
@@ -408,12 +407,7 @@ public class ResilientMqttClientCoverageTests
     [Test]
     public async Task BackgroundFailures_RaiseFailureEventsAndRemainStoppableAsync()
     {
-        using var internalClient = new ScriptedMqttClient
-        {
-            ConnectHandler = static (_, _) =>
-                Task.FromException<MqttClientConnectResult>(
-                    new MqttCommunicationException("connect failure")),
-        };
+        using var internalClient = new ScriptedMqttClient { ConnectHandler = static (_, _) => Task.FromException<MqttClientConnectResult>(new MqttCommunicationException("connect failure")), };
         using var client = CreateClient(internalClient);
         var connectionFailures = 0;
         using var connectionFailureRegistration = client.RegisterConnectingFailedHandler((_, _) =>
@@ -452,30 +446,21 @@ public class ResilientMqttClientCoverageTests
     [Test]
     public async Task ReconnectIfRequiredAsync_ReturnsRecoveredStillConnectedAndFailureResultsAsync()
     {
-        using var internalClient = new ScriptedMqttClient
-        {
-            ConnectHandler = static (_, _) => Task.FromResult(new MqttClientConnectResult { IsSessionPresent = true }),
-        };
+        using var internalClient = new ScriptedMqttClient { ConnectHandler = static (_, _) => Task.FromResult(new MqttClientConnectResult { IsSessionPresent = true }), };
         using var client = CreateClient(internalClient);
         SetOptions(client, CreateOptions());
 
         var recovered = await InvokePrivateTaskResultAsync<ReconnectionResult>(
             client,
-            ReconnectIfRequiredMethodName,
             CancellationToken.None);
         var stillConnected = await InvokePrivateTaskResultAsync<ReconnectionResult>(
             client,
-            ReconnectIfRequiredMethodName,
             CancellationToken.None);
 
         internalClient.SetConnected(false);
-        internalClient.ConnectHandler = static (_, _) => Task.FromResult(new MqttClientConnectResult
-        {
-            ResultCode = MqttClientConnectResultCode.BadUserNameOrPassword,
-        });
+        internalClient.ConnectHandler = static (_, _) => Task.FromResult(new MqttClientConnectResult { ResultCode = MqttClientConnectResultCode.BadUserNameOrPassword, });
         var failed = await InvokePrivateTaskResultAsync<ReconnectionResult>(
             client,
-            ReconnectIfRequiredMethodName,
             CancellationToken.None);
 
         await Assert.That(recovered).IsEqualTo(ReconnectionResult.Recovered);
@@ -486,25 +471,10 @@ public class ResilientMqttClientCoverageTests
     /// <summary>Creates the internal resilient client around a deterministic MQTT client.</summary>
     /// <param name="internalClient">The underlying client.</param>
     /// <returns>The resilient client instance.</returns>
-    private static IResilientMqttClient CreateClient(IMqttClient internalClient)
-    {
-        var resilientType = typeof(Create).Assembly.GetType(
-            TestTypeNames.ResilientClient,
-            throwOnError: true)
-            ?? throw new InvalidOperationException("The resilient MQTT client type could not be resolved.");
-        var factory = new MqttClientFactory();
-        if (Activator.CreateInstance(
-            resilientType,
-            BindingFlags.Instance | BindingFlags.Public,
-            binder: null,
-            [internalClient, factory.DefaultLogger],
-            culture: null) is not IResilientMqttClient client)
-        {
-            throw new InvalidOperationException("The resilient MQTT client could not be created.");
-        }
-
-        return client;
-    }
+    /// <exception cref="InvalidOperationException">Thrown when <c>typeof(Create).Assembly.GetType( TestTypeNames.ResilientClient, throwOnError: true)</c> is <see langword="null"/>.</exception>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static ClientImplementation CreateClient(IMqttClient internalClient) =>
+        new(internalClient, new MqttClientFactory().DefaultLogger);
 
     /// <summary>Creates resilient client options for a deterministic test.</summary>
     /// <param name="maxPendingMessages">The queue capacity.</param>
@@ -535,14 +505,7 @@ public class ResilientMqttClientCoverageTests
     private static ResilientMqttApplicationMessage CreateManagedMessage(
         string topic,
         MqttQualityOfServiceLevel qualityOfServiceLevel = MqttQualityOfServiceLevel.AtMostOnce) =>
-        new()
-        {
-            ApplicationMessage = new MqttApplicationMessage
-            {
-                Topic = topic,
-                QualityOfServiceLevel = qualityOfServiceLevel,
-            },
-        };
+        new() { ApplicationMessage = new MqttApplicationMessage { Topic = topic, QualityOfServiceLevel = qualityOfServiceLevel, }, };
 
     /// <summary>Creates a null reference for argument-validation tests.</summary>
     /// <typeparam name="T">The reference type to represent as null.</typeparam>
@@ -566,12 +529,8 @@ public class ResilientMqttClientCoverageTests
     /// <summary>Sets the internal client's options without starting its background loops.</summary>
     /// <param name="client">The resilient client.</param>
     /// <param name="options">The options to assign.</param>
-    private static void SetOptions(IResilientMqttClient client, ResilientMqttClientOptions options)
-    {
-        var property = client.GetType().GetProperty(nameof(IResilientMqttClient.Options))
-            ?? throw new MissingMemberException("The resilient client options property could not be resolved.");
-        property.SetValue(client, options);
-    }
+    private static void SetOptions(IResilientMqttClient client, ResilientMqttClientOptions options) =>
+        ((ClientImplementation)client).Options = options;
 
     /// <summary>Invokes an internal void method with a single handler argument.</summary>
     /// <param name="client">The resilient client.</param>
@@ -582,50 +541,40 @@ public class ResilientMqttClientCoverageTests
         string methodName,
         Func<InterceptingPublishMessageEventArgs, Task> handler)
     {
-        var method = client.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(client.GetType().FullName, methodName);
-        _ = method.Invoke(client, [handler]);
+        if (methodName == "AddInterceptPublishMessageHandler")
+        {
+            ((ClientImplementation)client).AddInterceptPublishMessageHandler(handler);
+        }
+        else
+        {
+            ((ClientImplementation)client).RemoveInterceptPublishMessageHandler(handler);
+        }
     }
 
     /// <summary>Invokes an internal task-returning method.</summary>
     /// <param name="client">The resilient client.</param>
-    /// <param name="methodName">The method name.</param>
     /// <param name="arguments">The method arguments.</param>
     /// <returns>A task representing the internal operation.</returns>
-    private static async Task InvokePrivateTaskAsync(
+    /// <exception cref="InvalidOperationException">Thrown when <c>method.Invoke(client, arguments) is not Task task</c>.</exception>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static Task InvokePrivateTaskAsync(
         IResilientMqttClient client,
-        string methodName,
-        params object?[] arguments)
-    {
-        var method = client.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(client.GetType().FullName, methodName);
-        if (method.Invoke(client, arguments) is not Task task)
-        {
-            throw new InvalidOperationException($"The {methodName} invocation did not return a task.");
-        }
-
-        await task.ConfigureAwait(false);
-    }
+        params object?[] arguments) => ((ClientImplementation)client).TryPublishQueuedMessageAsync(
+            (ResilientMqttApplicationMessage)arguments[0]!,
+            (CancellationToken)arguments[1]!);
 
     /// <summary>Invokes an internal task-returning method and obtains its result.</summary>
     /// <typeparam name="T">The result type.</typeparam>
     /// <param name="client">The resilient client.</param>
-    /// <param name="methodName">The method name.</param>
     /// <param name="arguments">The method arguments.</param>
     /// <returns>The internal operation result.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>method.Invoke(client, arguments) is not Task&lt;T&gt; task</c>.</exception>
     private static async Task<T> InvokePrivateTaskResultAsync<T>(
         IResilientMqttClient client,
-        string methodName,
         params object?[] arguments)
     {
-        var method = client.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(client.GetType().FullName, methodName);
-        if (method.Invoke(client, arguments) is not Task<T> task)
-        {
-            throw new InvalidOperationException($"The {methodName} invocation did not return the expected task type.");
-        }
-
-        return await task.ConfigureAwait(false);
+        var result = await ((ClientImplementation)client).ReconnectIfRequiredAsync((CancellationToken)arguments[0]!).ConfigureAwait(false);
+        return (T)(object)result;
     }
 
     /// <summary>Counts processed messages whose exception has the requested type.</summary>

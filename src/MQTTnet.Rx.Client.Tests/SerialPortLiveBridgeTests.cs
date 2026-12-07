@@ -46,9 +46,6 @@ public sealed partial class SerialPortLiveBridgeTests
     /// <summary>The valid topic used by argument-validation tests.</summary>
     private const string ValidationTopic = "topic";
 
-    /// <summary>The private writer-core method exercised for its defensive final guard.</summary>
-    private const string WriterCoreMethodName = "SubscribeSerialPortWriteCore";
-
     /// <summary>The maximum duration of one network or observable operation.</summary>
     private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(5);
 

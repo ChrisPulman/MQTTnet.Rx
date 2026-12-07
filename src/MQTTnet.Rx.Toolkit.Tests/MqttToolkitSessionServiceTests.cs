@@ -35,6 +35,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     /// <summary>Verifies client and broker subscriptions remain usable across repeated connection lifetimes.</summary>
     /// <param name="restartBroker">Whether to also replace the embedded broker between connections.</param>
     /// <returns>A task representing the asynchronous assertions.</returns>
+    /// <exception cref="InvalidOperationException">A reconnect cycle failed.</exception>
     [Test]
     [Arguments(false)]
     [Arguments(true)]
@@ -116,9 +117,11 @@ public sealed partial class MqttToolkitSessionServiceTests
 
         var acceptTask = listener.AcceptTcpClientAsync(timeout.Token).AsTask();
         var connectTask = service.ConnectAsync(connection.BuildClientOptions(), CancellationToken.None);
-        using var acceptedClient = await acceptTask.WaitAsync(timeout.Token);
-        await service.DisposeAsync().AsTask().WaitAsync(timeout.Token);
-        acceptedClient.Dispose();
+        using (var acceptedClient = await acceptTask.WaitAsync(timeout.Token))
+        {
+            await service.DisposeAsync().AsTask().WaitAsync(timeout.Token);
+        }
+
         var observedException = await GetObservedExceptionAsync(connectTask);
 
         await Assert.That(observedException is ObjectDisposedException).IsFalse();
@@ -162,12 +165,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     /// <summary>Creates connection options for repeated client lifetimes.</summary>
     /// <param name="port">The broker port.</param>
     /// <returns>The connection options.</returns>
-    private static ConnectionOptionsViewModel CreateReconnectOptions(int port) => new()
-    {
-        ClientId = "toolkit-reconnect",
-        Host = IPAddress.Loopback.ToString(),
-        Port = port,
-    };
+    private static ConnectionOptionsViewModel CreateReconnectOptions(int port) => new() { ClientId = "toolkit-reconnect", Host = IPAddress.Loopback.ToString(), Port = port, };
 
     /// <summary>Verifies that one publish was observed once by both the broker and subscribed client.</summary>
     /// <param name="messages">The observations collected during the connection.</param>

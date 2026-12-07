@@ -130,8 +130,8 @@ public sealed class SerialPortPublisherTests
     {
         using var sources = new SerialSources();
         var serial = CreateSerialPort(sources);
-        IObservable<IMqttClient> raw = Signal.None<IMqttClient>();
-        IObservable<IResilientMqttClient> resilient = Signal.None<IResilientMqttClient>();
+        var raw = Signal.None<IMqttClient>();
+        var resilient = Signal.None<IResilientMqttClient>();
 
         await Assert.That(() => raw.PublishSerialPortLines(" ", serial)).Throws<ArgumentException>();
         await Assert.That(() => raw.PublishSerialPortLines(LineTopic, null!)).Throws<ArgumentNullException>();
@@ -261,6 +261,7 @@ public sealed class SerialPortPublisherTests
     /// <param name="client">The raw MQTT client.</param>
     /// <param name="topic">The topic to find.</param>
     /// <returns>The published payload.</returns>
+    /// <exception cref="InvalidOperationException">The requested topic was not published.</exception>
     private static string FindPayload(MockMqttClient client, string topic)
     {
         foreach (var message in client.PublishedMessages)

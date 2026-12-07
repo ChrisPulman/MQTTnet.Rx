@@ -214,6 +214,7 @@ public sealed class S7ApplicationMessageBridgeExtensionsTests
 
     /// <summary>Creates an MQTT message with payload and MQTT 5 metadata.</summary>
     /// <returns>The complete application message.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static MqttApplicationMessage CreateMessage() => new MqttApplicationMessageBuilder()
         .WithTopic("plc/s7/complete")
         .WithPayload(Payload)

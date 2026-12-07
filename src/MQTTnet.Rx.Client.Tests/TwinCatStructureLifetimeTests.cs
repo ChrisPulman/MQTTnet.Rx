@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 #if TWINCAT_TESTS
-using System.Reflection;
 using MQTTnet.Rx.Client.Tests.Helpers;
 using NSubstitute;
 #if REACTIVE_SHIM
@@ -28,9 +27,6 @@ public sealed class TwinCatStructureLifetimeTests
     /// <summary>Stores the maximum wait for a simulated connection operation.</summary>
     private const int TimeoutSeconds = 5;
 
-    /// <summary>Stores the transition that starts a ready structure's publisher.</summary>
-    private const string PublishLinkedTransition = "PublishLinkedStructure";
-
     /// <summary>Verifies cancellation during a synchronous ADS connect defers disposal until it returns.</summary>
     /// <returns>The asynchronous assertions.</returns>
     [Test]
@@ -52,7 +48,7 @@ public sealed class TwinCatStructureLifetimeTests
             }
         });
         ads.When(static client => client.Dispose()).Do(call => { _ = disposed.TrySetResult(); });
-        using var bridge = Signal.Emit<IMqttClient>(mqtt).PublishTcStructure(CreateOptions(), () => ads);
+        var bridge = Signal.Emit<IMqttClient>(mqtt).PublishTcStructure(CreateOptions(), () => ads);
         try
         {
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(TimeoutSeconds));
@@ -82,22 +78,21 @@ public sealed class TwinCatStructureLifetimeTests
         using var errorLease = new TrackingDisposable();
         using var readyLease = new TrackingDisposable();
         using var table = new HashTableRx(useUpperCase: false);
-        using var bridge = CreateUnstartedBridge(CreateOptions(), () => ads, _ =>
+        var bridge = CreateUnstartedBridge(CreateOptions(), () => ads, _ =>
         {
             published = true;
             return new TrackingDisposable();
         });
         bridge.Dispose();
 
-        var error = await Assert.That(() => Invoke(bridge, "StoreAdsClient", ads, errorLease))
-            .Throws<TargetInvocationException>();
-        await Assert.That(error?.InnerException).IsTypeOf<OperationCanceledException>();
+        await Assert.That(() => bridge.StoreAdsClient(ads, errorLease))
+            .Throws<OperationCanceledException>();
         await Assert.That(errorLease.Disposed).IsTrue();
         await Assert.That(adsDisposed).IsTrue();
-        await Assert.That(Invoke(bridge, "StoreStructure", table, readyLease) is false).IsTrue();
+        await Assert.That(bridge.StoreStructure(table, readyLease) is false).IsTrue();
         await Assert.That(readyLease.Disposed).IsTrue();
-        _ = Invoke(bridge, PublishLinkedTransition, table);
-        _ = Invoke(bridge, "ConnectAndPublish");
+        bridge.PublishLinkedStructure(table);
+        bridge.ConnectAndPublish();
         await Assert.That(published).IsFalse();
     }
 
@@ -109,7 +104,7 @@ public sealed class TwinCatStructureLifetimeTests
         using var ads = new InMemoryAdsClient();
         using var table = new HashTableRx(useUpperCase: false);
         var publication = new TrackingDisposable();
-        IDisposable? bridge = null;
+        TwinCatStructureBridgeExtensions.TwinCatStructureOwnedBridge? bridge = null;
         bridge = CreateUnstartedBridge(CreateOptions(), () => ads, _ =>
         {
             bridge?.Dispose();
@@ -117,7 +112,7 @@ public sealed class TwinCatStructureLifetimeTests
         });
         using (bridge)
         {
-            _ = Invoke(bridge, PublishLinkedTransition, table);
+            bridge.PublishLinkedStructure(table);
             await Assert.That(publication.Disposed).IsTrue();
         }
     }
@@ -130,14 +125,14 @@ public sealed class TwinCatStructureLifetimeTests
         var ads = Substitute.For<IRxTcAdsClient>();
         var readStarted = false;
         ads.When(static client => client.Read(Arg.Any<string>())).Do(_ => readStarted = true);
-        using var bridge = CreateUnstartedBridge(CreateOptions(), () => ads, static _ => new TrackingDisposable());
+        var bridge = CreateUnstartedBridge(CreateOptions(), () => ads, static _ => new TrackingDisposable());
         _ = ads.DataReceived.Returns(call =>
         {
             bridge.Dispose();
             return Signal.Empty<(string Variable, object? Data, string? Id)>();
         });
 
-        _ = Invoke(bridge, "LinkStructure", ads);
+        bridge.LinkStructure(ads);
         await Assert.That(readStarted).IsFalse();
     }
 
@@ -148,9 +143,8 @@ public sealed class TwinCatStructureLifetimeTests
     {
         using var ads = new InMemoryAdsClient();
         using var bridge = CreateUnstartedBridge(CreateOptions(), () => ads, static _ => new TrackingDisposable());
-        var error = await Assert.That(() => Invoke(bridge, "LinkStructure", [null]))
-            .Throws<TargetInvocationException>();
-        await Assert.That(error?.InnerException).IsTypeOf<InvalidOperationException>();
+        await Assert.That(() => bridge.LinkStructure(null!))
+            .Throws<InvalidOperationException>();
     }
 
     /// <summary>Verifies optional setup-error handling does not make connection failures escape the worker.</summary>
@@ -162,7 +156,7 @@ public sealed class TwinCatStructureLifetimeTests
             CreateOptions(),
             static () => throw new InvalidOperationException("Simulated ADS factory failure."),
             static _ => new TrackingDisposable());
-        await Assert.That(Invoke(bridge, "ConnectAndPublish")).IsNull();
+        bridge.ConnectAndPublish();
     }
 
     /// <summary>Verifies cleanup can wait for a readiness callback without retaining the callback's bridge lock.</summary>
@@ -195,12 +189,12 @@ public sealed class TwinCatStructureLifetimeTests
             }
         };
         using var bridge = CreateUnstartedBridge(options, () => ads, _ => publication);
-        _ = Invoke(bridge, "StoreStructure", table, readiness);
+        _ = bridge.StoreStructure(table, readiness);
         var callback = Task.Run(() =>
         {
             try
             {
-                _ = Invoke(bridge, PublishLinkedTransition, table);
+                bridge.PublishLinkedStructure(table);
             }
             finally
             {
@@ -224,14 +218,10 @@ public sealed class TwinCatStructureLifetimeTests
         observer.When(static target => target.OnError(Arg.Any<Exception>())).Do(_ => errors++);
         var changes = Substitute.For<IDisposable>();
         changes.When(static target => target.Dispose()).Do(_ => disposals++);
-        var stateType = GetNestedType("TwinCatStructurePublicationState");
-        var state = Activator.CreateInstance(stateType, observer)
-            ?? throw new InvalidOperationException("The publication state could not be created.");
-        _ = Invoke(state, "TryError", new InvalidOperationException("first"));
-        _ = Invoke(state, "TryError", new InvalidOperationException("second"));
-        var leaseType = GetNestedType("TwinCatStructureSubscription");
-        using var lease = Activator.CreateInstance(leaseType, state, changes, null) as IDisposable
-            ?? throw new InvalidOperationException("The publication lease could not be created.");
+        var state = new TwinCatStructureBridgeExtensions.TwinCatStructurePublicationState(observer);
+        state.TryError(new InvalidOperationException("first"));
+        state.TryError(new InvalidOperationException("second"));
+        var lease = new TwinCatStructureBridgeExtensions.TwinCatStructureSubscription(state, changes, null);
         lease.Dispose();
         lease.Dispose();
         await Assert.That(errors).IsEqualTo(1);
@@ -240,47 +230,18 @@ public sealed class TwinCatStructureLifetimeTests
 
     /// <summary>Creates the test connection settings.</summary>
     /// <returns>The bridge settings.</returns>
-    private static TwinCatStructureOptions CreateOptions() => new()
-    {
-        AmsNetId = "127.0.0.1.1.1",
-        PlcVariable = "GVL.Rig",
-        TopicPrefix = "lifetime/rig",
-    };
+    private static TwinCatStructureOptions CreateOptions() => new() { AmsNetId = "127.0.0.1.1.1", PlcVariable = "GVL.Rig", TopicPrefix = "lifetime/rig", };
 
     /// <summary>Creates a worker without scheduling startup so late-callback states can be exercised deterministically.</summary>
     /// <param name="options">The connection settings.</param>
     /// <param name="adsFactory">The ADS factory.</param>
     /// <param name="publishFactory">The publication factory.</param>
     /// <returns>The owned worker.</returns>
-    private static IDisposable CreateUnstartedBridge(
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static TwinCatStructureBridgeExtensions.TwinCatStructureOwnedBridge CreateUnstartedBridge(
         TwinCatStructureOptions options,
         Func<IRxTcAdsClient> adsFactory,
-        Func<HashTableRx, IDisposable> publishFactory)
-    {
-        var type = GetNestedType("TwinCatStructureOwnedBridge");
-        return Activator.CreateInstance(type, options, adsFactory, publishFactory) is IDisposable bridge
-            ? bridge
-            : throw new InvalidOperationException("The owned bridge could not be created.");
-    }
-
-    /// <summary>Invokes a worker transition without nondeterministic scheduler timing.</summary>
-    /// <param name="bridge">The owned worker.</param>
-    /// <param name="name">The transition method.</param>
-    /// <param name="arguments">The transition arguments.</param>
-    /// <returns>The transition result.</returns>
-    private static object? Invoke(object bridge, string name, params object?[] arguments)
-    {
-        var method = bridge.GetType().GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
-            ?? throw new InvalidOperationException($"The transition {name} was not found.");
-        return method.Invoke(bridge, arguments);
-    }
-
-    /// <summary>Finds a lifetime implementation type for deterministic transition checks.</summary>
-    /// <param name="name">The nested implementation type name.</param>
-    /// <returns>The implementation type.</returns>
-    private static Type GetNestedType(string name) =>
-        typeof(TwinCatStructureBridgeExtensions).GetNestedType(name, BindingFlags.NonPublic)
-            ?? throw new InvalidOperationException($"The implementation type {name} was not found.");
+        Func<HashTableRx, IDisposable> publishFactory) => new(options, adsFactory, publishFactory);
 
     /// <summary>Records whether a late subscription lease is released.</summary>
     private sealed class TrackingDisposable : IDisposable

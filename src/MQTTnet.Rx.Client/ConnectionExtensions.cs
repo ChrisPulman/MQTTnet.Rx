@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives.Async;
 using ReactiveUI.Primitives.Async.Disposables;
 using ReactiveUI.Primitives.Disposables;
@@ -29,6 +30,7 @@ public static class ConnectionExtensions
         /// <summary>Emits each client when it is ready for use.</summary>
         /// <returns>A shared sequence that emits a client immediately when connected and after each
         /// reconnection.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IResilientMqttClient> WhenReady() =>
             CreateObservable
                 .RetryForever(
@@ -45,12 +47,7 @@ public static class ConnectionExtensions
                                 }
 
                                 disposables.Add(
-                                    new MultipleDisposable
-                                    {
-                                        connectedClient.Connected.Subscribe(_ =>
-                                            observer.OnNext(connectedClient)),
-                                        connectedClient.Disconnected.Subscribe(static _ => { }),
-                                    });
+                                    new MultipleDisposable { connectedClient.Connected.Subscribe(_ => observer.OnNext(connectedClient)), connectedClient.Disconnected.Subscribe(static _ => { }), });
                             }));
                         return disposables;
                     }))
@@ -117,46 +114,55 @@ public static class ConnectionExtensions
     {
         /// <summary>Observes processed application messages.</summary>
         /// <returns>An asynchronous observable sequence of processed message events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ApplicationMessageProcessedEventArgs> ObserveApplicationMessageProcessed() =>
             client.ApplicationMessageProcessedAsyncObservable;
 
         /// <summary>Observes received application messages.</summary>
         /// <returns>An asynchronous observable sequence of received application message events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttApplicationMessageReceivedEventArgs> ObserveApplicationMessageReceived() =>
             client.ApplicationMessageReceivedAsyncObservable;
 
         /// <summary>Observes skipped application messages.</summary>
         /// <returns>An asynchronous observable sequence of skipped message events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ApplicationMessageSkippedEventArgs> ObserveApplicationMessageSkipped() =>
             client.ApplicationMessageSkippedAsyncObservable;
 
         /// <summary>Observes successful resilient-client connections.</summary>
         /// <returns>An asynchronous observable sequence of connection events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientConnectedEventArgs> ObserveConnected() =>
             client.ConnectedAsyncObservable;
 
         /// <summary>Observes failed resilient-client connection attempts.</summary>
         /// <returns>An asynchronous observable sequence of failed connection attempts.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ConnectingFailedEventArgs> ObserveConnectingFailed() =>
             client.ConnectingFailedAsyncObservable;
 
         /// <summary>Observes resilient-client connection-state changes.</summary>
         /// <returns>An asynchronous observable sequence of connection-state change events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<EventArgs> ObserveConnectionStateChanged() =>
             client.ConnectionStateChangedAsyncObservable;
 
         /// <summary>Observes resilient-client disconnections.</summary>
         /// <returns>An asynchronous observable sequence of disconnection events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientDisconnectedEventArgs> ObserveDisconnected() =>
             client.DisconnectedAsyncObservable;
 
         /// <summary>Observes subscription-synchronization failures.</summary>
         /// <returns>An asynchronous observable sequence of subscription synchronization failures.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ResilientProcessFailedEventArgs> ObserveSynchronizingSubscriptionsFailed() =>
             client.SynchronizingSubscriptionsFailedAsyncObservable;
 
         /// <summary>Observes subscription changes.</summary>
         /// <returns>An asynchronous observable sequence of subscription change events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<SubscriptionsChangedEventArgs> ObserveSubscriptionsChanged() =>
             CreateObservable.FromHandlerRegistration<SubscriptionsChangedEventArgs>(
                 client.RegisterSubscriptionsChangedHandler);

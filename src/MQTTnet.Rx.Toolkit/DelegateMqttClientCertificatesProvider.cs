@@ -11,5 +11,6 @@ namespace MQTTnet.Rx.Toolkit;
 internal sealed class DelegateMqttClientCertificatesProvider(Func<X509CertificateCollection> getCertificates) : IMqttClientCertificatesProvider
 {
     /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public X509CertificateCollection GetCertificates() => getCertificates();
 }

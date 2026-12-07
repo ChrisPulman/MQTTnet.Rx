@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives.Async;
 
 namespace MQTTnet.Rx.Client.Tests.Helpers;
@@ -16,6 +17,7 @@ public static class ReactiveTestExtensions
     {
         /// <summary>Subscribes to an observable and collects all values.</summary>
         /// <returns>A task that produces the collected values.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Task<List<T>> CollectAsync() => observable.CollectAsync((TimeSpan?)null);
 
         /// <summary>Subscribes to an observable and collects all values.</summary>
@@ -34,7 +36,7 @@ public static class ReactiveTestExtensions
                 cancellation.CancelAfter(timeout.Value);
             }
 
-            await using var registration = cancellation.Token.Register(
+            await using var registration = cancellation.Token.UnsafeRegister(
                 static state =>
                 {
                     if (state is TaskCompletionSource<bool> completionSource)
@@ -62,7 +64,7 @@ public static class ReactiveTestExtensions
             var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
             using var cancellation = new CancellationTokenSource(timeout);
 
-            await using var registration = cancellation.Token.Register(
+            await using var registration = cancellation.Token.UnsafeRegister(
                 static state =>
                 {
                     if (state is TaskCompletionSource<T> completionSource)
@@ -97,7 +99,7 @@ public static class ReactiveTestExtensions
             var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
             using var cancellation = new CancellationTokenSource(timeout);
 
-            await using var registration = cancellation.Token.Register(
+            await using var registration = cancellation.Token.UnsafeRegister(
                 static state =>
                 {
                     if (state is TaskCompletionSource<T> completionSource)

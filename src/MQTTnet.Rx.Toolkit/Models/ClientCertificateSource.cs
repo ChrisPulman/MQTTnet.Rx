@@ -8,14 +8,14 @@ namespace MQTTnet.Rx.Toolkit.Models;
 internal enum ClientCertificateSource
 {
     /// <summary>No client certificate is supplied.</summary>
-    None,
+    None = 0,
 
     /// <summary>A PKCS12 certificate file is loaded from the configured path.</summary>
-    File,
+    File = 1,
 
     /// <summary>Certificates are loaded from an operating-system certificate store.</summary>
-    Store,
+    Store = 2,
 
     /// <summary>Certificates are supplied by an injected provider callback.</summary>
-    Provider,
+    Provider = 3,
 }

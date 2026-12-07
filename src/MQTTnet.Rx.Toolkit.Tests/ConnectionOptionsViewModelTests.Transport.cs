@@ -41,6 +41,7 @@ public sealed partial class ConnectionOptionsViewModelTests
     /// <param name="family">The explicitly configured address family.</param>
     /// <param name="expectedFamily">The resulting channel address family.</param>
     /// <returns>The asynchronous verification.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>await Assert.That(options.ChannelOptions).IsTypeOf&lt;MqttClientTcpOptions&gt;()</c> is <see langword="null"/>.</exception>
     [Test]
     [Arguments("broker.example", AddressFamily.Unspecified, AddressFamily.InterNetwork)]
     [Arguments("broker.example", AddressFamily.InterNetworkV6, AddressFamily.InterNetworkV6)]
@@ -77,15 +78,11 @@ public sealed partial class ConnectionOptionsViewModelTests
 
     /// <summary>Verifies URI transport derives the broker endpoint from the entered connection URI.</summary>
     /// <returns>The asynchronous verification.</returns>
+    /// <exception cref="InvalidOperationException">The expected TCP channel was not returned.</exception>
     [Test]
     public async Task BuildClientOptions_UriUsesItsEndpointAsync()
     {
-        using var connection = new ConnectionOptionsViewModel
-        {
-            TransportMode = MqttTransportMode.Uri,
-            ConnectionUri = "mqtt://uri-broker.example:2883",
-            Host = "ignored.example",
-        };
+        using var connection = new ConnectionOptionsViewModel { TransportMode = MqttTransportMode.Uri, ConnectionUri = "mqtt://uri-broker.example:2883", Host = "ignored.example", };
         var tcp = await Assert.That(connection.BuildClientOptions().ChannelOptions).IsTypeOf<MqttClientTcpOptions>() ?? throw new InvalidOperationException(MissingTcpChannelMessage);
         await Assert.That(tcp.RemoteEndpoint.ToString()).Contains("uri-broker.example");
         await Assert.That(tcp.RemoteEndpoint.ToString()).Contains("2883");
@@ -93,6 +90,7 @@ public sealed partial class ConnectionOptionsViewModelTests
 
     /// <summary>Verifies unsupported transport values use the configured TCP endpoint.</summary>
     /// <returns>The asynchronous verification.</returns>
+    /// <exception cref="InvalidOperationException">The expected TCP channel was not returned.</exception>
     [Test]
     public async Task BuildClientOptions_UnknownTransportFallsBackToTcpAsync()
     {
@@ -112,6 +110,7 @@ public sealed partial class ConnectionOptionsViewModelTests
 
     /// <summary>Verifies proxy credentials, metadata and cookies survive text parsing.</summary>
     /// <returns>The asynchronous verification.</returns>
+    /// <exception cref="InvalidOperationException">The expected WebSocket channel was not returned.</exception>
     [Test]
     public async Task BuildClientOptions_MapsWebSocketProxyAndMetadataAsync()
     {
@@ -150,6 +149,7 @@ public sealed partial class ConnectionOptionsViewModelTests
 
     /// <summary>Verifies an empty bypass list and subprotocol list do not create empty entries.</summary>
     /// <returns>The asynchronous verification.</returns>
+    /// <exception cref="InvalidOperationException">The expected WebSocket channel was not returned.</exception>
     [Test]
     public async Task BuildClientOptions_EmptyWebSocketMetadataUsesDefaultsAsync()
     {
@@ -169,6 +169,7 @@ public sealed partial class ConnectionOptionsViewModelTests
 
     /// <summary>Verifies server deflate validation identifies the invalid server setting.</summary>
     /// <returns>The asynchronous verification.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>await Assert.That(connection.BuildClientOptions).Throws&lt;InvalidOperationException&gt;()</c> is <see langword="null"/>.</exception>
     [Test]
     public async Task BuildClientOptions_RejectsInvalidServerDeflateWindowAsync()
     {

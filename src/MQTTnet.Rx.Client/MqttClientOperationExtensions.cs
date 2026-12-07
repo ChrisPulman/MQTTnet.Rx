@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers;
+using System.Runtime.CompilerServices;
 using MQTTnet.Protocol;
 using ReactiveUI.Primitives.Async;
 #if REACTIVE_SHIM
@@ -122,10 +123,12 @@ public static class MqttClientOperationExtensions
 
         /// <summary>Sends a ping when subscribed.</summary>
         /// <returns>A cold ping operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxUnit> Ping() => FromTask(client.PingAsync);
 
         /// <summary>Sends a ping through an asynchronous observable.</summary>
         /// <returns>A cold asynchronous ping operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RxUnit> ObservePing() => FromTaskSignal(client.PingAsync);
 
         /// <summary>Publishes a prebuilt application message when subscribed.</summary>
@@ -329,10 +332,12 @@ public static class MqttClientOperationExtensions
 
         /// <summary>Reconnects using the previous options when subscribed.</summary>
         /// <returns>A cold reconnect operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxUnit> Reconnect() => FromTask(client.ReconnectAsync);
 
         /// <summary>Reconnects using the previous options through an asynchronous observable.</summary>
         /// <returns>A cold asynchronous reconnect operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RxUnit> ObserveReconnect() => FromTaskSignal(client.ReconnectAsync);
 
         /// <summary>Sends enhanced-authentication exchange data when subscribed.</summary>
@@ -414,6 +419,7 @@ public static class MqttClientOperationExtensions
 
         /// <summary>Attempts to disconnect without propagating transport errors.</summary>
         /// <returns>A cold disconnect-attempt operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<bool> TryDisconnect() =>
             client.TryDisconnect(MqttClientDisconnectOptionsReason.NormalDisconnection, null);
 
@@ -421,12 +427,14 @@ public static class MqttClientOperationExtensions
         /// <param name="reason">The disconnect reason.</param>
         /// <param name="reasonString">The optional reason text.</param>
         /// <returns>A cold disconnect-attempt operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<bool> TryDisconnect(
             MqttClientDisconnectOptionsReason reason,
             string? reasonString) => FromTask(_ => client.TryDisconnectAsync(reason, reasonString));
 
         /// <summary>Attempts to disconnect asynchronously without propagating transport errors.</summary>
         /// <returns>A cold asynchronous disconnect-attempt operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<bool> ObserveTryDisconnect() =>
             client.ObserveTryDisconnect(MqttClientDisconnectOptionsReason.NormalDisconnection, null);
 
@@ -434,16 +442,19 @@ public static class MqttClientOperationExtensions
         /// <param name="reason">The disconnect reason.</param>
         /// <param name="reasonString">The optional reason text.</param>
         /// <returns>A cold asynchronous disconnect-attempt operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<bool> ObserveTryDisconnect(
             MqttClientDisconnectOptionsReason reason,
             string? reasonString) => FromTaskSignal(_ => client.TryDisconnectAsync(reason, reasonString));
 
         /// <summary>Attempts to ping without propagating transport errors.</summary>
         /// <returns>A cold ping-attempt operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<bool> TryPing() => FromTask(client.TryPingAsync);
 
         /// <summary>Attempts to ping asynchronously without propagating transport errors.</summary>
         /// <returns>A cold asynchronous ping-attempt operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<bool> ObserveTryPing() => FromTaskSignal(client.TryPingAsync);
 
         /// <summary>Unsubscribes using prebuilt options when subscribed.</summary>
@@ -502,12 +513,14 @@ public static class MqttClientOperationExtensions
     /// <typeparam name="T">The operation result type.</typeparam>
     /// <param name="operation">The task factory.</param>
     /// <returns>A cold observable operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<T> FromTask<T>(Func<CancellationToken, Task<T>> operation) =>
         Signal.FromAsync(operation);
 
     /// <summary>Wraps a task as a cold observable operation.</summary>
     /// <param name="operation">The task factory.</param>
     /// <returns>A cold observable operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<RxUnit> FromTask(Func<CancellationToken, Task> operation) =>
         Signal.FromAsync(async cancellationToken =>
         {
@@ -519,12 +532,14 @@ public static class MqttClientOperationExtensions
     /// <typeparam name="T">The operation result type.</typeparam>
     /// <param name="operation">The task factory.</param>
     /// <returns>A cold asynchronous observable operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservableAsync<T> FromTaskSignal<T>(Func<CancellationToken, Task<T>> operation) =>
         CreateObservable.FromAsyncTask(operation);
 
     /// <summary>Wraps a task as a cold asynchronous observable operation.</summary>
     /// <param name="operation">The task factory.</param>
     /// <returns>A cold asynchronous observable operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservableAsync<RxUnit> FromTaskSignal(Func<CancellationToken, Task> operation) =>
         CreateObservable.FromAsyncTask(operation);
 }

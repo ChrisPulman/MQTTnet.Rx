@@ -32,4 +32,9 @@
              Exclude="..\MQTTnet.Rx.S7Plc\bin\**\*.cs;..\MQTTnet.Rx.S7Plc\obj\**\*.cs"
              Link="%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MQTTnet.Rx.Client.Tests" />
+    <InternalsVisibleTo Include="MQTTnet.Rx.Client.Reactive.Tests" />
+  </ItemGroup>
+
 </Project>

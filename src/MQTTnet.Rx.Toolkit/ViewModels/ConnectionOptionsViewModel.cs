@@ -783,10 +783,7 @@ internal sealed partial class ConnectionOptionsViewModel : ViewModelBase, IDispo
 
     /// <summary>Configures TCP transport options.</summary>
     /// <param name="builder">The MQTT client options builder to configure.</param>
-    private void ConfigureTcpTransport(MqttClientOptionsBuilder builder)
-    {
-        _ = builder.WithTcpServer(Host, Port);
-    }
+    private void ConfigureTcpTransport(MqttClientOptionsBuilder builder) => _ = builder.WithTcpServer(Host, Port);
 
     /// <summary>Configures advanced TCP channel options after the MQTTnet builder creates the endpoint.</summary>
     /// <param name="options">The built MQTT client options to adjust.</param>
@@ -930,6 +927,7 @@ internal sealed partial class ConnectionOptionsViewModel : ViewModelBase, IDispo
 
     /// <summary>Configures TLS certificate selection behavior.</summary>
     /// <param name="options">The TLS options to configure.</param>
+    /// <exception cref="InvalidOperationException">Thrown when <c>string.IsNullOrWhiteSpace(SelectedClientCertificateThumbprint)</c>.</exception>
     private void ConfigureCertificateSelection(MqttClientTlsOptionsBuilder options)
     {
         if (CertificateSelectionMode == CertificateSelectionMode.Callback && CertificateSelectionHandler is not null)
@@ -957,6 +955,7 @@ internal sealed partial class ConnectionOptionsViewModel : ViewModelBase, IDispo
 
     /// <summary>Configures TLS certificate validation behavior.</summary>
     /// <param name="options">The TLS options to configure.</param>
+    /// <exception cref="InvalidOperationException">Thrown when <c>string.IsNullOrWhiteSpace(PinnedServerCertificateThumbprint)</c>.</exception>
     private void ConfigureCertificateValidation(MqttClientTlsOptionsBuilder options)
     {
         if (CertificateValidationMode == CertificateValidationMode.AllowAll)
@@ -1084,8 +1083,8 @@ internal sealed partial class ConnectionOptionsViewModel : ViewModelBase, IDispo
     /// <param name="args">The certificate validation event arguments.</param>
     /// <returns><see langword="true"/> when the server certificate matches the configured pin.</returns>
     private bool IsPinnedServerCertificate(MqttClientCertificateValidationEventArgs args) =>
-        args.Certificate is X509Certificate2 certificate &&
-        string.Equals(
+        args.Certificate is X509Certificate2 certificate
+        && string.Equals(
             NormalizeThumbprint(certificate.Thumbprint),
             NormalizeThumbprint(PinnedServerCertificateThumbprint),
             StringComparison.OrdinalIgnoreCase);
@@ -1093,12 +1092,13 @@ internal sealed partial class ConnectionOptionsViewModel : ViewModelBase, IDispo
     /// <summary>Selects a local certificate by configured thumbprint.</summary>
     /// <param name="certificates">The available local certificates.</param>
     /// <returns>The selected certificate.</returns>
+    /// <exception cref="InvalidOperationException">No certificate matches the configured thumbprint.</exception>
     private X509Certificate SelectCertificateByThumbprint(X509CertificateCollection certificates)
     {
         foreach (var certificate in certificates)
         {
-            if (certificate is X509Certificate2 certificate2 &&
-                string.Equals(
+            if (certificate is X509Certificate2 certificate2
+                && string.Equals(
                     NormalizeThumbprint(certificate2.Thumbprint),
                     NormalizeThumbprint(SelectedClientCertificateThumbprint),
                     StringComparison.OrdinalIgnoreCase))
@@ -1112,9 +1112,7 @@ internal sealed partial class ConnectionOptionsViewModel : ViewModelBase, IDispo
 
     /// <summary>Configures WebSocket transport options.</summary>
     /// <param name="builder">The MQTT client options builder to configure.</param>
-    private void ConfigureWebSocketTransport(MqttClientOptionsBuilder builder)
-    {
-        _ = builder.WithWebSocketServer(options =>
+    private void ConfigureWebSocketTransport(MqttClientOptionsBuilder builder) => _ = builder.WithWebSocketServer(options =>
         {
             _ = options
                 .WithUri(WebSocketUri)
@@ -1128,7 +1126,6 @@ internal sealed partial class ConnectionOptionsViewModel : ViewModelBase, IDispo
             ConfigureWebSocketDeflate(options);
             WebSocketOptionsConfigurator?.Invoke(options);
         });
-    }
 
     /// <summary>Configures WebSocket endpoint credentials.</summary>
     /// <param name="options">The WebSocket options to configure.</param>

@@ -306,6 +306,7 @@ public sealed class ObservableAsyncCoverageTests
 
     /// <summary>Finds the solution source directory from the test output path.</summary>
     /// <returns>The source directory.</returns>
+    /// <exception cref="DirectoryNotFoundException">Thrown when <c>directory</c> is <see langword="null"/>.</exception>
     private static DirectoryInfo FindSrcDirectory()
     {
         DirectoryInfo? directory = new(AppContext.BaseDirectory);

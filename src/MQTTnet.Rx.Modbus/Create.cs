@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Protocol;
 
 #if REACTIVE_SHIM
@@ -64,6 +65,7 @@ public static class Create
     /// <param name="startAddress">The first register address.</param>
     /// <param name="numberOfPoints">The number of registers.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<MqttClientPublishResult> PublishInputRegisters(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -80,6 +82,7 @@ public static class Create
     /// <param name="numberOfPoints">The number of registers.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<MqttClientPublishResult> PublishInputRegisters(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -98,6 +101,7 @@ public static class Create
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <param name="qos">The MQTT quality of service.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<MqttClientPublishResult> PublishInputRegisters(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -115,6 +119,7 @@ public static class Create
     /// <param name="startAddress">The first register address.</param>
     /// <param name="numberOfPoints">The number of registers.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -131,6 +136,7 @@ public static class Create
     /// <param name="numberOfPoints">The number of registers.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -149,6 +155,7 @@ public static class Create
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <param name="qos">The MQTT quality of service.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -166,6 +173,7 @@ public static class Create
     /// <param name="startAddress">The first register address.</param>
     /// <param name="numberOfPoints">The number of registers.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<MqttClientPublishResult> PublishHoldingRegisters(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -182,6 +190,7 @@ public static class Create
     /// <param name="numberOfPoints">The number of registers.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<MqttClientPublishResult> PublishHoldingRegisters(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -200,6 +209,7 @@ public static class Create
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <param name="qos">The MQTT quality of service.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<MqttClientPublishResult> PublishHoldingRegisters(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -217,6 +227,7 @@ public static class Create
     /// <param name="startAddress">The first register address.</param>
     /// <param name="numberOfPoints">The number of registers.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -233,6 +244,7 @@ public static class Create
     /// <param name="numberOfPoints">The number of registers.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -251,6 +263,7 @@ public static class Create
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <param name="qos">The MQTT quality of service.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -268,6 +281,7 @@ public static class Create
     /// <param name="startAddress">The first input address.</param>
     /// <param name="numberOfPoints">The number of inputs.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<MqttClientPublishResult> PublishInputs(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -284,6 +298,7 @@ public static class Create
     /// <param name="numberOfPoints">The number of inputs.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<MqttClientPublishResult> PublishInputs(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -302,6 +317,7 @@ public static class Create
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <param name="qos">The MQTT quality of service.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<MqttClientPublishResult> PublishInputs(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -319,6 +335,7 @@ public static class Create
     /// <param name="startAddress">The first input address.</param>
     /// <param name="numberOfPoints">The number of inputs.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ApplicationMessageProcessedEventArgs> PublishInputs(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -335,6 +352,7 @@ public static class Create
     /// <param name="numberOfPoints">The number of inputs.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ApplicationMessageProcessedEventArgs> PublishInputs(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -353,6 +371,7 @@ public static class Create
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <param name="qos">The MQTT quality of service.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ApplicationMessageProcessedEventArgs> PublishInputs(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -370,6 +389,7 @@ public static class Create
     /// <param name="startAddress">The first coil address.</param>
     /// <param name="numberOfPoints">The number of coils.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<MqttClientPublishResult> PublishCoils(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -386,6 +406,7 @@ public static class Create
     /// <param name="numberOfPoints">The number of coils.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<MqttClientPublishResult> PublishCoils(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -404,6 +425,7 @@ public static class Create
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <param name="qos">The MQTT quality of service.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<MqttClientPublishResult> PublishCoils(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -421,6 +443,7 @@ public static class Create
     /// <param name="startAddress">The first coil address.</param>
     /// <param name="numberOfPoints">The number of coils.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ApplicationMessageProcessedEventArgs> PublishCoils(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -437,6 +460,7 @@ public static class Create
     /// <param name="numberOfPoints">The number of coils.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ApplicationMessageProcessedEventArgs> PublishCoils(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -455,6 +479,7 @@ public static class Create
     /// <param name="interval">The polling interval in milliseconds.</param>
     /// <param name="qos">The MQTT quality of service.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ApplicationMessageProcessedEventArgs> PublishCoils(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -472,6 +497,7 @@ public static class Create
     /// <param name="topic">The MQTT topic.</param>
     /// <param name="payloadFactory">Creates the MQTT payload.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<MqttClientPublishResult> PublishModbus<TPayload>(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, object? Data)> reader,
@@ -488,6 +514,7 @@ public static class Create
     /// <param name="payloadFactory">Creates the MQTT payload.</param>
     /// <param name="qos">The MQTT quality of service.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<MqttClientPublishResult> PublishModbus<TPayload>(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, object? Data)> reader,
@@ -506,6 +533,7 @@ public static class Create
     /// <param name="qos">The MQTT quality of service.</param>
     /// <param name="retain">Whether the MQTT message is retained.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<MqttClientPublishResult> PublishModbus<TPayload>(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, object? Data)> reader,
@@ -523,6 +551,7 @@ public static class Create
     /// <param name="topic">The MQTT topic.</param>
     /// <param name="payloadFactory">Creates the MQTT payload.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, object? Data)> reader,
@@ -539,6 +568,7 @@ public static class Create
     /// <param name="payloadFactory">Creates the MQTT payload.</param>
     /// <param name="qos">The MQTT quality of service.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, object? Data)> reader,
@@ -557,6 +587,7 @@ public static class Create
     /// <param name="qos">The MQTT quality of service.</param>
     /// <param name="retain">Whether the MQTT message is retained.</param>
     /// <returns>The publish result sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, object? Data)> reader,
@@ -575,6 +606,7 @@ public static class Create
     /// <param name="parse">Parses the MQTT payload.</param>
     /// <param name="writer">Writes the parsed value.</param>
     /// <returns>A disposable that ends both subscriptions.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IDisposable SubscribeWrite<T>(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -591,6 +623,7 @@ public static class Create
     /// <param name="parse">Parses the MQTT payload.</param>
     /// <param name="writerAsync">Writes the parsed value asynchronously.</param>
     /// <returns>A disposable that ends both subscriptions.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IDisposable SubscribeWrite<T>(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -607,6 +640,7 @@ public static class Create
     /// <param name="parse">Parses the MQTT payload.</param>
     /// <param name="writer">Writes the parsed value.</param>
     /// <returns>A disposable that ends both subscriptions.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IDisposable SubscribeWrite<T>(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -623,6 +657,7 @@ public static class Create
     /// <param name="parse">Parses the MQTT payload.</param>
     /// <param name="writerAsync">Writes the parsed value asynchronously.</param>
     /// <returns>A disposable that ends both subscriptions.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IDisposable SubscribeWrite<T>(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -638,6 +673,7 @@ public static class Create
     /// <param name="address">The register address.</param>
     /// <param name="writer">Writes the address and parsed value.</param>
     /// <returns>A disposable that ends the subscription.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IDisposable SubscribeWriteSingleRegister(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -653,6 +689,7 @@ public static class Create
     /// <param name="address">The register address.</param>
     /// <param name="writer">Writes the address and parsed value.</param>
     /// <returns>A disposable that ends the subscription.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IDisposable SubscribeWriteSingleRegister(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -668,6 +705,7 @@ public static class Create
     /// <param name="startAddress">The first register address.</param>
     /// <param name="writer">Writes the starting address and parsed values.</param>
     /// <returns>A disposable that ends the subscription.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IDisposable SubscribeWriteMultipleRegisters(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -683,6 +721,7 @@ public static class Create
     /// <param name="startAddress">The first register address.</param>
     /// <param name="writer">Writes the starting address and parsed values.</param>
     /// <returns>A disposable that ends the subscription.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IDisposable SubscribeWriteMultipleRegisters(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -698,6 +737,7 @@ public static class Create
     /// <param name="address">The coil address.</param>
     /// <param name="writer">Writes the address and parsed value.</param>
     /// <returns>A disposable that ends the subscription.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IDisposable SubscribeWriteSingleCoil(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -713,6 +753,7 @@ public static class Create
     /// <param name="address">The coil address.</param>
     /// <param name="writer">Writes the address and parsed value.</param>
     /// <returns>A disposable that ends the subscription.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IDisposable SubscribeWriteSingleCoil(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -728,6 +769,7 @@ public static class Create
     /// <param name="startAddress">The first coil address.</param>
     /// <param name="writer">Writes the starting address and parsed values.</param>
     /// <returns>A disposable that ends the subscription.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IDisposable SubscribeWriteMultipleCoils(
         IObservable<IMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -743,6 +785,7 @@ public static class Create
     /// <param name="startAddress">The first coil address.</param>
     /// <param name="writer">Writes the starting address and parsed values.</param>
     /// <returns>A disposable that ends the subscription.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IDisposable SubscribeWriteMultipleCoils(
         IObservable<IResilientMqttClient> client,
         IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus,
@@ -754,6 +797,7 @@ public static class Create
     /// <summary>Serializes a value to JSON.</summary>
     /// <param name="value">The value to serialize.</param>
     /// <returns>The JSON representation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static string Serialize(object? value) => System.Text.Json.JsonSerializer.Serialize(value);
 
     /// <summary>Deserializes a JSON string.</summary>

@@ -156,6 +156,7 @@ public sealed class ModbusMessageSurfaceTests
         /// <param name="offset">The offset.</param>
         /// <param name="count">The count.</param>
         /// <returns>The empty read result.</returns>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public Task<int> ReadAsync(byte[] buffer, int offset, int count) => Task.FromResult(0);
 
         /// <summary>Writes to the test resource.</summary>

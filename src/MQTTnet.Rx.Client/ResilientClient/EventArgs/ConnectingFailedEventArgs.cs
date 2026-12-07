@@ -11,6 +11,7 @@ namespace MQTTnet.Rx.Client;
 /// <summary>Provides data for the event that is raised when an attempt to connect to the MQTT server fails.</summary>
 /// <param name="connectResult">The result of the connection attempt, or null if the server was not reachable.</param>
 /// <param name="exception">The exception that caused the connection attempt to fail. Cannot be null.</param>
+[System.Diagnostics.DebuggerDisplay("ConnectingFailedEventArgs: {ConnectResult}")]
 public sealed class ConnectingFailedEventArgs(
     MqttClientConnectResult? connectResult,
     Exception exception) : EventArgs

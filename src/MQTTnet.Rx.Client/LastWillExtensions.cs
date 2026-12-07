@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using MQTTnet.Protocol;
@@ -27,6 +28,7 @@ public static class LastWillExtensions
         /// <param name="topic">The topic to publish.</param>
         /// <param name="payload">The message payload.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithLastWill(string topic, string payload) =>
             builder.WithLastWill(topic, payload, MqttQualityOfServiceLevel.AtLeastOnce, true);
 
@@ -35,6 +37,7 @@ public static class LastWillExtensions
         /// <param name="payload">The message payload.</param>
         /// <param name="qos">The quality of service.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithLastWill(
             string topic,
             string payload,
@@ -44,6 +47,7 @@ public static class LastWillExtensions
         /// <param name="topic">The topic to publish.</param>
         /// <param name="payload">The message payload.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithLastWill(string topic, byte[] payload) =>
             builder.WithLastWill(topic, payload, MqttQualityOfServiceLevel.AtLeastOnce, true);
 
@@ -52,6 +56,7 @@ public static class LastWillExtensions
         /// <param name="payload">The message payload.</param>
         /// <param name="qos">The quality of service.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithLastWill(
             string topic,
             byte[] payload,
@@ -62,6 +67,7 @@ public static class LastWillExtensions
         /// <param name="topic">The topic to publish.</param>
         /// <param name="payload">The message payload.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithLastWillJson<T>(string topic, T payload) =>
             builder.WithLastWillJson(
                 topic,
@@ -76,6 +82,7 @@ public static class LastWillExtensions
         /// <param name="payload">The message payload.</param>
         /// <param name="qos">The quality of service.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithLastWillJson<T>(
             string topic,
             T payload,
@@ -88,6 +95,7 @@ public static class LastWillExtensions
         /// <param name="qos">The quality of service.</param>
         /// <param name="retain">Whether the will is retained.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithLastWillJson<T>(
             string topic,
             T payload,
@@ -97,6 +105,7 @@ public static class LastWillExtensions
         /// <summary>Configures a presence Last Will with default message and quality of service.</summary>
         /// <param name="statusTopic">The status topic.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithPresenceLastWill(string statusTopic) =>
             builder.WithPresenceLastWill(
                 statusTopic,
@@ -107,6 +116,7 @@ public static class LastWillExtensions
         /// <param name="statusTopic">The status topic.</param>
         /// <param name="offlineMessage">The offline message.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithPresenceLastWill(
             string statusTopic,
             string offlineMessage) =>
@@ -119,6 +129,7 @@ public static class LastWillExtensions
         /// <param name="statusTopic">The status topic.</param>
         /// <param name="clientId">The client identifier.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithPresenceLastWillJson(
             string statusTopic,
             string clientId) =>
@@ -133,6 +144,7 @@ public static class LastWillExtensions
         /// <param name="clientId">The client identifier.</param>
         /// <param name="qos">The quality of service.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithPresenceLastWillJson(
             string statusTopic,
             string clientId,
@@ -144,6 +156,7 @@ public static class LastWillExtensions
         /// <param name="payload">The message payload.</param>
         /// <param name="delay">The publication delay.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithDelayedLastWill(
             string topic,
             string payload,
@@ -161,6 +174,7 @@ public static class LastWillExtensions
         /// <param name="delay">The publication delay.</param>
         /// <param name="qos">The quality of service.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithDelayedLastWill(
             string topic,
             string payload,
@@ -172,6 +186,7 @@ public static class LastWillExtensions
         /// <param name="payload">The message payload.</param>
         /// <param name="contentType">The payload content type.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithLastWillMetadata(
             string topic,
             string payload,
@@ -190,6 +205,7 @@ public static class LastWillExtensions
         /// <param name="contentType">The payload content type.</param>
         /// <param name="correlationData">The optional correlation data.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithLastWillMetadata(
             string topic,
             string payload,
@@ -210,6 +226,7 @@ public static class LastWillExtensions
         /// <param name="correlationData">The optional correlation data.</param>
         /// <param name="qos">The quality of service.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithLastWillMetadata(
             string topic,
             string payload,
@@ -223,6 +240,7 @@ public static class LastWillExtensions
         /// <param name="payload">The message payload.</param>
         /// <param name="userProperties">The user properties.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithLastWillUserProperties(
             string topic,
             string payload,
@@ -240,6 +258,7 @@ public static class LastWillExtensions
         /// <param name="userProperties">The user properties.</param>
         /// <param name="qos">The quality of service.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithLastWillUserProperties(
             string topic,
             string payload,
@@ -252,6 +271,7 @@ public static class LastWillExtensions
         /// <param name="payload">The message payload.</param>
         /// <param name="userProperties">The user properties.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithLastWillUserProperties(
             string topic,
             string payload,
@@ -269,6 +289,7 @@ public static class LastWillExtensions
         /// <param name="userProperties">The user properties.</param>
         /// <param name="qos">The quality of service.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithLastWillUserProperties(
             string topic,
             string payload,
@@ -281,6 +302,7 @@ public static class LastWillExtensions
         /// <param name="payload">The message payload.</param>
         /// <param name="userProperties">The user properties.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithLastWillUserProperties(
             string topic,
             string payload,
@@ -298,6 +320,7 @@ public static class LastWillExtensions
         /// <param name="userProperties">The user properties.</param>
         /// <param name="qos">The quality of service.</param>
         /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttClientOptionsBuilder WithLastWillUserProperties(
             string topic,
             string payload,
@@ -412,12 +435,7 @@ public static class LastWillExtensions
             ArgumentNullException.ThrowIfNull(clientId);
             ArgumentNullException.ThrowIfNull(timeProvider);
 
-            var status = new ClientStatus
-            {
-                ClientId = clientId,
-                Status = "offline",
-                Timestamp = timeProvider.GetUtcNow().UtcDateTime,
-            };
+            var status = new ClientStatus { ClientId = clientId, Status = "offline", Timestamp = timeProvider.GetUtcNow().UtcDateTime, };
 
             return builder.WithLastWillJson(statusTopic, status, qos);
         }
@@ -524,10 +542,6 @@ public static class LastWillExtensions
         }
 
         /// <summary>Configures Last Will user properties represented by byte segments.</summary>
-        /// <remarks>This method allows you to specify custom user properties for the last will message, which can
-        /// be used to convey additional metadata to subscribers. The payload is encoded as UTF-8. All parameters must
-        /// be
-        /// non-null.</remarks>
         /// <param name="topic">The topic on which the last will message will be published. Cannot be null.</param>
         /// <param name="payload">The payload content of the last will message. Cannot be null.</param>
         /// <param name="userProperties">A collection of user properties to include with the last will message. Each
@@ -538,6 +552,10 @@ public static class LastWillExtensions
         /// <param name="retain">true to retain the last will message on the broker; otherwise, false. The default is
         /// true.</param>
         /// <returns>The same MQTT client options builder instance with the last will message configured.</returns>
+        /// <remarks>This method allows you to specify custom user properties for the last will message, which can
+        /// be used to convey additional metadata to subscribers. The payload is encoded as UTF-8. All parameters must
+        /// be
+        /// non-null.</remarks>
         public MqttClientOptionsBuilder WithLastWillUserProperties(
             string topic,
             string payload,
@@ -565,10 +583,6 @@ public static class LastWillExtensions
         }
 
         /// <summary>Configures Last Will user properties represented by read-only memory.</summary>
-        /// <remarks>This method sets the last will topic, payload, quality of service level, retain flag, and
-        /// adds all specified user properties to the last will message. Calling this method will overwrite any
-        /// previously
-        /// set last will configuration on the builder.</remarks>
         /// <param name="topic">The topic on which the last will message will be published. Cannot be null.</param>
         /// <param name="payload">The payload of the last will message, encoded as UTF-8. Cannot be null.</param>
         /// <param name="userProperties">A collection of user properties to include with the last will message. Each
@@ -581,6 +595,10 @@ public static class LastWillExtensions
         /// langword="true"/>.</param>
         /// <returns>The same <see cref="MqttClientOptionsBuilder"/> instance with the last will message
         /// configured.</returns>
+        /// <remarks>This method sets the last will topic, payload, quality of service level, retain flag, and
+        /// adds all specified user properties to the last will message. Calling this method will overwrite any
+        /// previously
+        /// set last will configuration on the builder.</remarks>
         public MqttClientOptionsBuilder WithLastWillUserProperties(
             string topic,
             string payload,

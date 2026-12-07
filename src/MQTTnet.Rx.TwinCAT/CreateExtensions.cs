@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 
 #if REACTIVE_SHIM
@@ -30,10 +31,7 @@ public static class CreateExtensions
     private const string DefaultLogicalTagQuality = "Good";
 
     /// <summary>Options used to preserve TwinCAT structured values, including public-field ADS structs.</summary>
-    private static readonly JsonSerializerOptions PayloadSerializerOptions = new()
-    {
-        IncludeFields = true,
-    };
+    private static readonly JsonSerializerOptions PayloadSerializerOptions = new() { IncludeFields = true, };
 
     /// <summary>Provides MQTT helpers for standard MQTT clients.</summary>
     /// <param name="client">The observable sequence of MQTT clients.</param>
@@ -419,7 +417,7 @@ public static class CreateExtensions
             return client.SubscribeToTopic(topic)
                 .SelectMany(
                     message => Signal.FromAsync(
-                        cancellationToken => WriteLogicalTagsAsync(
+                        cancellationToken => TwinCatLogicalTagWriter.WriteLogicalTagsAsync(
                             tags,
                             payloadFactory(message.ApplicationMessage.ConvertPayloadToString()),
                             cancellationToken)))
@@ -778,7 +776,7 @@ public static class CreateExtensions
             return client.SubscribeToTopic(topic)
                 .SelectMany(
                     message => Signal.FromAsync(
-                        cancellationToken => WriteLogicalTagsAsync(
+                        cancellationToken => TwinCatLogicalTagWriter.WriteLogicalTagsAsync(
                             tags,
                             payloadFactory(message.ApplicationMessage.ConvertPayloadToString()),
                             cancellationToken)))
@@ -825,7 +823,8 @@ public static class CreateExtensions
     /// <param name="plcVariable">The variable to read.</param>
     /// <param name="id">The optional correlation identifier.</param>
     /// <returns>A one-value read response sequence.</returns>
-    private static IObservable<T> ReadOnce<T>(IRxTcAdsClient plc, string plcVariable, string? id) =>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IObservable<T> ReadOnce<T>(IRxTcAdsClient plc, string plcVariable, string? id) =>
         Signal.Create<T>(observer =>
         {
             var subscription = TwinCatRxExtensions
@@ -859,7 +858,8 @@ public static class CreateExtensions
     /// <param name="arrayLength">The requested array or string length.</param>
     /// <param name="id">The optional correlation identifier.</param>
     /// <returns>A one-value read response sequence.</returns>
-    private static IObservable<T> ReadOnce<T>(IRxTcAdsClient plc, string plcVariable, int arrayLength, string? id) =>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IObservable<T> ReadOnce<T>(IRxTcAdsClient plc, string plcVariable, int arrayLength, string? id) =>
         Signal.Create<T>(observer =>
         {
             var subscription = TwinCatRxExtensions
@@ -886,58 +886,12 @@ public static class CreateExtensions
             return subscription;
         });
 
-    /// <summary>Reads a batch of logical tags without exposing an optional cancellation token in the bridge API.</summary>
-    /// <param name="tags">The configured logical-tag client.</param>
-    /// <param name="tagNames">The tag names to read.</param>
-    /// <param name="cancellationToken">A token that cancels the read operation.</param>
-    /// <returns>The logical tag read results.</returns>
-    private static Task<IReadOnlyList<TagOperationResult<LogicalTagValue>>> ReadLogicalTagsAsync(
-        TwinCatLogicalTagClient tags,
-        IReadOnlyCollection<string> tagNames,
-        CancellationToken cancellationToken) =>
-        tags.ReadManyAsync(tagNames, cancellationToken);
-
-    /// <summary>Writes logical tags and raises failed result records as observable errors.</summary>
-    /// <param name="tags">The configured logical-tag client.</param>
-    /// <param name="values">The logical-tag values to write.</param>
-    /// <param name="cancellationToken">A token that cancels the write operation.</param>
-    /// <returns>The logical-tag write results.</returns>
-    private static async Task<IReadOnlyList<TagOperationResult<LogicalTagValue>>> WriteLogicalTagsAsync(
-        TwinCatLogicalTagClient tags,
-        IReadOnlyCollection<LogicalTagValue> values,
-        CancellationToken cancellationToken)
-    {
-        var results = await tags.WriteManyAsync(values, cancellationToken).ConfigureAwait(false);
-        foreach (var result in results)
-        {
-            if (!result.Succeeded)
-            {
-                throw new InvalidOperationException(result.Error);
-            }
-        }
-
-        return results;
-    }
-
-    /// <summary>Creates the logical tag result enumerator used by read publishers.</summary>
-    /// <returns>The logical tag result enumerator.</returns>
-    private static Func<
-        IReadOnlyList<TagOperationResult<LogicalTagValue>>,
-        IObservable<TagOperationResult<LogicalTagValue>>> CreateLogicalTagResultEnumerator() =>
-        new(EnumerateLogicalTagResults);
-
-    /// <summary>Converts a logical-tag result batch into individual observable results.</summary>
-    /// <param name="results">The batch returned by the logical-tag client.</param>
-    /// <returns>The individual logical-tag operation results.</returns>
-    private static IObservable<TagOperationResult<LogicalTagValue>> EnumerateLogicalTagResults(
-        IReadOnlyList<TagOperationResult<LogicalTagValue>> results) =>
-        Signal.FromEnumerable(results);
-
     /// <summary>Converts a non-null TwinCAT value to the requested type.</summary>
     /// <typeparam name="T">The requested TwinCAT value type.</typeparam>
     /// <param name="value">The untyped TwinCAT value.</param>
     /// <returns>The typed TwinCAT value.</returns>
-    private static T ConvertObservedValue<T>(object? value)
+    /// <exception cref="InvalidOperationException">Thrown when <c>value is null</c>.</exception>
+    internal static T ConvertObservedValue<T>(object? value)
     {
         if (value is null)
         {
@@ -951,7 +905,8 @@ public static class CreateExtensions
     /// <typeparam name="T">The TwinCAT value type.</typeparam>
     /// <param name="value">The typed TwinCAT value.</param>
     /// <returns>The MQTT payload text.</returns>
-    private static string ConvertPayloadToString<T>(T value)
+    /// <exception cref="InvalidOperationException">Thrown when <c>value is null</c>.</exception>
+    internal static string ConvertPayloadToString<T>(T value)
     {
         if (value is null)
         {
@@ -968,6 +923,43 @@ public static class CreateExtensions
             _ => JsonSerializer.Serialize(value, PayloadSerializerOptions),
         };
     }
+
+    /// <summary>Ensures a payload factory produced a value that can be written to TwinCAT.</summary>
+    /// <typeparam name="T">The payload value type.</typeparam>
+    /// <param name="value">The payload factory result.</param>
+    /// <returns>The non-null value to write.</returns>
+    /// <exception cref="InvalidOperationException">The payload factory returned null.</exception>
+    internal static object RequireWriteValue<T>(T value) =>
+        value is not null
+            ? value
+            : throw new InvalidOperationException("The converted TwinCAT value cannot be null.");
+
+    /// <summary>Reads a batch of logical tags without exposing an optional cancellation token in the bridge API.</summary>
+    /// <param name="tags">The configured logical-tag client.</param>
+    /// <param name="tagNames">The tag names to read.</param>
+    /// <param name="cancellationToken">A token that cancels the read operation.</param>
+    /// <returns>The logical tag read results.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Task<IReadOnlyList<TagOperationResult<LogicalTagValue>>> ReadLogicalTagsAsync(
+        TwinCatLogicalTagClient tags,
+        IReadOnlyCollection<string> tagNames,
+        CancellationToken cancellationToken) =>
+        tags.ReadManyAsync(tagNames, cancellationToken);
+
+    /// <summary>Creates the logical tag result enumerator used by read publishers.</summary>
+    /// <returns>The logical tag result enumerator.</returns>
+    private static Func<
+        IReadOnlyList<TagOperationResult<LogicalTagValue>>,
+        IObservable<TagOperationResult<LogicalTagValue>>> CreateLogicalTagResultEnumerator() =>
+        new(EnumerateLogicalTagResults);
+
+    /// <summary>Converts a logical-tag result batch into individual observable results.</summary>
+    /// <param name="results">The batch returned by the logical-tag client.</param>
+    /// <returns>The individual logical-tag operation results.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<TagOperationResult<LogicalTagValue>> EnumerateLogicalTagResults(
+        IReadOnlyList<TagOperationResult<LogicalTagValue>> results) =>
+        Signal.FromEnumerable(results);
 
     /// <summary>Writes one structure value while retaining the underlying TwinCAT bulk write integration point.</summary>
     /// <typeparam name="T">The payload value type.</typeparam>
@@ -987,13 +979,4 @@ public static class CreateExtensions
             structure[memberName] = value;
         }
     }
-
-    /// <summary>Ensures a payload factory produced a value that can be written to TwinCAT.</summary>
-    /// <typeparam name="T">The payload value type.</typeparam>
-    /// <param name="value">The payload factory result.</param>
-    /// <returns>The non-null value to write.</returns>
-    private static object RequireWriteValue<T>(T value) =>
-        value is not null
-            ? value
-            : throw new InvalidOperationException("The converted TwinCAT value cannot be null.");
 }

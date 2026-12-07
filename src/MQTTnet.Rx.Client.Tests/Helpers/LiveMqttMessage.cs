@@ -7,4 +7,5 @@ namespace MQTTnet.Rx.Client.Tests.Helpers;
 /// <summary>Contains the exact topic and copied payload captured from a live MQTT message.</summary>
 /// <param name="Topic">The received topic.</param>
 /// <param name="Payload">The copied payload bytes.</param>
+[System.Diagnostics.DebuggerDisplay("LiveMqttMessage: {ToString(),nq}")]
 public sealed record LiveMqttMessage(string Topic, byte[] Payload);

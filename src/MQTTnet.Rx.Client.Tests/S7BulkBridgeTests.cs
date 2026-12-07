@@ -572,47 +572,25 @@ public sealed partial class S7PlcLiveBridgeTests
     /// <param name="onError">The optional error callback.</param>
     /// <param name="parser">The optional parser override.</param>
     /// <returns>The observer instance.</returns>
-    private static object CreateReflectedBatchObserver(
+    private static S7PlcBulkMqttExtensions.S7BatchWriteObserver<int> CreateReflectedBatchObserver(
         BulkRecordingS7 plc,
         Action<Exception>? onError,
-        Func<string, IReadOnlyDictionary<string, int>>? parser = null)
-    {
-        var observerType = typeof(S7PlcBulkMqttExtensions)
-            .GetNestedType("S7BatchWriteObserver`1", System.Reflection.BindingFlags.NonPublic)?
-            .MakeGenericType(typeof(int))
-            ?? throw new InvalidOperationException("The S7 batch observer type was not found.");
-        return Activator.CreateInstance(
-            observerType,
-            plc,
-            parser ?? (static _ => CreateBatchValues(RawFirstWriteValue, RawSecondWriteValue)),
-            onError,
-            CancellationToken.None)
-            ?? throw new InvalidOperationException("The S7 batch observer could not be created.");
-    }
+        Func<string, IReadOnlyDictionary<string, int>>? parser = null) =>
+        new(plc, parser ?? (static _ => CreateBatchValues(RawFirstWriteValue, RawSecondWriteValue)), onError, CancellationToken.None);
 
     /// <summary>Invokes the internal observer attach method.</summary>
     /// <param name="observer">The observer instance.</param>
     /// <param name="disposable">The disposable to attach.</param>
-    private static void InvokeReflectedAttach(object observer, IDisposable disposable)
-    {
-        var attach = observer.GetType().GetMethod(
-            "Attach",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-        _ = (attach ?? throw new InvalidOperationException("The S7 observer attach method was not found."))
-            .Invoke(observer, [disposable]);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static void InvokeReflectedAttach(object observer, IDisposable disposable) =>
+((S7PlcBulkMqttExtensions.S7BatchWriteObserver<int>)observer).Attach(disposable);
 
     /// <summary>Invokes the protected dispose overload on the internal observer base.</summary>
     /// <param name="observer">The observer instance.</param>
     /// <param name="disposing">Whether managed resources are being disposed.</param>
-    private static void InvokeReflectedDispose(object observer, bool disposing)
-    {
-        var dispose = observer.GetType().BaseType?.GetMethod(
-            "Dispose",
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-        _ = (dispose ?? throw new InvalidOperationException("The S7 observer dispose method was not found."))
-            .Invoke(observer, [disposing]);
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static void InvokeReflectedDispose(object observer, bool disposing) =>
+((S7PlcBulkMqttExtensions.S7BatchWriteObserver<int>)observer).DisposeResources(disposing);
 
     /// <summary>Publishes one probe payload through the real broker.</summary>
     /// <param name="broker">The live broker fixture.</param>
@@ -639,16 +617,8 @@ public sealed partial class S7PlcLiveBridgeTests
     {
         var bytes = Encoding.UTF8.GetBytes(payload);
         var sequence = new ReadOnlySequence<byte>(bytes);
-        var message = new MqttApplicationMessage
-        {
-            Topic = "s7/bulk/direct-observer",
-            Payload = sequence,
-        };
-        var packet = new MqttPublishPacket
-        {
-            Topic = message.Topic,
-            Payload = sequence,
-        };
+        var message = new MqttApplicationMessage { Topic = "s7/bulk/direct-observer", Payload = sequence, };
+        var packet = new MqttPublishPacket { Topic = message.Topic, Payload = sequence, };
         return new("task8-s7", message, packet, null);
     }
 
@@ -864,12 +834,9 @@ public sealed partial class S7PlcLiveBridgeTests
     /// <param name="first">The first value.</param>
     /// <param name="second">The second value.</param>
     /// <returns>The batch values.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static Dictionary<string, int> CreateBatchValues(int first, int second) =>
-        new Dictionary<string, int>
-        {
-            [BulkFirstVariable] = first,
-            [BulkSecondVariable] = second,
-        };
+        new Dictionary<string, int> { [BulkFirstVariable] = first, [BulkSecondVariable] = second, };
 
     /// <summary>Creates logical values for the two standard variables.</summary>
     /// <param name="first">The first logical value.</param>
@@ -882,6 +849,7 @@ public sealed partial class S7PlcLiveBridgeTests
 
     /// <summary>Fails a test when an unexpected asynchronous bridge error occurs.</summary>
     /// <param name="error">The unexpected error.</param>
+    /// <exception cref="InvalidOperationException">The bridge reports an unexpected error.</exception>
     private static void OnUnexpectedError(Exception error) =>
         throw new InvalidOperationException("Unexpected S7 bulk bridge error.", error);
 
@@ -955,10 +923,12 @@ public sealed partial class S7PlcLiveBridgeTests
         public void Dispose() => IsDisposed = true;
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public IObservable<T?> Observe<T>(LogicalTagKey<T> tag) =>
             Signal.Emit(GetValue<T>(tag.Name));
 
         /// <inheritdoc/>
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public Task<T?> ReadAsync<T>(LogicalTagKey<T> tag) =>
             Task.FromResult(GetValue<T>(tag.Name));
 

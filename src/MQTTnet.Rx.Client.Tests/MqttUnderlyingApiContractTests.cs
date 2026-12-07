@@ -52,6 +52,7 @@ public sealed class MqttUnderlyingApiContractTests
     /// <param name="underlying">The underlying event owner.</param>
     /// <param name="extensions">The wrapper extensions.</param>
     /// <param name="missing">The missing wrappers.</param>
+    /// <exception cref="InvalidOperationException">Thrown when <c>eventInfo.EventHandlerType</c> is <see langword="null"/>.</exception>
     private static void CheckEvents(Type underlying, Type extensions, List<string> missing)
     {
         var methods = extensions.GetMethods(BindingFlags.Public | BindingFlags.Static);

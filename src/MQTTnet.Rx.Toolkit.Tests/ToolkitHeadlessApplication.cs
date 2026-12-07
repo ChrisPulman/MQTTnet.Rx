@@ -13,6 +13,7 @@ public static class ToolkitHeadlessApplication
 {
     /// <summary>Creates the application builder used by isolated UI tests.</summary>
     /// <returns>The headless application builder.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static AppBuilder BuildAvaloniaApp() => AppBuilder
         .Configure<App>()
         .UseHeadless(new())

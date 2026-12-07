@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Protocol;
 #if REACTIVE_SHIM
 using ModbusCreateExtensions = IoT.Driver.ModbusRx.Reactive.CreateExtensions;
@@ -34,6 +35,7 @@ public static partial class CreateExtensions
         /// <param name="startAddress">The first register address.</param>
         /// <param name="numberOfPoints">The number of registers.</param>
         /// <returns>The publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters(
             IObservable<ModbusMasterState> modbus,
             string topic,
@@ -48,6 +50,7 @@ public static partial class CreateExtensions
         /// <param name="numberOfPoints">The number of registers.</param>
         /// <param name="interval">The polling interval in milliseconds.</param>
         /// <returns>The publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters(
             IObservable<ModbusMasterState> modbus,
             string topic,
@@ -70,6 +73,7 @@ public static partial class CreateExtensions
         /// <param name="interval">The polling interval in milliseconds.</param>
         /// <param name="qos">The MQTT quality of service.</param>
         /// <returns>The publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters(
             IObservable<ModbusMasterState> modbus,
             string topic,
@@ -114,6 +118,7 @@ public static partial class CreateExtensions
         /// <param name="startAddress">The first register address.</param>
         /// <param name="numberOfPoints">The number of registers.</param>
         /// <returns>The publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters(
             IObservable<ModbusMasterState> modbus,
             string topic,
@@ -128,6 +133,7 @@ public static partial class CreateExtensions
         /// <param name="numberOfPoints">The number of registers.</param>
         /// <param name="interval">The polling interval in milliseconds.</param>
         /// <returns>The publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters(
             IObservable<ModbusMasterState> modbus,
             string topic,
@@ -150,6 +156,7 @@ public static partial class CreateExtensions
         /// <param name="interval">The polling interval in milliseconds.</param>
         /// <param name="qos">The MQTT quality of service.</param>
         /// <returns>The publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters(
             IObservable<ModbusMasterState> modbus,
             string topic,
@@ -194,6 +201,7 @@ public static partial class CreateExtensions
         /// <param name="startAddress">The first input address.</param>
         /// <param name="numberOfPoints">The number of inputs.</param>
         /// <returns>The publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishInputs(
             IObservable<ModbusMasterState> modbus,
             string topic,
@@ -208,6 +216,7 @@ public static partial class CreateExtensions
         /// <param name="numberOfPoints">The number of inputs.</param>
         /// <param name="interval">The polling interval in milliseconds.</param>
         /// <returns>The publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishInputs(
             IObservable<ModbusMasterState> modbus,
             string topic,
@@ -230,6 +239,7 @@ public static partial class CreateExtensions
         /// <param name="interval">The polling interval in milliseconds.</param>
         /// <param name="qos">The MQTT quality of service.</param>
         /// <returns>The publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishInputs(
             IObservable<ModbusMasterState> modbus,
             string topic,
@@ -274,6 +284,7 @@ public static partial class CreateExtensions
         /// <param name="startAddress">The first coil address.</param>
         /// <param name="numberOfPoints">The number of coils.</param>
         /// <returns>The publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishCoils(
             IObservable<ModbusMasterState> modbus,
             string topic,
@@ -288,6 +299,7 @@ public static partial class CreateExtensions
         /// <param name="numberOfPoints">The number of coils.</param>
         /// <param name="interval">The polling interval in milliseconds.</param>
         /// <returns>The publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishCoils(
             IObservable<ModbusMasterState> modbus,
             string topic,
@@ -310,6 +322,7 @@ public static partial class CreateExtensions
         /// <param name="interval">The polling interval in milliseconds.</param>
         /// <param name="qos">The MQTT quality of service.</param>
         /// <returns>The publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishCoils(
             IObservable<ModbusMasterState> modbus,
             string topic,
@@ -354,6 +367,7 @@ public static partial class CreateExtensions
         /// <param name="topic">The MQTT topic.</param>
         /// <param name="payloadFactory">Creates the MQTT payload.</param>
         /// <returns>The publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>(
             IObservable<ModbusReaderState> reader,
             string topic,
@@ -368,6 +382,7 @@ public static partial class CreateExtensions
         /// <param name="payloadFactory">Creates the MQTT payload.</param>
         /// <param name="qos">The MQTT quality of service.</param>
         /// <returns>The publish result sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>(
             IObservable<ModbusReaderState> reader,
             string topic,

@@ -29,6 +29,7 @@ namespace MQTTnet.Rx.Client;
 /// <param name="TopicAlias">The MQTT topic alias metadata.</param>
 /// <param name="Dup">A value indicating whether this is a duplicate delivery.</param>
 /// <param name="UserProperties">The MQTT user properties decoded for display.</param>
+[System.Diagnostics.DebuggerDisplay("ReceivedMqttMessage: {CorrelationDataHex}")]
 public sealed record ReceivedMqttMessage(
     DateTimeOffset Timestamp,
     string Source,

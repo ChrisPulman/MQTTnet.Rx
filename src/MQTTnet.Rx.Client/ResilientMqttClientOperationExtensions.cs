@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Packets;
 using ReactiveUI.Primitives.Async;
 #if REACTIVE_SHIM
@@ -61,10 +62,12 @@ public static class ResilientMqttClientOperationExtensions
 
         /// <summary>Sends a ping when subscribed.</summary>
         /// <returns>A cold ping operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxUnit> Ping() => FromTask(client.PingAsync);
 
         /// <summary>Sends a ping through an asynchronous observable.</summary>
         /// <returns>A cold asynchronous ping operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RxUnit> ObservePing() => FromTaskSignal(client.PingAsync);
 
         /// <summary>Starts the resilient client with prebuilt options.</summary>
@@ -109,21 +112,25 @@ public static class ResilientMqttClientOperationExtensions
 
         /// <summary>Stops the resilient client with a clean disconnect.</summary>
         /// <returns>A cold stop operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxUnit> Stop() => client.Stop(true);
 
         /// <summary>Stops the resilient client.</summary>
         /// <param name="cleanDisconnect">Whether to perform a clean MQTT disconnect.</param>
         /// <returns>A cold stop operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxUnit> Stop(bool cleanDisconnect) =>
             FromTask(() => client.StopAsync(cleanDisconnect));
 
         /// <summary>Stops the resilient client asynchronously with a clean disconnect.</summary>
         /// <returns>A cold asynchronous stop operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RxUnit> ObserveStop() => client.ObserveStop(true);
 
         /// <summary>Stops the resilient client asynchronously.</summary>
         /// <param name="cleanDisconnect">Whether to perform a clean MQTT disconnect.</param>
         /// <returns>A cold asynchronous stop operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RxUnit> ObserveStop(bool cleanDisconnect) =>
             FromTaskSignal(() => client.StopAsync(cleanDisconnect));
 
@@ -167,6 +174,7 @@ public static class ResilientMqttClientOperationExtensions
     /// <summary>Wraps a task as a cold observable operation.</summary>
     /// <param name="operation">The task factory.</param>
     /// <returns>A cold observable operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<RxUnit> FromTask(Func<Task> operation) => Signal.FromAsync(async () =>
     {
         await operation().ConfigureAwait(false);
@@ -176,6 +184,7 @@ public static class ResilientMqttClientOperationExtensions
     /// <summary>Wraps a task as a cold asynchronous observable operation.</summary>
     /// <param name="operation">The task factory.</param>
     /// <returns>A cold asynchronous observable operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservableAsync<RxUnit> FromTaskSignal(Func<Task> operation) =>
         SignalAsync.FromAsync(async _ =>
         {

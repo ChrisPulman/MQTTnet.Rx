@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives.Async;
 #if REACTIVE_SHIM
 using ReactiveUI.Primitives.Reactive.Signals;
@@ -53,16 +54,19 @@ public static class ResilientMqttClientPropertyExtensions
 
         /// <summary>Captures every resilient-client property once per subscription.</summary>
         /// <returns>A cold resilient-client property snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ResilientMqttClientProperties> PropertySnapshots() =>
             client.Property(static value => value.Properties());
 
         /// <summary>Captures every resilient-client property once per asynchronous subscription.</summary>
         /// <returns>A cold asynchronous resilient-client property snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ResilientMqttClientProperties> ObservePropertySnapshots() =>
             client.ObserveProperty(static value => value.Properties());
 
         /// <summary>Observes subscription changes synchronously.</summary>
         /// <returns>A synchronous observable sequence of subscription changes.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<SubscriptionsChangedEventArgs> SubscriptionsChanged() =>
             Signal.Create<SubscriptionsChangedEventArgs>(observer =>
                 client.RegisterSubscriptionsChangedHandler((eventArgs, _) =>

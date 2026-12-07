@@ -11,6 +11,7 @@ namespace MQTTnet.Rx.Client;
 /// <summary>Provides data for a publish request that can be accepted or rejected.</summary>
 /// <param name="applicationMessage">The application message associated with the intercepted publish event. Cannot be
 /// null.</param>
+[System.Diagnostics.DebuggerDisplay("InterceptingPublishMessageEventArgs: {ApplicationMessage}")]
 public sealed class InterceptingPublishMessageEventArgs(
     ResilientMqttApplicationMessage applicationMessage) : EventArgs
 {

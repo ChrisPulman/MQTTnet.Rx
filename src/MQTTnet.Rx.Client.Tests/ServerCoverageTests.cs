@@ -40,10 +40,7 @@ public class ServerCoverageTests
     [Test]
     public async Task RetainedMessageModel_RoundTripsAllPropertiesAsync()
     {
-        var userProperties = new List<MqttUserProperty>
-        {
-            new("key", new ReadOnlyMemory<byte>("value"u8.ToArray())),
-        };
+        var userProperties = new List<MqttUserProperty> { new("key", new ReadOnlyMemory<byte>("value"u8.ToArray())), };
         var message = new MqttApplicationMessage
         {
             Topic = "coverage/topic",

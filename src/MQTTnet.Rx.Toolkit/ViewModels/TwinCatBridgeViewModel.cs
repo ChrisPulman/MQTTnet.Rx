@@ -57,7 +57,7 @@ internal sealed partial class TwinCatBridgeViewModel : ViewModelBase
     private string _configurationJson = string.Empty;
 
     /// <summary>Gets whether this build supports the Windows ADS driver.</summary>
-    public bool IsSupported =>
+    public bool IsSupported { get; } =
 #if WINDOWS
         true;
 #else
@@ -71,12 +71,10 @@ internal sealed partial class TwinCatBridgeViewModel : ViewModelBase
 #if WINDOWS
     /// <summary>Exports a reusable core-library configuration.</summary>
     /// <returns>The serialized TwinCAT structure settings.</returns>
-    internal string ExportConfiguration()
-    {
-        return JsonSerializer.Serialize(BuildOptions(), ConfigurationSerializerOptions);
-    }
+    internal string ExportConfiguration() => JsonSerializer.Serialize(BuildOptions(), ConfigurationSerializerOptions);
 
     /// <summary>Applies a core-library configuration to the editor.</summary>
+    /// <exception cref="FormatException">Thrown when <c>JsonSerializer.Deserialize&lt;TwinCatStructureOptions&gt;(ConfigurationJson)</c> is <see langword="null"/>.</exception>
     internal void ImportConfiguration()
     {
         var options = JsonSerializer.Deserialize<TwinCatStructureOptions>(ConfigurationJson)

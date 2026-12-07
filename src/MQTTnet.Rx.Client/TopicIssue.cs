@@ -13,6 +13,7 @@ namespace MQTTnet.Rx.Client;
 /// <param name="Topic">The MQTT topic related to the diagnostic.</param>
 /// <param name="Kind">The diagnostic category.</param>
 /// <param name="Detail">The human-readable diagnostic detail.</param>
+[System.Diagnostics.DebuggerDisplay("TopicIssue: {ToString(),nq}")]
 public sealed record TopicIssue(
     DateTimeOffset Timestamp,
     string Topic,

@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Server;
 
 #if REACTIVE_SHIM
@@ -49,11 +50,13 @@ public static class MqttSessionStatusExtensions
 
         /// <summary>Captures every public session property once per subscription.</summary>
         /// <returns>A cold session-property snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttSessionStatusProperties> PropertySnapshots() =>
             session.Property(static value => value.Properties());
 
         /// <summary>Captures every public session property once per asynchronous subscription.</summary>
         /// <returns>A cold asynchronous session-property snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttSessionStatusProperties> ObservePropertySnapshots() =>
             session.ObserveProperty(static value => value.Properties());
 
@@ -89,6 +92,7 @@ public static class MqttSessionStatusExtensions
 
         /// <summary>Clears queued application messages when subscribed.</summary>
         /// <returns>A cold clear operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> ClearApplicationMessagesQueue() =>
             CreateObservable.FromTask(cancellationToken =>
             {
@@ -98,6 +102,7 @@ public static class MqttSessionStatusExtensions
 
         /// <summary>Clears queued application messages through an asynchronous observable.</summary>
         /// <returns>A cold asynchronous clear operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RxVoid> ObserveClearApplicationMessagesQueue() =>
             CreateObservable.FromTaskSignal(cancellationToken =>
             {
@@ -107,6 +112,7 @@ public static class MqttSessionStatusExtensions
 
         /// <summary>Deletes the session when subscribed.</summary>
         /// <returns>A cold delete operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> Delete() =>
             CreateObservable.FromTask(cancellationToken =>
             {
@@ -116,6 +122,7 @@ public static class MqttSessionStatusExtensions
 
         /// <summary>Deletes the session through an asynchronous observable.</summary>
         /// <returns>A cold asynchronous delete operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RxVoid> ObserveDelete() =>
             CreateObservable.FromTaskSignal(cancellationToken =>
             {

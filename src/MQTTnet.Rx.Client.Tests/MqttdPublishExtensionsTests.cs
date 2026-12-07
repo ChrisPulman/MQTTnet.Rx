@@ -356,8 +356,5 @@ public sealed class MqttdPublishExtensionsTests
 
     /// <summary>Configures a message with JSON content metadata.</summary>
     /// <param name="builder">The builder to configure.</param>
-    private static void ConfigureJsonContentType(MqttApplicationMessageBuilder builder)
-    {
-        _ = builder.WithContentType("application/json");
-    }
+    private static void ConfigureJsonContentType(MqttApplicationMessageBuilder builder) => _ = builder.WithContentType("application/json");
 }

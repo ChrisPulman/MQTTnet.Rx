@@ -74,9 +74,6 @@ public sealed class TwinCatReactiveSurfaceBehaviorTests
     /// <summary>The correlation id used by read publisher tests.</summary>
     private const string ReadCorrelationId = "read-id";
 
-    /// <summary>The private read helper method name.</summary>
-    private const string ReadOnceMethodName = "ReadOnce";
-
     /// <summary>The simulated TwinCAT runtime port.</summary>
     private const int TwinCatPort = 851;
 
@@ -163,9 +160,6 @@ public sealed class TwinCatReactiveSurfaceBehaviorTests
 
     /// <summary>The value written through the resilient correlated subscription.</summary>
     private const int ResilientCorrelatedWriteValue = 126;
-
-    /// <summary>The value used by the static Create hash forwarder.</summary>
-    private const int StaticHashValue = 201;
 
     /// <summary>The value used by the static Create write forwarder.</summary>
     private const int StaticWriteValue = 202;
@@ -264,11 +258,7 @@ public sealed class TwinCatReactiveSurfaceBehaviorTests
             StructureArraySecondValue,
             StructureArrayThirdValue,
         };
-        structure[ObjectMemberName] = new Dictionary<string, int>
-        {
-            ["alpha"] = StructureObjectAlphaValue,
-            ["beta"] = StructureObjectBetaValue,
-        };
+        structure[ObjectMemberName] = new Dictionary<string, int> { ["alpha"] = StructureObjectAlphaValue, ["beta"] = StructureObjectBetaValue, };
         structure[DecimalMemberName] = StructureDecimalValue;
         using var memberWrite = clients.SubscribeTcStructMember(
             "twincat/struct/member/in",
@@ -354,6 +344,7 @@ public sealed class TwinCatReactiveSurfaceBehaviorTests
 
     /// <summary>Writes MQTT payloads through the underlying TwinCAT attached-structure transaction.</summary>
     /// <returns>A task that represents the asynchronous TUnit assertions.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>TwinCatStructureExtensions.CreateStruct(ads, WritableStructVariable)</c> is <see langword="null"/>.</exception>
     [Test]
     public async Task RawStructWrite_WithAttachedTwinCatStructure_WritesClonedStructureToAdsAsync()
     {
@@ -421,11 +412,7 @@ public sealed class TwinCatReactiveSurfaceBehaviorTests
 
         ads.SetValue(ScalarVariable, ResilientCorrelatedWriteValue);
         structure[MemberName] = ResilientCorrelatedWriteValue;
-        structure[ObjectMemberName] = new Dictionary<string, int>
-        {
-            ["alpha"] = StructureObjectAlphaValue,
-            ["beta"] = StructureObjectBetaValue,
-        };
+        structure[ObjectMemberName] = new Dictionary<string, int> { ["alpha"] = StructureObjectAlphaValue, ["beta"] = StructureObjectBetaValue, };
 
         await AssertPublishedPayloadAsync(mqtt, "twincat/resilient/struct", StructureObjectPayload);
         await AssertPublishedPayloadAsync(mqtt, "twincat/resilient/logical/read", InitialScalarPayload);
@@ -805,7 +792,8 @@ public sealed class TwinCatReactiveSurfaceBehaviorTests
             "twincat/static/hash",
             MemberName,
             hashContract).Subscribe(new IgnoringObserver<MqttClientPublishResult>());
-        hash[MemberName] = StaticHashValue;
+        const int staticHashValue = 201;
+        hash[MemberName] = staticHashValue;
 #endif
         using var writer = clients.SubscribeTcTag("twincat/static/write", ScalarVariable, adsContract, ParsePayload);
 
@@ -885,31 +873,18 @@ public sealed class TwinCatReactiveSurfaceBehaviorTests
     /// <param name="values">The values to write.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The reflected write task.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static Task<IReadOnlyList<TagOperationResult<LogicalTagValue>>> InvokeWriteLogicalTagsAsync(
         TwinCatLogicalTagClient tags,
         IReadOnlyCollection<LogicalTagValue> values,
-        CancellationToken cancellationToken)
-    {
-        var method = typeof(TwinCatCreateExtensions).GetMethod(
-            "WriteLogicalTagsAsync",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
-            ?? throw new MissingMethodException(typeof(TwinCatCreateExtensions).FullName, "WriteLogicalTagsAsync");
-        return (Task<IReadOnlyList<TagOperationResult<LogicalTagValue>>>)method.Invoke(
-            null,
-            [tags, values, cancellationToken])!;
-    }
+        CancellationToken cancellationToken) => TwinCatLogicalTagWriter.WriteLogicalTagsAsync(tags, values, cancellationToken);
 
     /// <summary>Creates a connected in-memory ADS client with a scalar symbol.</summary>
     /// <returns>The connected deterministic ADS client.</returns>
     private static InMemoryAdsClient CreateAdsClient()
     {
         var ads = new InMemoryAdsClient();
-        var settings = new Settings
-        {
-            AdsAddress = "in-memory",
-            Port = TwinCatPort,
-            SettingsId = "twincat-task10",
-        };
+        var settings = new Settings { AdsAddress = "in-memory", Port = TwinCatPort, SettingsId = "twincat-task10", };
         TwinCatCoreExtensions.AddNotification(settings, ScalarVariable);
         TwinCatCoreExtensions.AddNotification(settings, ArrayVariable);
         TwinCatCoreExtensions.AddNotification(settings, WritableStructVariable);
@@ -976,15 +951,9 @@ public sealed class TwinCatReactiveSurfaceBehaviorTests
     /// <param name="plcVariable">The PLC variable.</param>
     /// <param name="id">The optional correlation id.</param>
     /// <returns>The reflected observable.</returns>
-    private static IObservable<T> InvokeScalarReadOnce<T>(IRxTcAdsClient plc, string plcVariable, string? id)
-    {
-        var method = typeof(TwinCatCreateExtensions).GetMethod(
-            ReadOnceMethodName,
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static,
-            [typeof(IRxTcAdsClient), typeof(string), typeof(string)])
-            ?? throw new MissingMethodException(typeof(TwinCatCreateExtensions).FullName, ReadOnceMethodName);
-        return (IObservable<T>)method.MakeGenericMethod(typeof(T)).Invoke(null, [plc, plcVariable, id])!;
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static IObservable<T> InvokeScalarReadOnce<T>(IRxTcAdsClient plc, string plcVariable, string? id) =>
+        TwinCatCreateExtensions.ReadOnce<T>(plc, plcVariable, id);
 
     /// <summary>Invokes the private array read helper.</summary>
     /// <typeparam name="T">The read value type.</typeparam>
@@ -993,24 +962,18 @@ public sealed class TwinCatReactiveSurfaceBehaviorTests
     /// <param name="arrayLength">The requested array length.</param>
     /// <param name="id">The optional correlation id.</param>
     /// <returns>The reflected observable.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static IObservable<T> InvokeArrayReadOnce<T>(
         IRxTcAdsClient plc,
         string plcVariable,
         int arrayLength,
-        string? id)
-    {
-        var method = typeof(TwinCatCreateExtensions).GetMethod(
-            ReadOnceMethodName,
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static,
-            [typeof(IRxTcAdsClient), typeof(string), typeof(int), typeof(string)])
-            ?? throw new MissingMethodException(typeof(TwinCatCreateExtensions).FullName, ReadOnceMethodName);
-        return (IObservable<T>)method.MakeGenericMethod(typeof(T)).Invoke(null, [plc, plcVariable, arrayLength, id])!;
-    }
+        string? id) => TwinCatCreateExtensions.ReadOnce<T>(plc, plcVariable, arrayLength, id);
 
     /// <summary>Captures a subscription-time failure.</summary>
     /// <typeparam name="T">The observable value type.</typeparam>
     /// <param name="source">The source expected to fail on subscribe.</param>
     /// <returns>The captured exception.</returns>
+    /// <exception cref="InvalidOperationException">The source did not reject subscription.</exception>
     private static Exception CaptureSubscribeFailure<T>(IObservable<T> source)
     {
         try
@@ -1110,6 +1073,7 @@ public sealed class TwinCatReactiveSurfaceBehaviorTests
     /// <param name="processed">The processed-message signal.</param>
     /// <param name="managed">The managed MQTT message.</param>
     /// <returns>A task that represents the publication.</returns>
+    /// <exception cref="InvalidOperationException">Thrown when <c>managed.ApplicationMessage</c> is <see langword="null"/>.</exception>
     private static async Task PublishResilientMessageAsync(
         MockMqttClient internalClient,
         TestSignal<ApplicationMessageProcessedEventArgs> processed,

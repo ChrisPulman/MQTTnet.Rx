@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Diagnostics.PacketInspection;
 using MQTTnet.LowLevelClient;
 using MQTTnet.Packets;
@@ -51,26 +52,31 @@ public static class LowLevelMqttClientOperationExtensions
 
         /// <summary>Captures all public low-level client properties once per subscription.</summary>
         /// <returns>A cold property snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<LowLevelMqttClientProperties> PropertySnapshots() =>
             client.Property(static value => value.Properties());
 
         /// <summary>Captures all public low-level client properties once per asynchronous subscription.</summary>
         /// <returns>A cold asynchronous property snapshot.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<LowLevelMqttClientProperties> ObservePropertySnapshots() =>
             client.ObserveProperty(static value => value.Properties());
 
         /// <summary>Reads the current connected state once per subscription.</summary>
         /// <returns>A cold connected-state projection.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<bool> IsConnectedValue() =>
             client.Property(static value => value.IsConnected);
 
         /// <summary>Reads the current connected state once per asynchronous subscription.</summary>
         /// <returns>A cold asynchronous connected-state projection.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<bool> ObserveIsConnected() =>
             client.ObserveProperty(static value => value.IsConnected);
 
         /// <summary>Observes low-level MQTT packet inspection events.</summary>
         /// <returns>An observable sequence of MQTT packet inspection events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<InspectMqttPacketEventArgs> InspectPacket() =>
             CreateObservable.FromAsyncEvent<InspectMqttPacketEventArgs>(
                 handler => client.InspectPacketAsync += handler,
@@ -78,6 +84,7 @@ public static class LowLevelMqttClientOperationExtensions
 
         /// <summary>Observes low-level MQTT packet inspection events asynchronously.</summary>
         /// <returns>An asynchronous observable sequence of MQTT packet inspection events.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<InspectMqttPacketEventArgs> ObserveInspectPacket() =>
             CreateObservable.FromAsyncEventSignal<InspectMqttPacketEventArgs>(
                 handler => client.InspectPacketAsync += handler,
@@ -113,6 +120,7 @@ public static class LowLevelMqttClientOperationExtensions
 
         /// <summary>Disconnects the low-level MQTT client when subscribed.</summary>
         /// <returns>A cold disconnect operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> Disconnect() => Signal.FromAsync(
             async cancellationToken =>
             {
@@ -122,6 +130,7 @@ public static class LowLevelMqttClientOperationExtensions
 
         /// <summary>Disconnects the low-level MQTT client through an asynchronous observable.</summary>
         /// <returns>A cold asynchronous disconnect operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RxVoid> ObserveDisconnect() => SignalAsync.FromAsync(
             async cancellationToken =>
             {
@@ -131,11 +140,13 @@ public static class LowLevelMqttClientOperationExtensions
 
         /// <summary>Receives one MQTT packet when subscribed.</summary>
         /// <returns>A cold receive operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttPacket> Receive() =>
             Signal.FromAsync(client.ReceiveAsync);
 
         /// <summary>Receives one MQTT packet through an asynchronous observable.</summary>
         /// <returns>A cold asynchronous receive operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttPacket> ObserveReceive() =>
             SignalAsync.FromAsync(cancellationToken => new ValueTask<MqttPacket>(client.ReceiveAsync(cancellationToken)));
 

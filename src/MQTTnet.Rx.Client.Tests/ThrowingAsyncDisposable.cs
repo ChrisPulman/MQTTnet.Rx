@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace MQTTnet.Rx.Client.Tests;
 
 /// <summary>Signals subscription and raises a configured failure from asynchronous disposal.</summary>
@@ -29,5 +31,6 @@ internal sealed class ThrowingAsyncDisposable(Exception failure) : IAsyncDisposa
 
     /// <summary>Signals that this instance has been returned from source subscription.</summary>
     /// <returns>Whether this call completed the signal.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal bool SignalSubscribed() => _subscribed.TrySetResult(true);
 }

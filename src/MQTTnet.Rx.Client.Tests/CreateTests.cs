@@ -203,11 +203,8 @@ public class CreateTests
     [Test]
     public async Task CreateResilientClientOptionsBuilder_CreatesBuilderAsync()
     {
-        // Arrange
-        var factory = Create.MqttFactory;
-
         // Act
-        var builder = factory.CreateResilientClientOptionsBuilder();
+        var builder = Create.MqttFactory.CreateResilientClientOptionsBuilder();
 
         // Assert
         await Assert.That(builder).IsNotNull();

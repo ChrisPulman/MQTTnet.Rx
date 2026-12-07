@@ -42,7 +42,7 @@ public sealed partial class MainWindowViewModelTests
             await model.AddSelectedTopicDashboardTileCommand.Execute().FirstAsync();
             await Assert.That(model.DashboardTiles).Count().IsEqualTo(1);
             await model.DisposeAsync();
-            model.Dispose();
+            await Task.Run(model.Dispose);
             await model.DisposeAsync();
             await Assert.That(model.DashboardTiles).IsEmpty();
         }

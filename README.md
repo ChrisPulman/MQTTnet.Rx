@@ -76,7 +76,7 @@ Choose one column for an application. A `.Reactive` package compiles the same so
 
 The SerialPort and TwinCAT reactive package IDs retain their historical names; their namespaces follow the consistent `MQTTnet.Rx.*.Reactive` pattern.
 
-All packages target .NET 8, .NET 9, .NET 10, and .NET 11. TwinCAT targets the Windows-specific `net8.0-windows10.0.19041` through `net11.0-windows10.0.19041` frameworks.
+All packages target .NET 10 and .NET 11. TwinCAT targets `net10.0-windows10.0.19041` and `net11.0-windows10.0.19041`.
 
 Industrial packages bring in the matching `IoT-Driver.*` package and `MQTTnet.Rx.Client` transitively. Their `.Reactive` siblings bring in the matching `IoT-Driver.*.Reactive` and client `.Reactive` packages.
 
@@ -3398,7 +3398,7 @@ dotnet build src/MQTTnet.Rx.slnx -c Release
 
 Use a fresh results directory for each run. The runner evaluates each test project's target frameworks, invokes its compiled test assembly with Microsoft Testing Platform coverage, and checks every shipping assembly for 100% line and branch coverage. It fails on missing assemblies and individual uncovered entries, even if aggregate percentages round up to 100%. Test assertions use TUnit.
 
-The pinned SDK may be installed separately from the .NET runtimes. If the SDK-local runtime host cannot locate the .NET 8–10 runtimes, pass the host where those runtimes are installed:
+The pinned SDK may be installed separately from the .NET runtimes. If the SDK-local runtime host cannot locate the required .NET 10 and 11 runtimes, pass the host where those runtimes are installed:
 
 ```powershell
 ./src/eng/test-coverage.ps1 -DotNetHost 'C:\Program Files\dotnet\dotnet.exe' -ResultsDirectory ./artifacts/coverage-current

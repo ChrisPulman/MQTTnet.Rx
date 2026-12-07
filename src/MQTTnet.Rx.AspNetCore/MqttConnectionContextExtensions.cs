@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.AspNetCore.Reactive;
 #else
@@ -36,6 +38,7 @@ public static class MqttConnectionContextExtensions
 
         /// <summary>Creates a cold observable that connects when subscribed.</summary>
         /// <returns>A connection operation sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> Connect() => SignalFactory.FromAsync(
             async cancellationToken =>
             {
@@ -45,6 +48,7 @@ public static class MqttConnectionContextExtensions
 
         /// <summary>Creates a cold asynchronous observable that connects when subscribed.</summary>
         /// <returns>An asynchronous connection operation sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RxVoid> ConnectSignal() => SignalAsync.FromAsync(
             async cancellationToken =>
             {
@@ -54,6 +58,7 @@ public static class MqttConnectionContextExtensions
 
         /// <summary>Creates a cold observable that disconnects when subscribed.</summary>
         /// <returns>A disconnection operation sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxVoid> Disconnect() => SignalFactory.FromAsync(
             async cancellationToken =>
             {
@@ -63,6 +68,7 @@ public static class MqttConnectionContextExtensions
 
         /// <summary>Creates a cold asynchronous observable that disconnects when subscribed.</summary>
         /// <returns>An asynchronous disconnection operation sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<RxVoid> DisconnectSignal() => SignalAsync.FromAsync(
             async cancellationToken =>
             {
@@ -72,11 +78,13 @@ public static class MqttConnectionContextExtensions
 
         /// <summary>Creates a cold observable that receives one packet when subscribed.</summary>
         /// <returns>A packet receive operation sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttPacket> ReceivePacket() =>
             SignalFactory.FromAsync(connection.ReceivePacketAsync);
 
         /// <summary>Creates a cold asynchronous observable that receives one packet when subscribed.</summary>
         /// <returns>An asynchronous packet receive operation sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttPacket> ReceivePacketSignal() => SignalAsync.FromAsync(
             cancellationToken => new ValueTask<MqttPacket>(connection.ReceivePacketAsync(cancellationToken)));
 

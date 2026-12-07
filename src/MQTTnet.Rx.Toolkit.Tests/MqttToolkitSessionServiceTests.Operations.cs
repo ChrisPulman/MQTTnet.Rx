@@ -114,6 +114,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     /// <summary>Creates a loopback broker controlled by a test.</summary>
     /// <param name="port">The loopback port.</param>
     /// <returns>The unstarted broker.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static MqttServer CreateExternalBroker(int port) => new MqttServerFactory().CreateMqttServer(
         new MqttServerOptionsBuilder().WithDefaultEndpoint().WithDefaultEndpointBoundIPAddress(IPAddress.Loopback)
             .WithDefaultEndpointBoundIPV6Address(IPAddress.IPv6Loopback).WithDefaultEndpointPort(port).Build());
@@ -121,6 +122,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     /// <summary>Creates options for an independently owned broker.</summary>
     /// <param name="port">The loopback port.</param>
     /// <returns>The client options.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static MqttClientOptions CreateExternalOptions(int port) =>
         new MqttClientOptionsBuilder().WithTcpServer(IPAddress.Loopback.ToString(), port)
             .WithProtocolVersion(MQTTnet.Formatter.MqttProtocolVersion.V500).WithClientId("toolkit-external").Build();

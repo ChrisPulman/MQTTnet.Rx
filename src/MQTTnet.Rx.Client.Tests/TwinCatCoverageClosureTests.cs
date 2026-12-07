@@ -84,7 +84,7 @@ public sealed class TwinCatCoverageClosureTests
         using var hash = new HashTableRx(useUpperCase: false);
         hash.Add(HashVariable, 0);
         IRxTcAdsClient adsContract = ads;
-        IHashTableRx hashContract = hash;
+        var hashContract = hash;
         var raw = SignalAsync.None<IMqttClient>();
         var resilient = SignalAsync.None<IResilientMqttClient>();
 
@@ -167,12 +167,7 @@ public sealed class TwinCatCoverageClosureTests
     private static InMemoryAdsClient CreateAdsClient()
     {
         var ads = new InMemoryAdsClient();
-        var settings = new Settings
-        {
-            AdsAddress = "in-memory",
-            Port = TwinCatPort,
-            SettingsId = "twincat-coverage-closure",
-        };
+        var settings = new Settings { AdsAddress = "in-memory", Port = TwinCatPort, SettingsId = "twincat-coverage-closure", };
         TwinCatCoreExtensions.AddNotification(settings, AdsVariable);
         _ = ads.RegisterSymbol(AdsVariable, 0);
         ads.Connect(settings);

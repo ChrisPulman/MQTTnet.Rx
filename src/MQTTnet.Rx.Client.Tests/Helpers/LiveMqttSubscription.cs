@@ -8,6 +8,7 @@ using MQTTnet.Server;
 namespace MQTTnet.Rx.Client.Tests.Helpers;
 
 /// <summary>Owns one live probe subscription and captures its first matching message.</summary>
+[System.Diagnostics.DebuggerDisplay("LiveMqttSubscription: {MessageReceived}")]
 public sealed class LiveMqttSubscription : IAsyncDisposable
 {
     /// <summary>The subscribed client.</summary>
@@ -95,13 +96,15 @@ public sealed class LiveMqttSubscription : IAsyncDisposable
         _ = _subscriptionReady.TrySetCanceled();
         _ = _messageReceived.TrySetCanceled();
 
-        if (_client.IsConnected)
+        if (!_client.IsConnected)
         {
-            var options = new MqttClientUnsubscribeOptionsBuilder()
-                .WithTopicFilter(_topic)
-                .Build();
-            _ = await _client.UnsubscribeAsync(options, CancellationToken.None).ConfigureAwait(false);
+            return;
         }
+
+        var options = new MqttClientUnsubscribeOptionsBuilder()
+            .WithTopicFilter(_topic)
+            .Build();
+        _ = await _client.UnsubscribeAsync(options, CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <summary>Stores the SUBACK and awaits the server-side subscription event.</summary>

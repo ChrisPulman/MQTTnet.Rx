@@ -138,10 +138,7 @@ public sealed class MqttCompleteMessagePublishingTests
         }
         else
         {
-            using var client = new ScriptedMqttClient
-            {
-                PublishHandler = (_, _) => Task.FromException<MqttClientPublishResult>(failure),
-            };
+            using var client = new ScriptedMqttClient { PublishHandler = (_, _) => Task.FromException<MqttClientPublishResult>(failure), };
             var clients = Signal.Emit<IMqttClient>(client);
             var operation = asynchronous
                 ? clients.ToSignal().PublishMessage(messages.ToSignal()).ToObservable()
@@ -176,7 +173,7 @@ public sealed class MqttCompleteMessagePublishingTests
         var subscription = operation.Subscribe();
         var token = await entered.Task.WaitAsync(Timeout);
         var canceled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        await using var registration = token.Register(
+        await using var registration = token.UnsafeRegister(
             static state =>
             {
                 if (state is TaskCompletionSource<bool> completion)
@@ -233,6 +230,7 @@ public sealed class MqttCompleteMessagePublishingTests
 
     /// <summary>Creates a message carrying MQTT 5 metadata and non-default delivery settings.</summary>
     /// <returns>The complete message.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static MqttApplicationMessage CreateMessage() => new MqttApplicationMessageBuilder()
         .WithTopic("features/complete")
         .WithPayload(Payload)

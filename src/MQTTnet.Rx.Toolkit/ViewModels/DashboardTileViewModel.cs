@@ -126,13 +126,15 @@ internal sealed partial class DashboardTileViewModel : ViewModelBase
             BooleanValue = parsedBool;
         }
 
-        if (PayloadInspector.TryParseFiniteNumber(message.Payload, out var parsedNumber))
+        if (!PayloadInspector.TryParseFiniteNumber(message.Payload, out var parsedNumber))
         {
-            NumericValue = parsedNumber;
-            if (parsedNumber > Maximum)
-            {
-                Maximum = Math.Ceiling(parsedNumber + GaugeMaximumExpansion);
-            }
+            return;
+        }
+
+        NumericValue = parsedNumber;
+        if (parsedNumber > Maximum)
+        {
+            Maximum = Math.Ceiling(parsedNumber + GaugeMaximumExpansion);
         }
     }
 
@@ -182,18 +184,22 @@ internal sealed partial class DashboardTileViewModel : ViewModelBase
 
     /// <summary>Publishes the editable tile value.</summary>
     /// <returns>A task that completes when the publish callback has completed.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [ReactiveCommand]
     private Task PublishTileAsync() => _publishAsync(this);
 
     /// <summary>Removes this dashboard tile.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [ReactiveCommand]
     private void RemoveTile() => _remove(this);
 
     /// <summary>Moves this dashboard tile one position left.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [ReactiveCommand]
     private void MoveLeft() => _move(this, -1);
 
     /// <summary>Moves this dashboard tile one position right.</summary>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     [ReactiveCommand]
     private void MoveRight() => _move(this, 1);
 }

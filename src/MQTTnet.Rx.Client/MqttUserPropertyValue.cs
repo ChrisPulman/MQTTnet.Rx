@@ -11,4 +11,5 @@ namespace MQTTnet.Rx.Client;
 /// <summary>Represents one MQTT user property while preserving duplicate property names.</summary>
 /// <param name="Name">The MQTT user property name.</param>
 /// <param name="Value">The decoded MQTT user property value.</param>
+[System.Diagnostics.DebuggerDisplay("MqttUserPropertyValue: {ToString(),nq}")]
 public sealed record MqttUserPropertyValue(string Name, string Value);

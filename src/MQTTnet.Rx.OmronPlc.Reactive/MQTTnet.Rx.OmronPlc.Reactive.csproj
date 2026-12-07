@@ -28,4 +28,9 @@
              Exclude="..\MQTTnet.Rx.OmronPlc\bin\**\*.cs;..\MQTTnet.Rx.OmronPlc\obj\**\*.cs"
              Link="%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MQTTnet.Rx.Client.Tests" />
+    <InternalsVisibleTo Include="MQTTnet.Rx.Client.Reactive.Tests" />
+  </ItemGroup>
+
 </Project>

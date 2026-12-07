@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers;
+using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.Client.Reactive.MemoryEfficient;
@@ -28,6 +29,7 @@ public static class BufferPool
 
     /// <summary>Rents a byte array from the pool using the default buffer size.</summary>
     /// <returns>A byte array from the pool with at least the default buffer size.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static byte[] Rent() => Pool.Rent(DefaultBufferLength);
 
     /// <summary>Rents a byte array from the pool with at least the specified minimum length.</summary>
@@ -46,6 +48,7 @@ public static class BufferPool
 
     /// <summary>Returns a previously rented byte array to the pool without clearing its contents.</summary>
     /// <param name="array">The array to return to the pool. If null, the method does nothing.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Return(byte[]? array) => Return(array, clearArray: false);
 
     /// <summary>Returns a previously rented byte array to the pool.</summary>

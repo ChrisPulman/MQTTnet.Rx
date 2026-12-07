@@ -8,14 +8,14 @@ namespace MQTTnet.Rx.Toolkit.Models;
 internal enum CertificateSelectionMode
 {
     /// <summary>Let MQTTnet and the platform select a certificate.</summary>
-    Automatic,
+    Automatic = 0,
 
     /// <summary>Select the first available local certificate.</summary>
-    First,
+    First = 1,
 
     /// <summary>Select a configured certificate thumbprint.</summary>
-    Thumbprint,
+    Thumbprint = 2,
 
     /// <summary>Use an injected certificate selection callback.</summary>
-    Callback,
+    Callback = 3,
 }

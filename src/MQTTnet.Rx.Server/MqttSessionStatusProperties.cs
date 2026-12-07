@@ -15,6 +15,7 @@ namespace MQTTnet.Rx.Server;
 /// <param name="Id">The session identifier.</param>
 /// <param name="Items">A copy of the session items.</param>
 /// <param name="PendingApplicationMessagesCount">The pending application-message count.</param>
+[System.Diagnostics.DebuggerDisplay("MqttSessionStatusProperties: {ToString(),nq}")]
 public sealed record MqttSessionStatusProperties(
     DateTimeOffset CreatedTimestamp,
     DateTimeOffset? DisconnectedTimestamp,

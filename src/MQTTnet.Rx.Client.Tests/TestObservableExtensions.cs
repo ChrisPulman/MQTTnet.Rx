@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 namespace MQTTnet.Rx.Client.Tests;
 
 /// <summary>Provides subscription overloads that work with both Primitives variants.</summary>
@@ -32,17 +34,20 @@ internal static class TestObservableExtensions
     {
         /// <summary>Subscribes without observing notifications.</summary>
         /// <returns>The subscription lifetime.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal IDisposable Subscribe() => Subscribe(observable, onNext: null, onError: null, onCompleted: null);
 
         /// <summary>Subscribes with a value callback.</summary>
         /// <param name="onNext">The value callback.</param>
         /// <returns>The subscription lifetime.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal IDisposable Subscribe(Action<T> onNext) => Subscribe(observable, onNext, onError: null, onCompleted: null);
 
         /// <summary>Subscribes with value and error callbacks.</summary>
         /// <param name="onNext">The optional value callback.</param>
         /// <param name="onError">The optional error callback.</param>
         /// <returns>The subscription lifetime.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal IDisposable Subscribe(Action<T>? onNext, Action<Exception>? onError) =>
             Subscribe(observable, onNext, onError, onCompleted: null);
 
@@ -66,6 +71,7 @@ internal static class TestObservableExtensions
     private sealed class DelegatingObserver<T>(Action<T>? onNext, Action<Exception>? onError, Action? onCompleted) : IObserver<T>
     {
         /// <summary>Handles normal completion.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnCompleted() => onCompleted?.Invoke();
 
         /// <summary>Handles a terminal error.</summary>
@@ -83,6 +89,7 @@ internal static class TestObservableExtensions
 
         /// <summary>Handles a value notification.</summary>
         /// <param name="value">The emitted value.</param>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(T value) => onNext?.Invoke(value);
     }
 }

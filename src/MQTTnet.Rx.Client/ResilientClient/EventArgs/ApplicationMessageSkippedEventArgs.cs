@@ -10,6 +10,7 @@ namespace MQTTnet.Rx.Client;
 
 /// <summary>Provides data for the event that occurs when an application message is skipped during processing.</summary>
 /// <param name="applicationMessage">The application message that was skipped. Cannot be null.</param>
+[System.Diagnostics.DebuggerDisplay("ApplicationMessageSkippedEventArgs: {ApplicationMessage}")]
 public sealed class ApplicationMessageSkippedEventArgs(
     ResilientMqttApplicationMessage applicationMessage) : EventArgs
 {

@@ -36,11 +36,6 @@ public static class ObservableAsyncCreateExtensions
         }
 
         /// <summary>Subscribes to MQTT and writes parsed payloads to a Mitsubishi logical tag.</summary>
-        /// <remarks>
-        /// Writes are serialized in receive order. The returned disposable owns the converted MQTT subscription and
-        /// cancels queued writes when disposed, including when the Mitsubishi client uses
-        /// <see cref="MitsubishiSimulatorTransport"/>.
-        /// </remarks>
         /// <typeparam name="T">The logical-tag value type.</typeparam>
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="tag">The typed logical tag to write.</param>
@@ -50,6 +45,11 @@ public static class ObservableAsyncCreateExtensions
         /// <see langword="null"/>.</param>
         /// <param name="cancellationToken">A token that cancels queued and in-flight logical-tag writes.</param>
         /// <returns>A disposable subscription that deterministically tears down the bridge.</returns>
+        /// <remarks>
+        /// Writes are serialized in receive order. The returned disposable owns the converted MQTT subscription and
+        /// cancels queued writes when disposed, including when the Mitsubishi client uses
+        /// <see cref="MitsubishiSimulatorTransport"/>.
+        /// </remarks>
         public IDisposable SubscribeMitsubishiTag<T>(
             string topic,
             LogicalTagKey<T> tag,

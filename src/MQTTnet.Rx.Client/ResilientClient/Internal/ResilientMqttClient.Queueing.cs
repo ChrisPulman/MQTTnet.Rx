@@ -16,10 +16,10 @@ namespace MQTTnet.Rx.Client.ResilientClient.Internal;
 internal sealed partial class ResilientMqttClient
 {
     /// <summary>Enqueues an MQTT application message for asynchronous publishing by the managed client.</summary>
-    /// <remarks>The message is added to the internal queue and will be published according to the client's
-    /// configured delivery and retry policies. This method does not guarantee immediate delivery.</remarks>
     /// <param name="applicationMessage">The MQTT application message to enqueue. Cannot be null.</param>
     /// <returns>A task that represents the asynchronous enqueue operation.</returns>
+    /// <remarks>The message is added to the internal queue and will be published according to the client's
+    /// configured delivery and retry policies. This method does not guarantee immediate delivery.</remarks>
     public async Task EnqueueAsync(MqttApplicationMessage applicationMessage)
     {
         ThrowIfDisposed();
@@ -32,14 +32,14 @@ internal sealed partial class ResilientMqttClient
     }
 
     /// <summary>Enqueues a resilient application message for asynchronous publication.</summary>
-    /// <remarks>If the internal message queue has reached its maximum capacity, the behavior depends on the
-    /// configured overflow strategy: the new message may be dropped, or the oldest queued message may be removed to
-    /// make space. If a message is skipped or removed due to overflow, the ApplicationMessageSkipped event is raised.
-    /// This method is thread-safe and can be called concurrently.</remarks>
     /// <param name="applicationMessage">The application message to enqueue for publishing. Cannot be null.</param>
     /// <returns>A task that represents the asynchronous enqueue operation.</returns>
     /// <exception cref="InvalidOperationException">Thrown if the client has not been started. Call StartAsync before
     /// publishing messages.</exception>
+    /// <remarks>If the internal message queue has reached its maximum capacity, the behavior depends on the
+    /// configured overflow strategy: the new message may be dropped, or the oldest queued message may be removed to
+    /// make space. If a message is skipped or removed due to overflow, the ApplicationMessageSkipped event is raised.
+    /// This method is thread-safe and can be called concurrently.</remarks>
     public async Task EnqueueAsync(ResilientMqttApplicationMessage applicationMessage)
     {
         ThrowIfDisposed();
@@ -110,7 +110,7 @@ internal sealed partial class ResilientMqttClient
     /// <param name="message">The queued MQTT application message to be published.</param>
     /// <param name="cancellationToken">A cancellation token that can be used to cancel publishing.</param>
     /// <returns>A task that represents the asynchronous publish operation.</returns>
-    private async Task TryPublishQueuedMessageAsync(
+    internal async Task TryPublishQueuedMessageAsync(
         ResilientMqttApplicationMessage message,
         CancellationToken cancellationToken)
     {

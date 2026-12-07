@@ -56,13 +56,6 @@ public class MitsubishiBridgeBranchTests
     /// <summary>The maximum duration for a resilient logical-tag observation.</summary>
     private static readonly TimeSpan ObservationTimeout = TimeSpan.FromSeconds(5);
 
-    /// <summary>Gets the closed internal observer type from the production assembly.</summary>
-    private static readonly Type InternalObserverType =
-        (typeof(MitsubishiMqttExtensions).Assembly
-            .GetType(TestTypeNames.MitsubishiTagWriteObserver, throwOnError: true)
-            ?? throw new TypeLoadException("The Mitsubishi MQTT write observer type is unavailable."))
-            .MakeGenericType(typeof(ushort));
-
     /// <summary>Verifies every synchronous publish argument guard.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -70,7 +63,7 @@ public class MitsubishiBridgeBranchTests
     {
         await using var broker = await LiveMqttBroker.StartAsync();
         await using var fixture = CreateFixture(broker.Port, LogicalTagAccessMode.ReadWrite);
-        IObservable<IMqttClient> syncClient = broker.Bridge;
+        var syncClient = broker.Bridge;
         await Assert.That(() => ((IObservable<IMqttClient>)null!).PublishMitsubishiTag(
             Topic,
             fixture.Tag,
@@ -105,7 +98,7 @@ public class MitsubishiBridgeBranchTests
     {
         await using var broker = await LiveMqttBroker.StartAsync();
         await using var fixture = CreateFixture(broker.Port, LogicalTagAccessMode.ReadWrite);
-        IObservable<IMqttClient> syncClient = broker.Bridge;
+        var syncClient = broker.Bridge;
 
         await Assert.That(() => ((IObservable<IMqttClient>)null!).SubscribeMitsubishiTag(
             Topic,
@@ -151,7 +144,7 @@ public class MitsubishiBridgeBranchTests
     {
         await using var broker = await LiveMqttBroker.StartAsync();
         await using var fixture = CreateFixture(broker.Port, LogicalTagAccessMode.ReadWrite);
-        IObservableAsync<IMqttClient> asyncClient = broker.Bridge.ToSignal();
+        var asyncClient = broker.Bridge.ToSignal();
 
         await Assert.That(() => ((IObservableAsync<IMqttClient>)null!).PublishMitsubishiTag(
             Topic,
@@ -186,7 +179,7 @@ public class MitsubishiBridgeBranchTests
     {
         await using var broker = await LiveMqttBroker.StartAsync();
         await using var fixture = CreateFixture(broker.Port, LogicalTagAccessMode.ReadWrite);
-        IObservable<IResilientMqttClient> resilientClient = Signal.None<IResilientMqttClient>();
+        var resilientClient = Signal.None<IResilientMqttClient>();
 
         await Assert.That(() => ((IObservable<IResilientMqttClient>)null!).PublishMitsubishiTag(
             Topic,
@@ -256,7 +249,7 @@ public class MitsubishiBridgeBranchTests
     {
         await using var broker = await LiveMqttBroker.StartAsync();
         await using var fixture = CreateFixture(broker.Port, LogicalTagAccessMode.ReadWrite);
-        IObservable<IResilientMqttClient> resilientClient = Signal.None<IResilientMqttClient>();
+        var resilientClient = Signal.None<IResilientMqttClient>();
 
         await Assert.That(() => ((IObservable<IResilientMqttClient>)null!).SubscribeMitsubishiTag(
             Topic,
@@ -311,7 +304,7 @@ public class MitsubishiBridgeBranchTests
     {
         await using var broker = await LiveMqttBroker.StartAsync();
         await using var fixture = CreateFixture(broker.Port, LogicalTagAccessMode.ReadWrite);
-        IObservableAsync<IResilientMqttClient> resilientClient = SignalAsync.None<IResilientMqttClient>();
+        var resilientClient = SignalAsync.None<IResilientMqttClient>();
 
         await Assert.That(() => ((IObservableAsync<IResilientMqttClient>)null!).PublishMitsubishiTag(
             Topic,
@@ -393,10 +386,7 @@ public class MitsubishiBridgeBranchTests
         disposedBeforeAttach.Observer.OnError(new InvalidOperationException("ignored callback"));
 
         await Assert.That(lateAttachment.IsDisposed).IsTrue();
-        var attachMethod = GetAttachMethod();
-        var attachException = Assert.Throws<TargetInvocationException>(
-            () => attachMethod.Invoke(disposedBeforeAttach.Instance, [null]));
-        await Assert.That(attachException.InnerException).IsTypeOf<ArgumentNullException>();
+        await Assert.That(() => Attach(disposedBeforeAttach, null!)).Throws<ArgumentNullException>();
     }
 
     /// <summary>Exercises queued writes without an error callback.</summary>
@@ -489,13 +479,7 @@ public class MitsubishiBridgeBranchTests
         Action<Exception>? onError,
         CancellationToken cancellationToken)
     {
-        var instance = Activator.CreateInstance(
-            InternalObserverType,
-            BindingFlags.Instance | BindingFlags.NonPublic,
-            binder: null,
-            [fixture.Tag, fixture.LogicalTags, parser, onError, cancellationToken],
-            culture: null)
-            ?? throw new InvalidOperationException("The Mitsubishi write observer could not be created.");
+        var instance = new MitsubishiTagWriteObserver<ushort>(fixture.Tag, fixture.LogicalTags, parser, onError, cancellationToken);
         return new(
             instance,
             (IObserver<MqttApplicationMessageReceivedEventArgs>)instance,
@@ -505,27 +489,15 @@ public class MitsubishiBridgeBranchTests
     /// <summary>Invokes the observer's internal attachment surface.</summary>
     /// <param name="observer">The reflected observer.</param>
     /// <param name="subscription">The subscription to attach.</param>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static void Attach(ReflectedObserver observer, IDisposable subscription) =>
-        _ = GetAttachMethod().Invoke(observer.Instance, [subscription]);
+        ((MitsubishiTagWriteObserver<ushort>)observer.Instance).Attach(subscription);
 
     /// <summary>Awaits the internal serialized write tail.</summary>
     /// <param name="observer">The reflected observer.</param>
     /// <returns>The pending write task.</returns>
-    private static Task PendingWriteAsync(ReflectedObserver observer)
-    {
-        var pendingWriteField = InternalObserverType.GetField(
-            "_pendingWrite",
-            BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new MissingFieldException(InternalObserverType.FullName, "_pendingWrite");
-        return pendingWriteField.GetValue(observer.Instance) as Task
-            ?? throw new InvalidOperationException("The Mitsubishi write observer has no pending write task.");
-    }
-
-    /// <summary>Gets the internal observer attachment method.</summary>
-    /// <returns>The reflected attachment method.</returns>
-    private static MethodInfo GetAttachMethod() =>
-        InternalObserverType.GetMethod(nameof(Attach), BindingFlags.Instance | BindingFlags.NonPublic)
-        ?? throw new MissingMethodException(InternalObserverType.FullName, nameof(Attach));
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static Task PendingWriteAsync(ReflectedObserver observer) => ((MitsubishiTagWriteObserver<ushort>)observer.Instance).PendingWrite;
 
     /// <summary>Creates a simulator-backed logical tag fixture.</summary>
     /// <param name="port">An ephemeral port value used only for simulator options.</param>
@@ -548,11 +520,7 @@ public class MitsubishiBridgeBranchTests
             TagName,
             Address,
             "UInt16",
-            new LogicalTagOptions
-            {
-                AccessMode = accessMode,
-                ScanInterval = TimeSpan.FromHours(1),
-            }));
+            new LogicalTagOptions { AccessMode = accessMode, ScanInterval = TimeSpan.FromHours(1), }));
         return new(memory, owner, logicalTags, tag);
     }
 

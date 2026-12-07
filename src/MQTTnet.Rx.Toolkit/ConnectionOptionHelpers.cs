@@ -12,6 +12,7 @@ internal static class ConnectionOptionHelpers
     /// <summary>Selects the first available local certificate.</summary>
     /// <param name="certificates">The available local certificates.</param>
     /// <returns>The selected certificate.</returns>
+    /// <exception cref="InvalidOperationException">The collection contains no certificates.</exception>
     internal static X509Certificate SelectFirstCertificate(X509CertificateCollection certificates)
     {
         if (certificates.Count > 0)
@@ -25,6 +26,7 @@ internal static class ConnectionOptionHelpers
     /// <summary>Validates a WebSocket deflate window bit value.</summary>
     /// <param name="value">The configured window bit value.</param>
     /// <param name="propertyName">The property name reported in validation exceptions.</param>
+    /// <exception cref="InvalidOperationException">Thrown when <c>value is &lt; minimumWindowBits or &gt; maximumWindowBits</c>.</exception>
     internal static void ValidateWebSocketDeflateWindowBits(int value, string propertyName)
     {
         const int minimumWindowBits = 8;

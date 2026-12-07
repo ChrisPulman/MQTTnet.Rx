@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Protocol;
 using ReactiveUI.Primitives.Async;
 
@@ -21,6 +22,7 @@ public static partial class ObservableAsyncBridgeExtensions
         /// <summary>Publishes string messages with the default quality of service and retain settings.</summary>
         /// <param name="message">The string messages to publish.</param>
         /// <returns>The processed-message observable.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage(
             IObservableAsync<(string Topic, string Payload)> message) =>
             client.PublishMessage(message, MqttQualityOfServiceLevel.ExactlyOnce, true);
@@ -29,6 +31,7 @@ public static partial class ObservableAsyncBridgeExtensions
         /// <param name="message">The string messages to publish.</param>
         /// <param name="qos">The MQTT quality of service.</param>
         /// <returns>The processed-message observable.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage(
             IObservableAsync<(string Topic, string Payload)> message,
             MqttQualityOfServiceLevel qos) => client.PublishMessage(message, qos, true);
@@ -53,6 +56,7 @@ public static partial class ObservableAsyncBridgeExtensions
         /// <summary>Publishes byte-array messages with the default quality of service and retain settings.</summary>
         /// <param name="message">The byte-array messages to publish.</param>
         /// <returns>The processed-message observable.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage(
             IObservableAsync<(string Topic, byte[] Payload)> message) =>
             client.PublishMessage(message, MqttQualityOfServiceLevel.ExactlyOnce, true);
@@ -61,6 +65,7 @@ public static partial class ObservableAsyncBridgeExtensions
         /// <param name="message">The byte-array messages to publish.</param>
         /// <param name="qos">The MQTT quality of service.</param>
         /// <returns>The processed-message observable.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage(
             IObservableAsync<(string Topic, byte[] Payload)> message,
             MqttQualityOfServiceLevel qos) => client.PublishMessage(message, qos, true);
@@ -108,6 +113,7 @@ public static partial class ObservableAsyncBridgeExtensions
 
         /// <summary>Discovers topics without expiration.</summary>
         /// <returns>The discovered-topic observable.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics() =>
             client.DiscoverTopics(null);
 

@@ -3,12 +3,14 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers;
+using System.Runtime.CompilerServices;
 using MQTTnet.Diagnostics.PacketInspection;
 using MQTTnet.Packets;
 
 namespace MQTTnet.Rx.Client.Tests.Helpers;
 
 /// <summary>Mock implementation of IMqttClient for testing purposes.</summary>
+[System.Diagnostics.DebuggerDisplay("MockMqttClient: {PublishedMessages}")]
 public sealed class MockMqttClient : IMqttClient
 {
     /// <summary>Stores published messages.</summary>
@@ -30,7 +32,7 @@ public sealed class MockMqttClient : IMqttClient
     private bool _isConnected;
 
     /// <summary>Indicates whether the client has been disposed.</summary>
-    private bool _isDisposed;
+    private int _isDisposed;
 
     /// <inheritdoc/>
     public event Func<MqttApplicationMessageReceivedEventArgs, Task>? ApplicationMessageReceivedAsync;
@@ -70,6 +72,9 @@ public sealed class MockMqttClient : IMqttClient
     /// <summary>Gets the number of times DisconnectAsync was invoked.</summary>
     public int DisconnectCount { get; private set; }
 
+    /// <summary>Gets the number of registered application message handlers.</summary>
+    public int ApplicationMessageHandlerCount => ApplicationMessageReceivedAsync?.GetInvocationList().Length ?? 0;
+
     /// <summary>Gets the number of registered connection handlers.</summary>
     public int ConnectedHandlerCount => ConnectedAsync?.GetInvocationList().Length ?? 0;
 
@@ -100,27 +105,20 @@ public sealed class MockMqttClient : IMqttClient
         ArgumentNullException.ThrowIfNull(topic);
         ArgumentNullException.ThrowIfNull(payload);
 
-        if (ApplicationMessageReceivedAsync is null)
+        var handler = ApplicationMessageReceivedAsync;
+        if (handler is null)
         {
             return;
         }
 
         var payloadBytes = System.Text.Encoding.UTF8.GetBytes(payload);
         var payloadSequence = new ReadOnlySequence<byte>(payloadBytes);
-        var message = new MqttApplicationMessage
-        {
-            Topic = topic,
-            Payload = payloadSequence,
-        };
+        var message = new MqttApplicationMessage { Topic = topic, Payload = payloadSequence, };
 
-        var publishPacket = new MqttPublishPacket
-        {
-            Topic = topic,
-            Payload = payloadSequence,
-        };
+        var publishPacket = new MqttPublishPacket { Topic = topic, Payload = payloadSequence, };
 
         var args = new MqttApplicationMessageReceivedEventArgs("test-client", message, publishPacket, null);
-        await ApplicationMessageReceivedAsync(args).ConfigureAwait(false);
+        await handler(args).ConfigureAwait(false);
     }
 
     /// <summary>Simulates a connection event.</summary>
@@ -128,14 +126,15 @@ public sealed class MockMqttClient : IMqttClient
     public async Task SimulateConnectedAsync()
     {
         _isConnected = true;
-        if (ConnectedAsync is null)
+        var handler = ConnectedAsync;
+        if (handler is null)
         {
             return;
         }
 
         var result = new MqttClientConnectResult();
         var args = new MqttClientConnectedEventArgs(result);
-        await ConnectedAsync(args).ConfigureAwait(false);
+        await handler(args).ConfigureAwait(false);
     }
 
     /// <summary>Simulates a disconnection event.</summary>
@@ -143,7 +142,8 @@ public sealed class MockMqttClient : IMqttClient
     public async Task SimulateDisconnectedAsync()
     {
         _isConnected = false;
-        if (DisconnectedAsync is null)
+        var handler = DisconnectedAsync;
+        if (handler is null)
         {
             return;
         }
@@ -155,7 +155,7 @@ public sealed class MockMqttClient : IMqttClient
             reasonString: "Test disconnection",
             userProperties: null,
             exception: null);
-        await DisconnectedAsync(args).ConfigureAwait(false);
+        await handler(args).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -205,10 +205,11 @@ public sealed class MockMqttClient : IMqttClient
     }
 
     /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task SendEnhancedAuthenticationExchangeDataAsync(
         MqttEnhancedAuthenticationExchangeData data,
-        CancellationToken cancellationToken = default)
-        => Task.CompletedTask;
+        CancellationToken cancellationToken = default) =>
+        Task.CompletedTask;
 
     /// <inheritdoc/>
     public Task<MqttClientSubscribeResult> SubscribeAsync(
@@ -238,17 +239,17 @@ public sealed class MockMqttClient : IMqttClient
     /// <inheritdoc/>
     public void Dispose()
     {
-        if (_isDisposed)
+        if (Interlocked.Exchange(ref _isDisposed, 1) != 0)
         {
             return;
         }
 
-        _isDisposed = true;
         _isConnected = false;
     }
 
     /// <summary>Attempts to re-establish a connection to the MQTT broker asynchronously.</summary>
     /// <returns>A task that produces the reconnect result.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task<MqttClientConnectResult> ReconnectAsync() => ReconnectAsync(default);
 
     /// <summary>Attempts to re-establish a connection to the MQTT broker asynchronously.</summary>

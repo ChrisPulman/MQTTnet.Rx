@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 #if REACTIVE_SHIM
@@ -45,15 +46,15 @@ public static partial class MqttdSubscribeExtensions
     extension(IObservable<Dictionary<string, object>> dictionary)
     {
         /// <summary>Observes values associated with a dictionary key.</summary>
-        /// <remarks>The returned observable replays the most recent value for the specified key to new
-        /// subscribers. If the key is not present in a dictionary, no value is emitted for that dictionary. The
-        /// observable
-        /// will automatically retry on error.</remarks>
         /// <param name="key">The key whose associated values are to be observed in each dictionary. Cannot be
         /// null.</param>
         /// <returns>An observable sequence that emits the value associated with the specified key each time it appears
         /// in the source
         /// sequence. Emits <see langword="null"/> if the value is null.</returns>
+        /// <remarks>The returned observable replays the most recent value for the specified key to new
+        /// subscribers. If the key is not present in a dictionary, no value is emitted for that dictionary. The
+        /// observable
+        /// will automatically retry on error.</remarks>
         public IObservable<object?> Observe(string key)
         {
             _ = DictJsonValues.TryGetValue(key, out var observable);
@@ -94,17 +95,20 @@ public static partial class MqttdSubscribeExtensions
         /// <summary>Subscribes each client to one MQTT topic.</summary>
         /// <param name="topic">The MQTT topic filter.</param>
         /// <returns>The received-message sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(
             string topic) => client.SelectMany(new RawTopicSubscription(topic).Create).Retry().Publish().RefCount();
 
         /// <summary>Discovers active MQTT topics using the default one-hour expiry.</summary>
         /// <returns>The active topics and their last-seen times.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics() =>
             client.DiscoverTopics(TimeSpan.FromHours(1), TimeProvider.System);
 
         /// <summary>Discovers active MQTT topics.</summary>
         /// <param name="topicExpiry">The inactivity duration before a topic expires.</param>
         /// <returns>The active topics and their last-seen times.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(
             TimeSpan? topicExpiry) => client.DiscoverTopics(topicExpiry, TimeProvider.System);
 
@@ -150,6 +154,7 @@ public static partial class MqttdSubscribeExtensions
         /// <summary>Subscribes each client to one MQTT topic.</summary>
         /// <param name="topic">The MQTT topic filter.</param>
         /// <returns>The received-message sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(
             string topic) =>
             client
@@ -160,12 +165,14 @@ public static partial class MqttdSubscribeExtensions
 
         /// <summary>Discovers active MQTT topics using the default one-hour expiry.</summary>
         /// <returns>The active topics and their last-seen times.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics() =>
             client.DiscoverTopics(TimeSpan.FromHours(1), TimeProvider.System);
 
         /// <summary>Discovers active MQTT topics.</summary>
         /// <param name="topicExpiry">The inactivity duration before a topic expires.</param>
         /// <returns>The active topics and their last-seen times.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(
             TimeSpan? topicExpiry) => client.DiscoverTopics(topicExpiry, TimeProvider.System);
 
@@ -192,13 +199,14 @@ public static partial class MqttdSubscribeExtensions
     extension(IObservable<MqttApplicationMessageReceivedEventArgs> message)
     {
         /// <summary>Deserializes JSON object payloads into dictionaries.</summary>
-        /// <remarks>If a message payload is not valid JSON or is empty, the resulting dictionary will be <see
-        /// langword="null"/>. The returned observable retries on errors encountered during message
-        /// processing.</remarks>
         /// <returns>An observable sequence of dictionaries containing the deserialized JSON payloads from each received
         /// MQTT
         /// application message. The dictionary is <see langword="null"/> if the payload is empty or cannot be
         /// deserialized.</returns>
+        /// <remarks>If a message payload is not valid JSON or is empty, the resulting dictionary will be <see
+        /// langword="null"/>. The returned observable retries on errors encountered during message
+        /// processing.</remarks>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<Dictionary<string, object?>?> ToDictionary() =>
             Signal
                 .Create<Dictionary<string, object?>?>(observer =>
@@ -239,14 +247,14 @@ public static partial class MqttdSubscribeExtensions
                 .Retry();
 
         /// <summary>Deserializes each message payload using source-generated JSON metadata.</summary>
-        /// <remarks>The payload of each MQTT message is expected to be a valid JSON string representing an object
-        /// of type T. If the payload cannot be deserialized to type T, the resulting value will be null. This method
-        /// uses
-        /// System.Text.Json for deserialization.</remarks>
         /// <typeparam name="T">The type to which the message payload is deserialized.</typeparam>
         /// <param name="jsonTypeInfo">The source-generated JSON metadata for the payload type.</param>
         /// <returns>An observable sequence containing each deserialized payload, or the default value when
         /// deserialization fails.</returns>
+        /// <remarks>The payload of each MQTT message is expected to be a valid JSON string representing an object
+        /// of type T. If the payload cannot be deserialized to type T, the resulting value will be null. This method
+        /// uses
+        /// System.Text.Json for deserialization.</remarks>
         public IObservable<T?> ToObject<T>(JsonTypeInfo<T> jsonTypeInfo)
         {
             ArgumentNullException.ThrowIfNull(jsonTypeInfo);
@@ -288,6 +296,7 @@ public static partial class MqttdSubscribeExtensions
         /// <summary>Filters messages by an MQTT topic filter.</summary>
         /// <param name="topic">The MQTT topic filter.</param>
         /// <returns>The messages whose topics match the filter.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttApplicationMessageReceivedEventArgs> WhereTopicIsMatch(
             string topic) => new TopicFilter(topic).Apply(message);
     }
@@ -297,68 +306,76 @@ public static partial class MqttdSubscribeExtensions
     extension(IObservable<object?> observable)
     {
         /// <summary>Projects each element of an observable sequence to its Boolean representation.</summary>
-        /// <remarks>The conversion uses <see cref="Convert.ToBoolean(object?)"/>. If an element in the source
-        /// sequence cannot be converted to a Boolean, an exception will be propagated to observers.</remarks>
         /// <returns>An observable sequence of Boolean values, where each value is the result of converting the
         /// corresponding element
         /// in the source sequence to a Boolean.</returns>
+        /// <remarks>The conversion uses <see cref="Convert.ToBoolean(object?)"/>. If an element in the source
+        /// sequence cannot be converted to a Boolean, an exception will be propagated to observers.</remarks>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<bool> ToBool() => observable.Select(Convert.ToBoolean);
 
         /// <summary>Projects each element of an observable sequence to a byte value.</summary>
+        /// <returns>An observable sequence of byte values resulting from converting each element of the source
+        /// sequence.</returns>
         /// <remarks>If an element in the source sequence cannot be converted to a byte, the resulting observable
         /// will propagate the exception to its observers. This method is typically used when the source sequence
         /// contains
         /// numeric or convertible values represented as objects.</remarks>
-        /// <returns>An observable sequence of byte values resulting from converting each element of the source
-        /// sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<byte> ToByte() => observable.Select(Convert.ToByte);
 
         /// <summary>Projects each element of an observable sequence to a 16-bit signed integer.</summary>
+        /// <returns>An observable sequence of 16-bit signed integers resulting from converting each element of the
+        /// source sequence.</returns>
         /// <remarks>If an element in the source sequence cannot be converted to Int16, an exception will be
         /// propagated to observers. This method uses Convert.ToInt16 for the conversion, which supports a variety of
         /// input
         /// types including numeric types and strings that represent numbers.</remarks>
-        /// <returns>An observable sequence of 16-bit signed integers resulting from converting each element of the
-        /// source sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<short> ToInt16() => observable.Select(Convert.ToInt16);
 
         /// <summary>Projects each element of an observable sequence to a 32-bit signed integer.</summary>
-        /// <remarks>If an element in the source sequence is null or cannot be converted to an integer, the
-        /// resulting observable will propagate the corresponding exception to its observers.</remarks>
         /// <returns>An observable sequence of 32-bit signed integers resulting from converting each element of the
         /// source sequence.</returns>
+        /// <remarks>If an element in the source sequence is null or cannot be converted to an integer, the
+        /// resulting observable will propagate the corresponding exception to its observers.</remarks>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<int> ToInt32() => observable.Select(Convert.ToInt32);
 
         /// <summary>Projects each element of an observable sequence to a 64-bit signed integer.</summary>
+        /// <returns>An observable sequence of 64-bit signed integers resulting from converting each element of the
+        /// source sequence.</returns>
         /// <remarks>If an element in the source sequence cannot be converted to a 64-bit signed integer, the
         /// resulting observable will signal an error. The conversion uses System.Convert.ToInt64, which supports
         /// standard
         /// conversions for numeric and string types.</remarks>
-        /// <returns>An observable sequence of 64-bit signed integers resulting from converting each element of the
-        /// source sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<long> ToInt64() => observable.Select(Convert.ToInt64);
 
         /// <summary>Converts each value to Single.</summary>
-        /// <remarks>If an element in the source sequence cannot be converted to <see cref="float"/>, an
-        /// exception will be propagated to observers. This method uses <see cref="Convert.ToSingle(object?)"/> for
-        /// conversion.</remarks>
         /// <returns>An observable sequence of single-precision floating-point numbers obtained by converting each
         /// element of the
         /// source sequence.</returns>
+        /// <remarks>If an element in the source sequence cannot be converted to <see cref="float"/>, an
+        /// exception will be propagated to observers. This method uses <see cref="Convert.ToSingle(object?)"/> for
+        /// conversion.</remarks>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<float> ToSingle() => observable.Select(Convert.ToSingle);
 
         /// <summary>Converts each value to Double.</summary>
+        /// <returns>An observable sequence of double values resulting from converting each element of the source
+        /// sequence.</returns>
         /// <remarks>If an element in the source sequence cannot be converted to a double, an exception is
         /// propagated to observers. This method uses <see cref="Convert.ToDouble(object?)"/> for conversion, which may
         /// throw exceptions for invalid or null values.</remarks>
-        /// <returns>An observable sequence of double values resulting from converting each element of the source
-        /// sequence.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<double> ToDouble() => observable.Select(Convert.ToDouble);
 
         /// <summary>Projects each element of an observable sequence to its string representation.</summary>
         /// <returns>An observable sequence of strings, where each element is the string representation of the
         /// corresponding element
         /// in the source sequence. Returns null for elements that are null.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<string?> ToString() => observable.Select(Convert.ToString);
     }
 
@@ -367,6 +384,7 @@ public static partial class MqttdSubscribeExtensions
     /// <param name="topicExpiry">The inactivity duration before a topic expires.</param>
     /// <param name="timeProvider">The clock used for last-seen and expiry times.</param>
     /// <returns>The active topics and their last-seen times.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The expiry is less than one second.</exception>
     private static IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopicsCore(
         IObservable<string> topicNames,
         TimeSpan? topicExpiry,

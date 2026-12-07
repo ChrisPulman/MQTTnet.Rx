@@ -172,6 +172,7 @@ public sealed partial class MqttdSubscribeCoverageClosureFinalTests
     }
 
     /// <summary>Represents the source-generated JSON payload used by metadata tests.</summary>
+    [System.Diagnostics.DebuggerDisplay("CoveragePayload: {Name}")]
     public sealed class CoveragePayload
     {
         /// <summary>Gets or sets the payload name.</summary>
