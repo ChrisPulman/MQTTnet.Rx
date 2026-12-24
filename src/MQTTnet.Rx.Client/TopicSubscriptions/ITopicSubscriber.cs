@@ -21,4 +21,8 @@ internal interface ITopicSubscriber
     /// <summary>Receives the failure of the broker subscription, after which the hub sends nothing more.</summary>
     /// <param name="error">The failure.</param>
     void OnFailure(Exception error);
+
+    /// <summary>Receives the last message of a hub that this subscriber left while others still use it.</summary>
+    /// <param name="message">The message, which the hub offers again when the subscriber returns.</param>
+    void OnReleased(MqttApplicationMessageReceivedEventArgs message);
 }

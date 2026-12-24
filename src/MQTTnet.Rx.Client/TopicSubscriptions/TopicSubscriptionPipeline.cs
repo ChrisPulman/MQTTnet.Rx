@@ -38,11 +38,11 @@ internal sealed class TopicSubscriptionPipeline<TClient>(
     /// <summary>Holds the subscription to the client sequence.</summary>
     private readonly SingleDisposable _source = new();
 
+    /// <summary>Stores the messages that a hub can offer although the observer received them already.</summary>
+    private readonly HashSet<MqttApplicationMessageReceivedEventArgs> _delivered = [with(ReferenceEqualityComparer.Instance)];
+
     /// <summary>Holds the uses of the topic hubs of all clients.</summary>
     private MultipleDisposable _leases = [];
-
-    /// <summary>The message delivered most recently.</summary>
-    private MqttApplicationMessageReceivedEventArgs? _lastMessage;
 
     /// <summary>Whether the observer received its last notification.</summary>
     private bool _ended;
@@ -101,8 +101,16 @@ internal sealed class TopicSubscriptionPipeline<TClient>(
                 return;
             }
 
-            _lastMessage = message;
             observer.OnNext(message);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void OnReleased(MqttApplicationMessageReceivedEventArgs message)
+    {
+        lock (_state)
+        {
+            _ = _delivered.Add(message);
         }
     }
 
@@ -152,11 +160,23 @@ internal sealed class TopicSubscriptionPipeline<TClient>(
         {
             leases.Add(registry.Acquire(requests[index], this, schedule, out var lastMessage));
 
-            // A client sequence that starts again must not repeat the message that arrived before.
-            if (lastMessage is not null && !ReferenceEquals(lastMessage, _lastMessage))
+            // A client sequence that starts again must not repeat the messages that arrived before. When the hub was
+            // released meanwhile, it reported this message although nobody received it yet.
+            if (lastMessage is not null && (TryClaim(lastMessage) || leases.IsDisposed))
             {
                 OnMessage(lastMessage);
             }
+        }
+    }
+
+    /// <summary>Claims the delivery of a message that a hub offers to a new subscriber.</summary>
+    /// <param name="message">The message.</param>
+    /// <returns><see langword="false"/> when the observer received the message already.</returns>
+    private bool TryClaim(MqttApplicationMessageReceivedEventArgs message)
+    {
+        lock (_state)
+        {
+            return _delivered.Add(message);
         }
     }
 
@@ -187,6 +207,11 @@ internal sealed class TopicSubscriptionPipeline<TClient>(
         lock (_state)
         {
             leases = _leases;
+            if (_clients.Count > 0)
+            {
+                _delivered.Clear();
+            }
+
             _leases = [];
             _clients.Clear();
         }

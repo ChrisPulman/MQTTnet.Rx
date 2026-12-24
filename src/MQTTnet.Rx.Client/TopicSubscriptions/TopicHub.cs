@@ -100,6 +100,8 @@ internal sealed class TopicHub(string topic, ITopicSubscriptionClient client, Re
     /// <param name="lease">The use of this hub.</param>
     internal void Release(TopicLease lease)
     {
+        MqttApplicationMessageReceivedEventArgs? lastMessage;
+        var mustRun = false;
         lock (gate)
         {
             var remaining = Array.FindAll(_leases, other => !ReferenceEquals(other, lease));
@@ -109,19 +111,24 @@ internal sealed class TopicHub(string topic, ITopicSubscriptionClient client, Re
             }
 
             _leases = remaining;
-            if (remaining.Length > 0)
+            if (remaining.Length == 0)
             {
-                return;
+                EndSubscription();
+                mustRun = TryStart();
             }
 
-            EndSubscription();
-            if (!TryStart())
-            {
-                return;
-            }
+            lastMessage = _lastMessage;
         }
 
-        _ = RunAsync();
+        if (lastMessage is not null)
+        {
+            lease.Subscriber.OnReleased(lastMessage);
+        }
+
+        if (mustRun)
+        {
+            _ = RunAsync();
+        }
     }
 
     /// <summary>Brings the broker subscription in line with the subscribers.</summary>

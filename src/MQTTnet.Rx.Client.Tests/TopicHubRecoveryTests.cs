@@ -381,6 +381,34 @@ public sealed class TopicHubRecoveryTests
         await Assert.That(string.Join(' ', recorder.Values)).IsEqualTo("one two");
     }
 
+    /// <summary>Verifies that a new observer does not get a message that arrived before the last observer left.</summary>
+    /// <param name="isUnsubscribing">Whether the UNSUBSCRIBE request is still pending when the new observer arrives.</param>
+    /// <returns>The test task.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task NewObserverDoesNotReceiveOldMessageAsync(bool isUnsubscribing)
+    {
+        using var client = new ScriptedMqttClient();
+        var release = new TaskCompletionSource<MqttClientUnsubscribeResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (isUnsubscribing)
+        {
+            client.UnsubscribeHandler = (_, _) => release.Task;
+        }
+
+        var recorder = new TopicStreamRecorder<string>();
+        var first = CreateStream(client, new(), MqttQualityOfServiceLevel.AtMostOnce, true).Subscribe();
+        await SendAsync(client, FirstPayload);
+        first.Dispose();
+        await SendAsync(client, FirstPayload);
+
+        using var second = CreateStream(client, new(), MqttQualityOfServiceLevel.AtMostOnce, true).ToUtf8String().Subscribe(recorder);
+        await SendAsync(client, SecondPayload);
+        release.SetResult(new(0, [], string.Empty, []));
+
+        await Assert.That(string.Join(' ', recorder.Values)).IsEqualTo(SecondPayload);
+    }
+
     /// <summary>Creates a pipeline with a controlled clock.</summary>
     /// <param name="client">The client.</param>
     /// <param name="time">The clock.</param>

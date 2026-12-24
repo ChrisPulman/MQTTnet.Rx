@@ -115,6 +115,79 @@ public sealed class TopicSubscriptionPipelineTests
         await Assert.That(client.SubscribeRequests.Count).IsEqualTo(1);
     }
 
+    /// <summary>Verifies that a client sequence which starts again does not repeat the last message of any topic.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task RestartedSourceDoesNotRepeatMessagesOfSeveralTopicsAsync()
+    {
+        using var client = new ScriptedMqttClient();
+        var time = new SubscriptionTestTimeProvider();
+        var restarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        IObserver<IMqttClient>? source = null;
+        var clients = new ScriptedObservable<IMqttClient>((attempt, observer) =>
+        {
+            source = observer;
+            observer.OnNext(client);
+            if (attempt == Two)
+            {
+                restarted.SetResult();
+            }
+
+            return EmptyDisposable.Instance;
+        });
+        var recorder = new TopicStreamRecorder<string>();
+        using var other = CreateStream(new OpenSource<IMqttClient>(client), time, true, Topic, OtherTopic).Subscribe();
+        using var subscription = CreateStream(clients, time, true, Topic, OtherTopic).ToUtf8String().Subscribe(recorder);
+        await client.RaiseApplicationMessageReceivedAsync(TestDataHelpers.CreateMessageReceivedArgs(Topic, Topic));
+        await client.RaiseApplicationMessageReceivedAsync(TestDataHelpers.CreateMessageReceivedArgs(OtherTopic, OtherTopic));
+
+        source!.OnError(new InvalidOperationException(ErrorText));
+        await time.WaitForTimerAsync(FirstDelay);
+        time.Advance(FirstDelay);
+        await restarted.Task.WaitAsync(WaitLimit);
+
+        await Assert.That(recorder.Values).IsEquivalentTo([Topic, OtherTopic]);
+    }
+
+    /// <summary>Verifies that a message is not lost when the client sequence fails while the pipeline joins a topic.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task FailureDuringTheSubscriptionKeepsLastMessageAsync()
+    {
+        using var client = new ScriptedMqttClient();
+        var time = new SubscriptionTestTimeProvider();
+        var restarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        IObserver<IMqttClient>? source = null;
+        var clients = new ScriptedObservable<IMqttClient>((attempt, observer) =>
+        {
+            source = observer;
+            observer.OnNext(client);
+            if (attempt == Two)
+            {
+                restarted.SetResult();
+            }
+
+            return EmptyDisposable.Instance;
+        });
+        var recorder = new TopicStreamRecorder<string>();
+        using var other = CreateStream(new OpenSource<IMqttClient>(client), time, true, Topic).Subscribe();
+        await client.RaiseApplicationMessageReceivedAsync(TestDataHelpers.CreateMessageReceivedArgs(Topic, Payload));
+        client.SubscribeHandler = (options, _) =>
+        {
+            client.SubscribeHandler = null;
+            source!.OnError(new InvalidOperationException(ErrorText));
+            return Task.FromResult(new MqttClientSubscribeResult(0, [new(options.TopicFilters[0], MqttClientSubscribeResultCode.GrantedQoS1)], string.Empty, []));
+        };
+        var requests = TopicSubscriptionRequest.CreateMany([Topic], MqttQualityOfServiceLevel.AtLeastOnce);
+        using var subscription = TopicSubscriptionStream.Create(clients, requests, true, new(Policy, time))
+            .ToUtf8String().Subscribe(recorder);
+        await time.WaitForTimerAsync(FirstDelay);
+        time.Advance(FirstDelay);
+        await restarted.Task.WaitAsync(WaitLimit);
+
+        await Assert.That(recorder.Values).IsEquivalentTo([Payload]);
+    }
+
     /// <summary>Verifies that a pipeline which ended at its first topic does not request the others.</summary>
     /// <returns>The test task.</returns>
     [Test]
