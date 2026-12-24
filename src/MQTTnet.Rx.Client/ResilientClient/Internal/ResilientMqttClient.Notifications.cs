@@ -124,14 +124,22 @@ internal sealed partial class ResilientMqttClient
     /// <summary>Forwards a connected notification to standard and awaited handlers.</summary>
     /// <param name="args">The connection details.</param>
     /// <returns>A task that completes after all awaited handlers complete.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private Task HandleConnectedAsync(MqttClientConnectedEventArgs args) => RaiseAsync(ConnectedEvent, _connectedEvent, args, true);
+    private Task HandleConnectedAsync(MqttClientConnectedEventArgs args)
+    {
+        Volatile.Write(ref _connectionClosed, new(TaskCreationOptions.RunContinuationsAsynchronously));
+        return RaiseAsync(ConnectedEvent, _connectedEvent, args, true);
+    }
 
     /// <summary>Forwards a disconnected notification to standard and awaited handlers.</summary>
     /// <param name="args">The disconnection details.</param>
     /// <returns>A task that completes after all awaited handlers complete.</returns>
     private Task HandleDisconnectedAsync(MqttClientDisconnectedEventArgs args)
     {
+        if (args.ClientWasConnected)
+        {
+            _ = Interlocked.Exchange(ref _connectionClosed, null)?.TrySetResult();
+        }
+
         // The client raises this event on its own, but the event inherits the scope of the call that closed the connection.
         _callback.Value = null;
         return RaiseAsync(DisconnectedEvent, _disconnectedEvent, args, false);

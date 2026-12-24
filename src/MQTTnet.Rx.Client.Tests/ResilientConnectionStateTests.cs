@@ -19,6 +19,9 @@ public sealed class ResilientConnectionStateTests
     /// <summary>The topic of a message.</summary>
     private const string PublishedTopic = "state/message";
 
+    /// <summary>The identifier of the client.</summary>
+    private const string ClientId = "state-client";
+
     /// <summary>The number of attempts after a lost connection.</summary>
     private const int Attempts = 3;
 
@@ -93,6 +96,41 @@ public sealed class ResilientConnectionStateTests
         await client.StopAsync();
 
         await Assert.That(string.Join(',', order)).IsEqualTo($"{SubscribedTopic},{SubscribedTopic},{PublishedTopic}");
+    }
+
+    /// <summary>A message handler that still runs when the connection is lost does not use up the connection attempts.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task BusyMessageHandler_DoesNotUseUpTheConnectionAttemptsAsync()
+    {
+        await using var broker = await LiveMqttBroker.StartAsync();
+        using var client = Support.CreateClient(new MqttClientFactory().CreateMqttClient());
+        var handling = Support.CreateSignal();
+        var release = Support.CreateSignal();
+        var failures = new ConcurrentQueue<Exception?>();
+        client.ConnectingFailedEvent += (_, args) => failures.Enqueue(args.Exception);
+        using var registration = client.RegisterApplicationMessageReceivedHandler(async (_, _) =>
+        {
+            _ = handling.TrySetResult();
+            await release.Task;
+        });
+
+        await client.SubscribeAsync([new() { Topic = SubscribedTopic }]);
+        await client.StartAsync(Support.CreateOptions(options =>
+        {
+            options.ClientOptions = new MqttClientOptionsBuilder().WithTcpServer("127.0.0.1", broker.Port).WithClientId(ClientId).Build();
+            options.ReconnectPolicy = MqttReconnectPolicy.Fixed(TimeSpan.FromMilliseconds(1), Attempts);
+        }));
+        await client.EnqueueAsync(Support.CreateMessage(SubscribedTopic));
+        await handling.Task.WaitAsync(Support.OperationTimeout);
+        await broker.Server.DisconnectClientAsync(ClientId, new());
+        await Support.WaitUntilAsync(() => !client.IsConnected);
+        await Task.Delay(ObservationTime);
+        release.SetResult();
+        await Support.WaitUntilAsync(() => client.IsConnected);
+        await client.StopAsync();
+
+        await Assert.That(failures).IsEmpty();
     }
 
     /// <summary>A stop in the disconnected handler of a running attempt waits for the end of the attempt.</summary>

@@ -29,6 +29,9 @@ internal sealed partial class ResilientMqttClient
     /// <summary>The connection state that the observers know.</summary>
     private bool _reportedConnectionState;
 
+    /// <summary>Completes when the underlying client has closed its connection. It is <see langword="null"/> without one.</summary>
+    private TaskCompletionSource? _connectionClosed;
+
     /// <summary>The largest packet that the server accepts, or 0 when it has no limit.</summary>
     private uint _maximumPacketSize;
 
@@ -132,10 +135,30 @@ internal sealed partial class ResilientMqttClient
         await ReportConnectionStateAsync().ConfigureAwait(false);
     }
 
-    /// <summary>Sends one connection request.</summary>
+    /// <summary>Connects as soon as the underlying client has closed the previous connection.</summary>
     /// <param name="cancellationToken">Cancels the attempt.</param>
     /// <returns>The answer of the server.</returns>
     private async Task<MqttClientConnectResult> ConnectAsync(CancellationToken cancellationToken)
+    {
+        var connectionClosed = Volatile.Read(ref _connectionClosed);
+        try
+        {
+            return await SendConnectAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException) when (connectionClosed is not null)
+        {
+            // The underlying client accepts no attempt before the message handlers of the lost connection have returned.
+            using var closingTimeout = NewTimeoutToken(cancellationToken);
+            await connectionClosed.Task.WaitAsync(closingTimeout.Token).ConfigureAwait(false);
+        }
+
+        return await SendConnectAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Sends one connection request.</summary>
+    /// <param name="cancellationToken">Cancels the attempt.</param>
+    /// <returns>The answer of the server.</returns>
+    private async Task<MqttClientConnectResult> SendConnectAsync(CancellationToken cancellationToken)
     {
         var options = Options!;
         using var connectTimeout = NewTimeoutToken(cancellationToken);
