@@ -77,7 +77,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateBatchSubscribe(client, topic, plc, payloadParser);
             var observer = new S7BatchWriteObserver<T>(plc, payloadParser, null, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -99,7 +99,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateBatchSubscribe(client, topic, plc, payloadParser);
             var observer = new S7BatchWriteObserver<T>(plc, payloadParser, onError, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -146,7 +146,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateLogicalSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new S7LogicalTagBulkWriteObserver(logicalTags, payloadParser, null, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -166,7 +166,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateLogicalSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new S7LogicalTagBulkWriteObserver(logicalTags, payloadParser, onError, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
     }
@@ -229,7 +229,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateBatchSubscribe(client, topic, plc, payloadParser);
             var observer = new S7BatchWriteObserver<T>(plc, payloadParser, null, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -251,7 +251,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateBatchSubscribe(client, topic, plc, payloadParser);
             var observer = new S7BatchWriteObserver<T>(plc, payloadParser, onError, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -301,7 +301,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateLogicalSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new S7LogicalTagBulkWriteObserver(logicalTags, payloadParser, null, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -321,7 +321,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateLogicalSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new S7LogicalTagBulkWriteObserver(logicalTags, payloadParser, onError, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
     }

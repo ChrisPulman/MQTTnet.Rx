@@ -82,7 +82,7 @@ public static class S7PlcExtensions
 
             return BridgeWrites.Subscribe(
                 new(onError),
-                client.SubscribeToTopic(topic),
+                client.SubscribeToNewMessages(topic),
                 message => S7TagWrites.Write(
                     plc,
                     tag.Name,
@@ -154,7 +154,7 @@ public static class S7PlcExtensions
 
             return BridgeWrites.Subscribe(
                 new(onError),
-                client.SubscribeToTopic(topic),
+                client.SubscribeToNewMessages(topic),
                 message => S7TagWrites.Write(
                     plc,
                     tag.Name,

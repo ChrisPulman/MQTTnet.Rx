@@ -82,7 +82,7 @@ public static class MitsubishiMqttExtensions
                 payloadParser,
                 onError,
                 cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
     }
@@ -144,7 +144,7 @@ public static class MitsubishiMqttExtensions
                 payloadParser,
                 onError,
                 cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
     }

@@ -405,7 +405,7 @@ public static class SerialPortMqttExtensions
 
         return BridgeWrites.Subscribe(
             new(onError),
-            client.SubscribeToTopic(topic),
+            client.SubscribeToNewMessages(topic),
             message => write(serialPort, payloadFactory(message.ApplicationMessage.ConvertPayloadToString())));
     }
 
@@ -434,7 +434,7 @@ public static class SerialPortMqttExtensions
 
         return BridgeWrites.Subscribe(
             new(onError),
-            client.SubscribeToTopic(topic),
+            client.SubscribeToNewMessages(topic),
             message => write(serialPort, payloadFactory(message.ApplicationMessage.ConvertPayloadToString())));
     }
 

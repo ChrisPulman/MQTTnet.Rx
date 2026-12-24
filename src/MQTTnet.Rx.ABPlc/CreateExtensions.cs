@@ -78,7 +78,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(plc);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return new ABPlcTagWriteObserver<T>(plcVariable, plc, payloadFactory, onError).SubscribeTo(client.SubscribeToTopic(topic));
+            return new ABPlcTagWriteObserver<T>(plcVariable, plc, payloadFactory, onError).SubscribeTo(client.SubscribeToNewMessages(topic));
         }
     }
 
@@ -146,7 +146,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(plc);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return new ABPlcTagWriteObserver<T>(plcVariable, plc, payloadFactory, onError).SubscribeTo(client.SubscribeToTopic(topic));
+            return new ABPlcTagWriteObserver<T>(plcVariable, plc, payloadFactory, onError).SubscribeTo(client.SubscribeToNewMessages(topic));
         }
     }
 

@@ -47,7 +47,7 @@ public static class OmronOrderedWriteExtensions
             ArgumentNullException.ThrowIfNull(payloadFactory);
             ArgumentNullException.ThrowIfNull(onError);
 
-            return SubscribeCore(client.SubscribeToTopic(topic, false), tag, plc, payloadFactory, onError, cancellationToken);
+            return SubscribeCore(client.SubscribeToNewMessages(topic, false), tag, plc, payloadFactory, onError, cancellationToken);
         }
     }
 
@@ -82,7 +82,7 @@ public static class OmronOrderedWriteExtensions
             ArgumentNullException.ThrowIfNull(payloadFactory);
             ArgumentNullException.ThrowIfNull(onError);
 
-            return SubscribeCore(client.SubscribeToTopic(topic, false), tag, plc, payloadFactory, onError, cancellationToken);
+            return SubscribeCore(client.SubscribeToNewMessages(topic, false), tag, plc, payloadFactory, onError, cancellationToken);
         }
     }
 

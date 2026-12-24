@@ -47,7 +47,7 @@ public static class SerialPortBinaryMqttExtensions
             Validate(client, topic, serialPort);
             return BridgeWrites.Subscribe(
                 new(onError),
-                client.SubscribeToTopic(topic),
+                client.SubscribeToNewMessages(topic),
                 message => WritePayload(serialPort, message));
         }
     }
@@ -84,7 +84,7 @@ public static class SerialPortBinaryMqttExtensions
             Validate(client, topic, serialPort);
             return BridgeWrites.Subscribe(
                 new(onError),
-                client.SubscribeToTopic(topic),
+                client.SubscribeToNewMessages(topic),
                 message => WritePayload(serialPort, message));
         }
     }

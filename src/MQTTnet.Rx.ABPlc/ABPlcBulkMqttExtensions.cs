@@ -86,7 +86,7 @@ public static class ABPlcBulkMqttExtensions
         {
             ValidateSubscribe(client, topic, plc, payloadParser);
             var observer = new ABPlcBulkWriteObserver(plc, payloadParser, onError);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -146,7 +146,7 @@ public static class ABPlcBulkMqttExtensions
         {
             ValidateLogicalSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new ABLogicalTagBulkWriteObserver(logicalTags, payloadParser, onError);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
     }
@@ -215,7 +215,7 @@ public static class ABPlcBulkMqttExtensions
         {
             ValidateSubscribe(client, topic, plc, payloadParser);
             var observer = new ABPlcBulkWriteObserver(plc, payloadParser, onError);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -278,7 +278,7 @@ public static class ABPlcBulkMqttExtensions
         {
             ValidateLogicalSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new ABLogicalTagBulkWriteObserver(logicalTags, payloadParser, onError);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
     }

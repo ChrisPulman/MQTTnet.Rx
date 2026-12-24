@@ -95,7 +95,7 @@ public static class OmronPlcCreateExtensions
             Validate(client, topic, tag, plc);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return client.SubscribeToTopic(topic)
+            return client.SubscribeToNewMessages(topic)
                 .Subscribe(new OmronWriteObserver<T>(plc, tag, payloadFactory, onError));
         }
     }
@@ -169,7 +169,7 @@ public static class OmronPlcCreateExtensions
             Validate(client, topic, tag, plc);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return client.SubscribeToTopic(topic)
+            return client.SubscribeToNewMessages(topic)
                 .Subscribe(new OmronWriteObserver<T>(plc, tag, payloadFactory, onError));
         }
     }

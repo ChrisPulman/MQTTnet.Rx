@@ -43,7 +43,7 @@ public static partial class CreateExtensions
             ArgumentNullException.ThrowIfNull(plc);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return client.SubscribeToTopic(topic).Subscribe(
+            return client.SubscribeToNewMessages(topic).Subscribe(
                 new TwinCatWriteObserver(payload => plc.Write(plcVariable, RequireWriteValue(payloadFactory(payload))), onError));
         }
 
@@ -72,7 +72,7 @@ public static partial class CreateExtensions
             ArgumentNullException.ThrowIfNull(id);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return client.SubscribeToTopic(topic).Subscribe(
+            return client.SubscribeToNewMessages(topic).Subscribe(
                 new TwinCatWriteObserver(payload => plc.Write(plcVariable, RequireWriteValue(payloadFactory(payload)), id), onError));
         }
 
@@ -98,7 +98,7 @@ public static partial class CreateExtensions
             ArgumentNullException.ThrowIfNull(structure);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return client.SubscribeToTopic(topic).Subscribe(
+            return client.SubscribeToNewMessages(topic).Subscribe(
                 new TwinCatWriteObserver(payload => structure[memberName] = RequireWriteValue(payloadFactory(payload)), onError));
         }
 
@@ -125,7 +125,7 @@ public static partial class CreateExtensions
             ArgumentNullException.ThrowIfNull(structure);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return client.SubscribeToTopic(topic).Subscribe(
+            return client.SubscribeToNewMessages(topic).Subscribe(
                 new TwinCatWriteObserver(payload => WriteStructureValue(structure, memberName, payloadFactory, payload), onError));
         }
 
@@ -217,7 +217,7 @@ public static partial class CreateExtensions
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
             return TwinCatLogicalTagWriter.Subscribe(
-                client.SubscribeToTopic(topic),
+                client.SubscribeToNewMessages(topic),
                 tags,
                 payloadFactory,
                 onError,
@@ -252,7 +252,7 @@ public static partial class CreateExtensions
             ArgumentNullException.ThrowIfNull(plc);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return client.SubscribeToTopic(topic).Subscribe(
+            return client.SubscribeToNewMessages(topic).Subscribe(
                 new TwinCatWriteObserver(payload => plc.Write(plcVariable, RequireWriteValue(payloadFactory(payload))), onError));
         }
 
@@ -281,7 +281,7 @@ public static partial class CreateExtensions
             ArgumentNullException.ThrowIfNull(id);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return client.SubscribeToTopic(topic).Subscribe(
+            return client.SubscribeToNewMessages(topic).Subscribe(
                 new TwinCatWriteObserver(payload => plc.Write(plcVariable, RequireWriteValue(payloadFactory(payload)), id), onError));
         }
 
@@ -307,7 +307,7 @@ public static partial class CreateExtensions
             ArgumentNullException.ThrowIfNull(structure);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return client.SubscribeToTopic(topic).Subscribe(
+            return client.SubscribeToNewMessages(topic).Subscribe(
                 new TwinCatWriteObserver(payload => structure[memberName] = RequireWriteValue(payloadFactory(payload)), onError));
         }
 
@@ -334,7 +334,7 @@ public static partial class CreateExtensions
             ArgumentNullException.ThrowIfNull(structure);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return client.SubscribeToTopic(topic).Subscribe(
+            return client.SubscribeToNewMessages(topic).Subscribe(
                 new TwinCatWriteObserver(payload => WriteStructureValue(structure, memberName, payloadFactory, payload), onError));
         }
 
@@ -426,7 +426,7 @@ public static partial class CreateExtensions
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
             return TwinCatLogicalTagWriter.Subscribe(
-                client.SubscribeToTopic(topic),
+                client.SubscribeToNewMessages(topic),
                 tags,
                 payloadFactory,
                 onError,

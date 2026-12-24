@@ -68,7 +68,7 @@ public static class MitsubishiBulkMqttExtensions
         {
             ValidateSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new MitsubishiBulkWriteObserver(logicalTags, payloadParser, onError, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
     }
@@ -129,7 +129,7 @@ public static class MitsubishiBulkMqttExtensions
         {
             ValidateSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new MitsubishiBulkWriteObserver(logicalTags, payloadParser, onError, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
     }

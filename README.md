@@ -561,6 +561,25 @@ The [RPC package](#mqtt-extension-packages) offers the topic convention of MQTTn
 
 Pipelines that use the same filter on the same client share one broker subscription. The first observer subscribes at the broker, late observers first receive the latest message, and disposal of the last observer unsubscribes. Always dispose topic subscriptions.
 
+Use `SubscribeToNewMessages` when an old message must not cause an action, for example when each message is a command. It leaves out the messages that arrived before its first observer subscribed. While the pipeline waits for its client, at its start or after a failure of the client sequence, it has no subscription of its own. It then receives only the latest message that another pipeline of the same client and filter received in that time.
+
+```csharp
+using MQTTnet.Rx.Client;
+using ReactiveUI.Primitives;
+
+var clients = Create.MqttClient()
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
+
+using var commands = clients
+    .SubscribeToNewMessages("plant/line1/command")
+    .ToUtf8String()
+    .Subscribe(command => Console.WriteLine($"Run {command}"));
+
+Console.ReadLine();
+```
+
+The broker sends retained messages for a new broker subscription. `SubscribeToNewMessages` therefore emits them when it is the first pipeline of the filter. When another pipeline already uses the filter, it leaves out the retained messages that arrived before. It emits them when the broker sends them again, for example after a reconnect without a kept session.
+
 #### Subscription options
 
 The overloads with only a topic use QoS 0. Other overloads accept every MQTT 5 subscription option:
@@ -2439,7 +2458,12 @@ What the drivers report about a device write:
 - **S7**: an unknown tag, a missing value, and a value of the wrong type. `SubscribeS7LogicalTags` also reports every tag whose write failed. For the other methods, a write that the PLC rejects appears only in `LastError` of the S7 connection.
 - **TwinCAT**: failed logical-tag writes. A value write that the PLC rejects appears only in `ErrorReceived` of the ADS client.
 
-**Old messages.** An observer that joins an active topic subscription of the same client first receives the latest message of that topic. This is also true for the MQTT-to-device methods: when another pipeline of the same client already uses the topic filter, a new bridge first writes the last received value to the device. Start the bridge before other pipelines of the topic, or give it its own client.
+**Old messages.** The MQTT-to-device methods never write a message that arrived before the bridge was started. This matters when another pipeline of the same client already uses the topic filter. While the bridge waits for its client, at its start or after a failure of the client sequence, it has no subscription of its own. It then writes only the latest message that another pipeline of the same client and filter received in that time.
+
+A retained message is written whenever the broker sends it to the client while the bridge runs:
+
+- The broker sends it for a new broker subscription. When another pipeline already uses the topic filter, the bridge makes no new subscription and does not write the retained message at its start. Start the bridge first, or give it its own client, if it must apply the retained value at its start.
+- The broker can send it again later: after a reconnect without a kept session, when another pipeline asks for a higher quality of service, or when the same client subscribes to an overlapping filter such as `#`. Do not publish a command as a retained message when it must not run again.
 
 ### Payload formats
 
@@ -4064,6 +4088,10 @@ extension(IObservable<IResilientMqttClient> client) { public IObservable<Applica
 public static class MqttdSubscribeExtensions
 extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic, bool retryOnError); }
 extension(IObservable<IResilientMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic, bool retryOnError); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToNewMessages(string topic); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToNewMessages(string topic, bool retryOnError); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToNewMessages(string topic); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToNewMessages(string topic, bool retryOnError); }
 extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic, MqttQualityOfServiceLevel qos); }
 extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(MqttTopicFilter topicFilter); }
 extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(MqttTopicFilter topicFilter, bool retryOnError); }
@@ -4135,6 +4163,10 @@ extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttAp
 extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(); }
 extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(TimeSpan? topicExpiry); }
 extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(TimeSpan? topicExpiry, TimeProvider timeProvider); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToNewMessages(string topic); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToNewMessages(string topic, bool retryOnError); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToNewMessages(string topic); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToNewMessages(string topic, bool retryOnError); }
 extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage(IObservableAsync<(string Topic, string Payload)> message); }
 extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage(IObservableAsync<(string Topic, string Payload)> message, MqttQualityOfServiceLevel qos); }
 extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage(IObservableAsync<(string Topic, string Payload)> message, MqttQualityOfServiceLevel qos, bool retain); }
@@ -6924,6 +6956,7 @@ These changes since version 5.2.0 can be noticed by an existing application.
 ### Industrial packages
 
 - A failed payload or device write no longer ends a bridge or throws into the MQTT client. It goes to `onError`, or to `System.Diagnostics.Trace`.
+- A write bridge no longer writes a message that arrived before the bridge was started. Before, it wrote the last value of the topic when another pipeline of the same client already used the topic.
 - `SubscribeOmronPlcTagOrdered` continues after a failure.
 - `SubscribeABPlcTag` writes asynchronously and in order, also when `AutoWriteValue` is `false`, and reports rejected writes.
 - S7 writes that the driver would ignore without a message, such as a write to an unknown tag, are reported.

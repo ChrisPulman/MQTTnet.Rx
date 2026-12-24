@@ -58,7 +58,7 @@ public static partial class CreateExtensions
             ArgumentNullException.ThrowIfNull(parse);
             ArgumentNullException.ThrowIfNull(writer);
             return WritePayloads(
-                client.SubscribeToTopic(topic),
+                client.SubscribeToNewMessages(topic),
                 new(modbus, topic, parse),
                 writer,
                 onError);
@@ -99,7 +99,7 @@ public static partial class CreateExtensions
             ArgumentNullException.ThrowIfNull(parse);
             ArgumentNullException.ThrowIfNull(writerAsync);
             return WritePayloadsInOrder(
-                client.SubscribeToTopic(topic),
+                client.SubscribeToNewMessages(topic),
                 new(modbus, topic, parse),
                 writerAsync,
                 onError);

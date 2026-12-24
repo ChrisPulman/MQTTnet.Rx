@@ -65,7 +65,7 @@ public static class OmronPlcBulkMqttExtensions
         {
             ValidateSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new OmronLogicalTagBulkWriteObserver(logicalTags, payloadParser, null, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -88,7 +88,7 @@ public static class OmronPlcBulkMqttExtensions
         {
             ValidateSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new OmronLogicalTagBulkWriteObserver(logicalTags, payloadParser, onError, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
     }
@@ -146,7 +146,7 @@ public static class OmronPlcBulkMqttExtensions
         {
             ValidateSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new OmronLogicalTagBulkWriteObserver(logicalTags, payloadParser, null, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -169,7 +169,7 @@ public static class OmronPlcBulkMqttExtensions
         {
             ValidateSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new OmronLogicalTagBulkWriteObserver(logicalTags, payloadParser, onError, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
     }
