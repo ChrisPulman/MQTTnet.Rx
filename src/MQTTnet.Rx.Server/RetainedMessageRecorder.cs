@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using MQTTnet.Diagnostics.Logger;
 using MQTTnet.Server;
@@ -15,9 +17,6 @@ namespace MQTTnet.Rx.Server;
 /// <summary>Restores the retained messages of a broker and records every later state in a store.</summary>
 internal sealed class RetainedMessageRecorder : IAsyncDisposable
 {
-    /// <summary>The messages the broker starts with.</summary>
-    private readonly IReadOnlyList<MqttApplicationMessage> _loaded;
-
     /// <summary>Receives save failures.</summary>
     private readonly IMqttNetLogger _logger;
 
@@ -35,6 +34,9 @@ internal sealed class RetainedMessageRecorder : IAsyncDisposable
     /// <summary>Completes after the final state is saved.</summary>
     private readonly Task _writer;
 
+    /// <summary>The newest known state, which the broker receives at every start.</summary>
+    private volatile IReadOnlyList<MqttApplicationMessage> _state;
+
     /// <summary>Initializes a new instance of the <see cref="RetainedMessageRecorder"/> class.</summary>
     /// <param name="server">The recorded broker.</param>
     /// <param name="store">Keeps the messages between two runs.</param>
@@ -49,7 +51,7 @@ internal sealed class RetainedMessageRecorder : IAsyncDisposable
         _server = server;
         _store = store;
         _logger = logger;
-        _loaded = loaded;
+        _state = loaded;
         server.LoadingRetainedMessageAsync += OnLoadingAsync;
         server.RetainedMessageChangedAsync += OnChangedAsync;
         server.RetainedMessagesClearedAsync += OnClearedAsync;
@@ -80,31 +82,48 @@ internal sealed class RetainedMessageRecorder : IAsyncDisposable
         CancellationToken cancellationToken) =>
         new(server, store, logger, await store.LoadAsync(cancellationToken).ConfigureAwait(false));
 
-    /// <summary>Hands the stored messages to the starting broker.</summary>
+    /// <summary>Hands the newest state to the starting broker.</summary>
     /// <param name="eventArgs">Receives the messages.</param>
     /// <returns>A completed task.</returns>
     private Task OnLoadingAsync(LoadingRetainedMessagesEventArgs eventArgs)
     {
-        eventArgs.LoadedRetainedMessages = [.. _loaded];
+        eventArgs.LoadedRetainedMessages = [.. _state];
         return Task.CompletedTask;
     }
 
     /// <summary>Queues the state after a message changed.</summary>
-    /// <param name="eventArgs">Holds the complete new state.</param>
-    /// <returns>A completed task.</returns>
-    private Task OnChangedAsync(RetainedMessageChangedEventArgs eventArgs)
-    {
-        _ = _states.Writer.TryWrite(eventArgs.StoredRetainedMessages);
-        return Task.CompletedTask;
-    }
+    /// <param name="eventArgs">Holds the state directly after the change.</param>
+    /// <returns>A task that completes when the state is queued.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private Task OnChangedAsync(RetainedMessageChangedEventArgs eventArgs) => QueueStateAsync(eventArgs.StoredRetainedMessages);
 
-    /// <summary>Queues the empty state.</summary>
+    /// <summary>Queues the state after every message was removed.</summary>
     /// <param name="eventArgs">The unused event arguments.</param>
-    /// <returns>A completed task.</returns>
-    private Task OnClearedAsync(EventArgs eventArgs)
+    /// <returns>A task that completes when the state is queued.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private Task OnClearedAsync(EventArgs eventArgs) => QueueStateAsync([]);
+
+    /// <summary>Queues the current state of the broker.</summary>
+    /// <param name="eventState">The state of the event, which is used when the broker is no longer running.</param>
+    /// <returns>A task that completes when the state is queued.</returns>
+    /// <remarks>
+    /// MQTTnet can raise the events of simultaneous changes in another order than the changes, so the state of the last
+    /// event can be older than the state of the broker.
+    /// </remarks>
+    private async Task QueueStateAsync(IList<MqttApplicationMessage> eventState)
     {
-        _ = _states.Writer.TryWrite([]);
-        return Task.CompletedTask;
+        var state = eventState;
+        try
+        {
+            state = await _server.GetRetainedMessagesAsync().ConfigureAwait(false);
+        }
+        catch (InvalidOperationException)
+        {
+            // A stopped broker does not return its messages.
+        }
+
+        _state = new ReadOnlyCollection<MqttApplicationMessage>(state);
+        _ = _states.Writer.TryWrite(_state);
     }
 
     /// <summary>Saves the queued states until the recorder is disposed.</summary>

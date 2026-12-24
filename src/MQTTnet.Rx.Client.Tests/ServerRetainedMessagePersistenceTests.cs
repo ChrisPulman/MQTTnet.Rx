@@ -113,6 +113,24 @@ public sealed class ServerRetainedMessagePersistenceTests
         await Assert.That(restored).Count().IsEqualTo(1);
     }
 
+    /// <summary>Verifies that a subscriber that stops and starts the running broker keeps the newest messages.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task RestartedServerInstance_KeepsNewestMessagesAsync()
+    {
+        using var directory = new TemporaryDirectory();
+        var (server, subscription) = await ServerTestSupport.StartAsync(CreateServers(directory.FullPath));
+        using var lifetime = subscription;
+        await server.UpdateRetainedMessageAsync(CreateMessage(FirstTopic));
+
+        await server.StopAsync(new());
+        await server.StartAsync();
+        var restored = await server.GetRetainedMessagesAsync();
+
+        await Assert.That(restored).Count().IsEqualTo(1);
+        await Assert.That(restored[0].Topic).IsEqualTo(FirstTopic);
+    }
+
     /// <summary>Verifies that the model survives JSON serialization by its users.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]

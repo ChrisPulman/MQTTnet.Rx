@@ -26,6 +26,9 @@ public sealed class ServerRetainedMessageRecorderTests
     /// <summary>The number of messages in the final state.</summary>
     private const int FinalCount = 3;
 
+    /// <summary>The number of messages after two changes.</summary>
+    private const int ChangedCount = 2;
+
     /// <summary>The payload of the retained messages.</summary>
     private static readonly byte[] Payload = [1];
 
@@ -102,6 +105,46 @@ public sealed class ServerRetainedMessageRecorderTests
 
         await Assert.That(session.Server.IsStarted).IsFalse();
         await Assert.That(preparation.Count).IsEqualTo(1);
+    }
+
+    /// <summary>Verifies that an event that arrives late saves the newest state instead of its own older copy.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task DelayedEvent_SavesNewestStateAsync()
+    {
+        using var server = ServerTestSupport.CreateServer();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        server.RetainedMessageChangedAsync += _ => entered.TrySetResult() ? release.Task : Task.FromException(new IOException("The handler failed."));
+        var store = new ScriptedStore(static _ => Task.CompletedTask);
+        await using (await RetainedMessageRecorder.AttachAsync(server, store, new MqttNetNullLogger(), CancellationToken.None))
+        {
+            await server.StartAsync();
+            var first = server.UpdateRetainedMessageAsync(CreateMessage("one"));
+            await entered.Task.WaitAsync(ServerTestSupport.Timeout);
+            var second = server.UpdateRetainedMessageAsync(CreateMessage("two"));
+            release.SetResult();
+            await Task.WhenAll(first, second);
+        }
+
+        await Assert.That(store.SavedCounts).IsEquivalentTo([ChangedCount]);
+    }
+
+    /// <summary>Verifies that a change is saved when the broker stops before the recorder receives the event.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task EventAfterStop_SavesStateOfEventAsync()
+    {
+        using var server = ServerTestSupport.CreateServer();
+        server.RetainedMessageChangedAsync += _ => server.StopAsync(new());
+        var store = new ScriptedStore(static _ => Task.CompletedTask);
+        await using (await RetainedMessageRecorder.AttachAsync(server, store, new MqttNetNullLogger(), CancellationToken.None))
+        {
+            await server.StartAsync();
+            await server.UpdateRetainedMessageAsync(CreateMessage("one"));
+        }
+
+        await Assert.That(store.SavedCounts).IsEquivalentTo([1]);
     }
 
     /// <summary>Verifies that a store that cannot load its messages keeps the broker from starting empty.</summary>
