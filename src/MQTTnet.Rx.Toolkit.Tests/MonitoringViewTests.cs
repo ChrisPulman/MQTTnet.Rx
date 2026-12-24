@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Collections;
+using System.ComponentModel;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -12,7 +14,9 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using MQTTnet.Rx.Toolkit.Controls;
+using MQTTnet.Rx.Toolkit.Statistics;
 using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
+using MQTTnet.Rx.Toolkit.ViewModels;
 using MQTTnet.Rx.Toolkit.Views;
 using NSubstitute;
 using ReactiveUI.Primitives;
@@ -106,6 +110,43 @@ public sealed class MonitoringViewTests
         Dispatcher.UIThread.RunJobs();
         await Assert.That(history.Selected).IsNull();
         window.Close();
+    }
+
+    /// <summary>Checks that a table stays sorted by the chosen column when its values change.</summary>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    public async Task ChangedValuesKeepChosenOrderAsync()
+    {
+        const string busyTopic = "plant/busy";
+        await using var host = new ToolkitModelHost();
+        var window = new MainWindow { ViewModel = host.Model };
+        window.Show();
+        ReceiveMany(host, 1 + 1);
+        host.Session.Outputs.ReportMessage(MessageSamples.Observe(busyTopic, "1"));
+        var table = window.FindNamed<DataGrid>("TopicTrafficDataGrid");
+        table.Reveal();
+        foreach (var column in table.Columns)
+        {
+            if (column.Header is "Count")
+            {
+                column.Sort(ListSortDirection.Descending);
+            }
+        }
+
+        await Assert.That(GetFirstTopic()).IsEqualTo(Topic);
+        window.FindAll<TabControl>()[0].SelectedIndex = 0;
+        Dispatcher.UIThread.RunJobs();
+        host.Session.Outputs.ReportMessage(MessageSamples.Observe(busyTopic, "2"));
+        host.Session.Outputs.ReportMessage(MessageSamples.Observe(busyTopic, "3"));
+        table.Reveal();
+        await Assert.That(GetFirstTopic()).IsEqualTo(busyTopic);
+        window.Close();
+
+        string? GetFirstTopic()
+        {
+            var rows = ((IEnumerable)table.CollectionView).GetEnumerator();
+            return rows.MoveNext() ? ((LiveRow<TopicTraffic>)rows.Current!).Data.Topic : null;
+        }
     }
 
     /// <summary>Checks that a message table without a view model selects nothing.</summary>
