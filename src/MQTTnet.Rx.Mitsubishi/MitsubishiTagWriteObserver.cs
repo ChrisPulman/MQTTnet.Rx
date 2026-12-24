@@ -26,7 +26,7 @@ internal sealed class MitsubishiTagWriteObserver<T> : IObserver<MqttApplicationM
     /// <summary>Stores the MQTT payload parser.</summary>
     private readonly Func<string, T> _payloadParser;
 
-    /// <summary>Stores the optional error callback.</summary>
+    /// <summary>Stores the error callback, or <see langword="null"/> to write to the trace listeners.</summary>
     private readonly Action<Exception>? _onError;
 
     /// <summary>Cancels queued and in-flight writes during teardown.</summary>
@@ -93,14 +93,8 @@ internal sealed class MitsubishiTagWriteObserver<T> : IObserver<MqttApplicationM
     public void OnError(Exception error)
     {
         ArgumentNullException.ThrowIfNull(error);
-        try
-        {
-            NotifyError(error);
-        }
-        finally
-        {
-            Dispose();
-        }
+        MitsubishiBridgeDiagnostics.Report(_onError, MitsubishiBridgeDiagnostics.SourceFailure, error);
+        Dispose();
     }
 
     /// <inheritdoc/>
@@ -153,7 +147,10 @@ internal sealed class MitsubishiTagWriteObserver<T> : IObserver<MqttApplicationM
                 .ConfigureAwait(false);
             if (!result.Succeeded)
             {
-                NotifyError(new InvalidOperationException(result.Error));
+                MitsubishiBridgeDiagnostics.Report(
+                    _onError,
+                    MitsubishiBridgeDiagnostics.WriteFailure,
+                    new InvalidOperationException(result.Error));
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -161,21 +158,7 @@ internal sealed class MitsubishiTagWriteObserver<T> : IObserver<MqttApplicationM
         }
         catch (Exception error)
         {
-            NotifyError(error);
-        }
-    }
-
-    /// <summary>Invokes the error callback without re-entering write-failure handling.</summary>
-    /// <param name="error">The error to report.</param>
-    private void NotifyError(Exception error)
-    {
-        try
-        {
-            _onError?.Invoke(error);
-        }
-        catch (Exception callbackError)
-        {
-            System.Diagnostics.Trace.TraceError(callbackError.ToString());
+            MitsubishiBridgeDiagnostics.Report(_onError, MitsubishiBridgeDiagnostics.WriteFailure, error);
         }
     }
 }
