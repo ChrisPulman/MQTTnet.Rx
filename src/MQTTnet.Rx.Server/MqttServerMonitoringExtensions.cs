@@ -50,7 +50,8 @@ public static class MqttServerMonitoringExtensions
         /// <remarks>
         /// The broker cannot be asked for its subscriptions, so the sequence knows only those made after it was
         /// subscribed. Subscribe it in <see cref="MqttServerLifetimeOptions.ConfigureBeforeStart"/> to see all of them.
-        /// Sessions without topic filters are not included.
+        /// Sessions without topic filters are not included. Changes that happen while an observer handles a dictionary are
+        /// combined into the next one.
         /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IReadOnlyDictionary<string, IReadOnlyList<MqttTopicFilter>>> SubscriptionsChanges() =>
@@ -63,7 +64,8 @@ public static class MqttServerMonitoringExtensions
         /// </returns>
         /// <remarks>
         /// The broker cannot be asked for its subscriptions, so the sequence knows only those made after it was
-        /// subscribed. Sessions without topic filters are not included.
+        /// subscribed. Sessions without topic filters are not included. Changes that happen while an observer handles a
+        /// dictionary are combined into the next one.
         /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<IReadOnlyDictionary<string, IReadOnlyList<MqttTopicFilter>>> ObserveSubscriptionsChanges() =>

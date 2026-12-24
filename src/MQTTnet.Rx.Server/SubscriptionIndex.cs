@@ -5,6 +5,8 @@
 using System.Collections;
 using System.Runtime.InteropServices;
 using MQTTnet.Packets;
+using MQTTnet.Protocol;
+using MQTTnet.Server;
 
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.Server.Reactive;
@@ -16,6 +18,7 @@ namespace MQTTnet.Rx.Server;
 /// <remarks>
 /// The broker replaces a session without an event when a client reconnects with a clean start. The items dictionary of a
 /// session identifies it, because each session has its own instance.
+/// The broker reports the end of an unsubscription even when it refused it, so the decision is read from the request.
 /// </remarks>
 internal sealed class SubscriptionIndex
 {
@@ -34,7 +37,7 @@ internal sealed class SubscriptionIndex
             return false;
         }
 
-        _sessions[clientId] = new(items, []);
+        _sessions[clientId] = new(items);
         return previous?.Filters.Count > 0;
     }
 
@@ -46,7 +49,7 @@ internal sealed class SubscriptionIndex
     internal bool Subscribe(string clientId, IDictionary items, MqttTopicFilter filter)
     {
         ref var session = ref CollectionsMarshal.GetValueRefOrAddDefault(_sessions, clientId, out _);
-        session ??= new(items, []);
+        session ??= new(items);
         if (!ReferenceEquals(session.Items, items))
         {
             return false;
@@ -56,13 +59,34 @@ internal sealed class SubscriptionIndex
         return true;
     }
 
-    /// <summary>Records a removed subscription.</summary>
+    /// <summary>Records that a client asks to end a subscription.</summary>
+    /// <param name="request">The event data, which receives the decision of the broker.</param>
+    /// <returns><see langword="false"/>, because the subscriptions did not change yet.</returns>
+    internal bool RequestUnsubscription(InterceptingUnsubscriptionEventArgs request)
+    {
+        if (TryGetCurrent(request.ClientId, request.SessionItems, out var session))
+        {
+            session.Requests[request.Topic] = request;
+        }
+
+        return false;
+    }
+
+    /// <summary>Records the end of an unsubscription.</summary>
     /// <param name="clientId">The client identifier.</param>
     /// <param name="items">The items of the session.</param>
     /// <param name="topic">The topic of the filter.</param>
     /// <returns><see langword="true"/> when the subscriptions changed.</returns>
-    internal bool Unsubscribe(string clientId, IDictionary items, string topic) =>
-        TryGetCurrent(clientId, items, out var session) && session.Filters.Remove(topic);
+    internal bool Unsubscribe(string clientId, IDictionary items, string topic)
+    {
+        if (!TryGetCurrent(clientId, items, out var session))
+        {
+            return false;
+        }
+
+        _ = session.Requests.Remove(topic, out var request);
+        return IsAccepted(request) && session.Filters.Remove(topic);
+    }
 
     /// <summary>Records a deleted session.</summary>
     /// <param name="clientId">The client identifier.</param>
@@ -103,6 +127,12 @@ internal sealed class SubscriptionIndex
         return snapshot;
     }
 
+    /// <summary>Determines whether the broker ended a subscription.</summary>
+    /// <param name="request">The request, or <see langword="null"/> when it was not observed.</param>
+    /// <returns><see langword="true"/> when no handler refused the request.</returns>
+    private static bool IsAccepted(InterceptingUnsubscriptionEventArgs? request) => request is null
+        or { ProcessUnsubscription: true, Response.ReasonCode: MqttUnsubscribeReasonCode.Success };
+
     /// <summary>Finds a session that has not been replaced.</summary>
     /// <param name="clientId">The client identifier.</param>
     /// <param name="items">The items of the session.</param>
@@ -115,7 +145,16 @@ internal sealed class SubscriptionIndex
         _sessions.TryGetValue(clientId, out session) && ReferenceEquals(session.Items, items);
 
     /// <summary>Holds the subscriptions of one session.</summary>
-    /// <param name="Items">The items dictionary that identifies the session.</param>
-    /// <param name="Filters">The topic filters by topic.</param>
-    private sealed record SessionEntry(IDictionary Items, Dictionary<string, MqttTopicFilter> Filters);
+    /// <param name="items">The items dictionary that identifies the session.</param>
+    private sealed class SessionEntry(IDictionary items)
+    {
+        /// <summary>Gets the items dictionary that identifies the session.</summary>
+        internal IDictionary Items => items;
+
+        /// <summary>Gets the topic filters by topic.</summary>
+        internal Dictionary<string, MqttTopicFilter> Filters { get; } = [];
+
+        /// <summary>Gets the pending requests to end a subscription by topic.</summary>
+        internal Dictionary<string, InterceptingUnsubscriptionEventArgs> Requests { get; } = [];
+    }
 }

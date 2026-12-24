@@ -5,6 +5,7 @@
 using System.Collections;
 using System.Runtime.CompilerServices;
 using MQTTnet.Packets;
+using MQTTnet.Protocol;
 using MQTTnet.Rx.Client.Tests.Helpers;
 #if REACTIVE_SHIM
 using MQTTnet.Rx.Server.Reactive;
@@ -140,6 +141,68 @@ public sealed class ServerMonitoringTests
         await Assert.That(deleted).IsEmpty();
     }
 
+    /// <summary>Verifies that a subscription stays when the broker refuses to end it.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task SubscriptionsChanges_KeepRejectedUnsubscriptionsAsync()
+    {
+        const string ignoredTopic = "ignored/topic";
+        var port = ServerTestSupport.ReservePort();
+        using var server = ServerTestSupport.CreateServer(port);
+        var recorder = new SignalRecorder<IReadOnlyDictionary<string, IReadOnlyList<MqttTopicFilter>>>();
+        using var subscription = server.SubscriptionsChanges().Subscribe(recorder);
+        server.InterceptingUnsubscriptionAsync += static eventArgs =>
+        {
+            eventArgs.ProcessUnsubscription = eventArgs.Topic != ignoredTopic;
+            eventArgs.Response.ReasonCode = eventArgs.Topic == FirstTopic
+                ? MqttUnsubscribeReasonCode.NotAuthorized
+                : MqttUnsubscribeReasonCode.Success;
+            return Task.CompletedTask;
+        };
+        await server.StartAsync();
+        using var client = await ServerTestSupport.ConnectAsync(port, ClientId);
+        foreach (var topic in (string[])[FirstTopic, ignoredTopic, SecondTopic])
+        {
+            _ = await client.SubscribeAsync(topic);
+            _ = await recorder.NextAsync(value => value.ContainsKey(ClientId) && GetTopics(value).Contains(topic));
+        }
+
+        _ = await client.UnsubscribeAsync(FirstTopic);
+        _ = await client.UnsubscribeAsync(ignoredTopic);
+        _ = await client.UnsubscribeAsync(SecondTopic);
+        var remaining = await recorder.NextAsync(static value => !GetTopics(value).Contains(SecondTopic));
+
+        await Assert.That(GetTopics(remaining)).IsEquivalentTo([FirstTopic, ignoredTopic]);
+    }
+
+    /// <summary>Verifies that changes during a slow observer are combined into one value.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task SubscriptionsChanges_CombineChangesForSlowObserverAsync()
+    {
+        var port = ServerTestSupport.ReservePort();
+        using var server = ServerTestSupport.CreateServer(port);
+        await server.StartAsync();
+        var recorder = new SignalRecorder<IReadOnlyDictionary<string, IReadOnlyList<MqttTopicFilter>>>();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var subscription = await server.ObserveSubscriptionsChanges().SubscribeAsync(
+            async (value, cancellationToken) =>
+            {
+                await recorder.OnNextAsync(value, cancellationToken);
+                await release.Task.WaitAsync(cancellationToken);
+            },
+            CancellationToken.None);
+        var initial = await recorder.NextAsync();
+        using var client = await ServerTestSupport.ConnectAsync(port, ClientId);
+        _ = await client.SubscribeAsync(FirstTopic);
+        _ = await client.SubscribeAsync(SecondTopic);
+        release.SetResult();
+        var combined = await recorder.NextAsync();
+
+        await Assert.That(initial).IsEmpty();
+        await Assert.That(GetTopics(combined)).IsEquivalentTo([FirstTopic, SecondTopic]);
+    }
+
     /// <summary>Verifies that late events of a replaced session do not change the current session.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
@@ -162,6 +225,22 @@ public sealed class ServerMonitoringTests
         await Assert.That(GetTopics(index.ToSnapshot())).IsEquivalentTo([FirstTopic]);
     }
 
+    /// <summary>Verifies that an unsubscription counts when only its end was observed.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task SubscriptionIndex_AcceptsUnsubscriptionWithoutRequestAsync()
+    {
+        var index = new SubscriptionIndex();
+        var items = new Hashtable();
+        var request = new InterceptingUnsubscriptionEventArgs(ClientId, string.Empty, items, FirstTopic, [], CancellationToken.None);
+
+        await Assert.That(index.RequestUnsubscription(request)).IsFalse();
+        await Assert.That(index.Subscribe(ClientId, items, new() { Topic = FirstTopic })).IsTrue();
+        await Assert.That(index.Unsubscribe(ClientId, items, FirstTopic)).IsTrue();
+
+        await Assert.That(index.ToSnapshot()).IsEmpty();
+    }
+
     /// <summary>Verifies that statistics combine clients, sessions and retained messages.</summary>
     /// <param name="isAsynchronous">Whether to use the asynchronous sequence.</param>
     /// <returns>A task that represents the asynchronous test.</returns>
@@ -182,7 +261,7 @@ public sealed class ServerMonitoringTests
         await server.StartAsync();
         using var client = await ServerTestSupport.ConnectAsync(port, ClientId);
         using var other = await ServerTestSupport.ConnectAsync(port, "other");
-        _ = await client.PublishStringAsync(FirstTopic, "1", Protocol.MqttQualityOfServiceLevel.AtLeastOnce, true);
+        _ = await client.PublishStringAsync(FirstTopic, "1", MqttQualityOfServiceLevel.AtLeastOnce, true);
         timeProvider.Advance(Interval);
         var running = await recorder.NextAsync();
         await subscription.DisposeAsync();

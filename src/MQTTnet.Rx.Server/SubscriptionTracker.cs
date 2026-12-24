@@ -14,7 +14,10 @@ namespace MQTTnet.Rx.Server;
 #endif
 
 /// <summary>Reports the subscriptions of every session after every change.</summary>
-/// <remarks>The broker never waits for a reader. Every event is queued and applied in order.</remarks>
+/// <remarks>
+/// The broker never waits for a reader. Every event is queued and applied in order. Changes that happen during a read are
+/// combined.
+/// </remarks>
 internal sealed class SubscriptionTracker : IServerTracker<IReadOnlyDictionary<string, IReadOnlyList<MqttTopicFilter>>>
 {
     /// <summary>Queues the changes that are not applied yet.</summary>
@@ -27,14 +30,17 @@ internal sealed class SubscriptionTracker : IServerTracker<IReadOnlyDictionary<s
     /// <summary>The observed broker.</summary>
     private readonly MqttServer _server;
 
+    /// <summary>Tracks the first read.</summary>
+    private bool _started;
+
     /// <summary>Initializes a new instance of the <see cref="SubscriptionTracker"/> class.</summary>
     /// <param name="server">The observed broker.</param>
     internal SubscriptionTracker(MqttServer server)
     {
         _server = server;
-        _ = _changes.Writer.TryWrite(static _ => true);
         server.ClientConnectedAsync += OnConnectedAsync;
         server.ClientSubscribedTopicAsync += OnSubscribedAsync;
+        server.InterceptingUnsubscriptionAsync += OnUnsubscribingAsync;
         server.ClientUnsubscribedTopicAsync += OnUnsubscribedAsync;
         server.SessionDeletedAsync += OnSessionDeletedAsync;
         server.StoppedAsync += OnStoppedAsync;
@@ -45,6 +51,7 @@ internal sealed class SubscriptionTracker : IServerTracker<IReadOnlyDictionary<s
     {
         _server.ClientConnectedAsync -= OnConnectedAsync;
         _server.ClientSubscribedTopicAsync -= OnSubscribedAsync;
+        _server.InterceptingUnsubscriptionAsync -= OnUnsubscribingAsync;
         _server.ClientUnsubscribedTopicAsync -= OnUnsubscribedAsync;
         _server.SessionDeletedAsync -= OnSessionDeletedAsync;
         _server.StoppedAsync -= OnStoppedAsync;
@@ -54,14 +61,23 @@ internal sealed class SubscriptionTracker : IServerTracker<IReadOnlyDictionary<s
     public async ValueTask<IReadOnlyDictionary<string, IReadOnlyList<MqttTopicFilter>>> ReadAsync(
         CancellationToken cancellationToken)
     {
-        while (true)
+        if (!_started)
         {
-            var change = await _changes.Reader.ReadAsync(cancellationToken).ConfigureAwait(false);
-            if (change(_index))
+            _started = true;
+            return _index.ToSnapshot();
+        }
+
+        var isChanged = false;
+        while (!isChanged)
+        {
+            _ = await _changes.Reader.WaitToReadAsync(cancellationToken).ConfigureAwait(false);
+            while (_changes.Reader.TryRead(out var change))
             {
-                return _index.ToSnapshot();
+                isChanged |= change(_index);
             }
         }
+
+        return _index.ToSnapshot();
     }
 
     /// <summary>Queues a connected client.</summary>
@@ -78,7 +94,14 @@ internal sealed class SubscriptionTracker : IServerTracker<IReadOnlyDictionary<s
     private Task OnSubscribedAsync(ClientSubscribedTopicEventArgs eventArgs) =>
         QueueAsync(index => index.Subscribe(eventArgs.ClientId, eventArgs.SessionItems, eventArgs.TopicFilter));
 
-    /// <summary>Queues a removed subscription.</summary>
+    /// <summary>Queues a request to remove a subscription.</summary>
+    /// <param name="eventArgs">The event data, which receives the decision of the broker.</param>
+    /// <returns>A completed task.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private Task OnUnsubscribingAsync(InterceptingUnsubscriptionEventArgs eventArgs) =>
+        QueueAsync(index => index.RequestUnsubscription(eventArgs));
+
+    /// <summary>Queues the end of a request to remove a subscription.</summary>
     /// <param name="eventArgs">The event data.</param>
     /// <returns>A completed task.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
