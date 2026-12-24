@@ -5,7 +5,7 @@
     <Description>ReactiveUI.Primitives extensions for MQTTnet clients, brokers, and industrial device bridges</Description>
     <Copyright>Copyright © https://github.com/ChrisPulman $([System.DateTime]::Now.ToString(yyyy))</Copyright>
     <IsTestProject>$(MSBuildProjectName.Contains('Tests'))</IsTestProject>
-    <LangVersion>preview</LangVersion>
+    <LangVersion>latest</LangVersion>
     <Configuration>$(TargetFramework)</Configuration>
     <Company>ChrisPulman</Company>
     <Nullable>enable</Nullable>
@@ -29,6 +29,8 @@
     <IncludePackageReferencesDuringMarkupCompilation>true</IncludePackageReferencesDuringMarkupCompilation>
     <MQTTnetRxTargetFrameworks>net10.0;net11.0</MQTTnetRxTargetFrameworks>
     <MQTTnetRxWindowsTargetFrameworks>net10.0-windows10.0.19041;net11.0-windows10.0.19041</MQTTnetRxWindowsTargetFrameworks>
+    <!-- Lets Linux and macOS hosts restore and compile the Windows target frameworks. -->
+    <EnableWindowsTargeting Condition="!$([MSBuild]::IsOSPlatform('Windows'))">true</EnableWindowsTargeting>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
@@ -57,7 +59,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="$(MSBuildThisFileDirectory)images\logo.png" Pack="true" PackagePath="\" />
+    <None Include="$(MSBuildThisFileDirectory)Images\logo.png" Pack="true" PackagePath="\" />
     <None Include="$(MSBuildThisFileDirectory)LICENSE" Pack="true" PackagePath="LICENSE" />
     <None Include="$(MSBuildThisFileDirectory)README.md" Pack="true" PackagePath="\"/>
   </ItemGroup>

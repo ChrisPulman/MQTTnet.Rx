@@ -1,15 +1,14 @@
 {
   "sdk": {
-    "version": "11.0.100-preview.6.26359.118",
-    "rollForward": "disable",
-    "allowPrerelease": true,
+    "version": "11.0.101",
+    "rollForward": "latestPatch",
+    "allowPrerelease": false,
     "paths": [
       "artifacts/dotnet-11",
-      ".nuke/temp/dotnet-win",
       ".nuke/temp/dotnet-unix",
       "$host$"
     ],
-    "errorMessage": "MQTTnet.Rx requires .NET SDK 11.0.100-preview.6.26359.118. Install that SDK or run build.ps1/build.sh once to bootstrap the repository-local SDK."
+    "errorMessage": "MQTTnet.Rx requires the .NET SDK 11.0.101 release or a later 11.0.1xx patch. Install it from https://dotnet.microsoft.com/download/dotnet/11.0, or run ./build.sh once on Linux or macOS to bootstrap a repository-local SDK."
   },
   "test": {
     "runner": "Microsoft.Testing.Platform"
