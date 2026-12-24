@@ -55,6 +55,9 @@ public sealed partial class TwinCatJsonPayloadTests
     /// <summary>The upper bound for asynchronous work.</summary>
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
+    /// <summary>Native integers, which the JSON serializer does not support.</summary>
+    private static readonly nint[] NativeValues = [-1, 1];
+
     /// <summary>The options that produce the expected JSON.</summary>
     private static readonly JsonSerializerOptions SerializerOptions =
         new() { NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals };
@@ -170,6 +173,7 @@ public sealed partial class TwinCatJsonPayloadTests
             await Assert.That(TwinCatPayloadFormatter.Format(value)).IsEqualTo(expected);
         }
 
+        await Assert.That(TwinCatPayloadFormatter.Format<object>(NativeValues)).IsEqualTo("[-1,1]");
         await Assert.That(static () => TwinCatPayloadFormatter.Format<object>(Array.CreateInstance(typeof(double), 1, 1)))
             .Throws<NotSupportedException>();
     }
