@@ -60,6 +60,9 @@
         <TabItem Header="TwinCAT" x:Name="TwinCatTab" IsVisible="{Binding TwinCat.IsSupported}">
           <views:TwinCatView />
         </TabItem>
+        <TabItem Header="Session">
+          <views:SessionView DataContext="{Binding Session}" />
+        </TabItem>
         <TabItem Header="Packets">
           <views:PacketsView DataContext="{Binding Packets}" />
         </TabItem>

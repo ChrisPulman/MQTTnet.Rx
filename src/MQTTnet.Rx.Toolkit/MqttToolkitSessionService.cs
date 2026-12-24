@@ -250,6 +250,11 @@ internal sealed partial class MqttToolkitSessionService : IToolkitSession
         if (accepted)
         {
             _outputs.Write(ToolkitLogLevel.Info, ClientConnection.LogSource, $"Connected as {connection.ClientId}; result {result.ResultCode}.");
+            var differences = NegotiatedSession.DescribeDifferences(NegotiatedSession.Compare(LastConnect));
+            if (differences.Length != 0)
+            {
+                _outputs.Write(ToolkitLogLevel.Info, ClientConnection.LogSource, $"The broker changes or limits these values. {differences}.");
+            }
         }
 
         _outputs.ReportConnection(

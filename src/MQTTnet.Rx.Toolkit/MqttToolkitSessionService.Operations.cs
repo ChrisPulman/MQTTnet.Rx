@@ -38,6 +38,7 @@ internal sealed partial class MqttToolkitSessionService
     {
         ArgumentNullException.ThrowIfNull(message);
         var connection = RequireConnection();
+        WarnAboutLimits(operation, connection.Capabilities.Validate(message));
         var result = await connection.ExchangeAsync(
             "Publish",
             token => connection.Client.PublishAsync(message, token),
@@ -185,6 +186,7 @@ internal sealed partial class MqttToolkitSessionService
     {
         const string operation = "Subscribe";
         var options = CreateSubscribeOptions(request);
+        WarnAboutLimits(operation, connection.Capabilities.Validate(options));
         var result = await connection.ExchangeAsync(
             operation,
             token => connection.Client.SubscribeAsync(options, token),
@@ -206,5 +208,16 @@ internal sealed partial class MqttToolkitSessionService
 
         _outputs.Write(ToolkitLogLevel.Info, operation, $"{request.TopicFilter} -> {reason}.");
         return entry;
+    }
+
+    /// <summary>Warns about a request that the broker would refuse. It is sent anyway, because the answer helps to find the fault.</summary>
+    /// <param name="operation">The displayed operation name.</param>
+    /// <param name="violations">The conflicts with the announced limits.</param>
+    private void WarnAboutLimits(string operation, IReadOnlyList<MqttCapabilityViolation> violations)
+    {
+        foreach (var violation in violations)
+        {
+            _outputs.Write(ToolkitLogLevel.Warning, operation, violation.Detail);
+        }
     }
 }

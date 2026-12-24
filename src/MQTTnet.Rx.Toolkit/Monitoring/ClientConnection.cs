@@ -55,6 +55,9 @@ internal sealed class ClientConnection : IDisposable
         Hook();
     }
 
+    /// <summary>Gets the limits and features that the broker announced for the current connection.</summary>
+    internal MqttServerCapabilities Capabilities { get; private set; } = new();
+
     /// <summary>Gets the MQTT client. It stays the same instance across automatic reconnects.</summary>
     internal IMqttClient Client { get; } = new MqttClientFactory().CreateMqttClient();
 
@@ -87,6 +90,7 @@ internal sealed class ClientConnection : IDisposable
         (Options.EnhancedAuthenticationHandler as ScriptedEnhancedAuthenticationHandler)?.Reset();
         _ended = CreateEnded();
         var result = await ExchangeAsync("Connect", token => Client.ConnectAsync(Options, token), cancellationToken).ConfigureAwait(false);
+        Capabilities = result.ToServerCapabilities();
         if (!string.IsNullOrEmpty(result.AssignedClientIdentifier))
         {
             ClientId = result.AssignedClientIdentifier;
