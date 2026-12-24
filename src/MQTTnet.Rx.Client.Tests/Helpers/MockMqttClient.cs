@@ -14,13 +14,13 @@ namespace MQTTnet.Rx.Client.Tests.Helpers;
 public sealed class MockMqttClient : IMqttClient
 {
     /// <summary>Stores published messages.</summary>
-    private readonly List<MqttApplicationMessage> _publishedMessages = [];
+    private readonly RequestLog<MqttApplicationMessage> _publishedMessages = new();
 
     /// <summary>Stores subscription requests.</summary>
-    private readonly List<MqttClientSubscribeOptions> _subscriptions = [];
+    private readonly RequestLog<MqttClientSubscribeOptions> _subscriptions = new();
 
     /// <summary>Stores unsubscription requests.</summary>
-    private readonly List<string> _unsubscriptions = [];
+    private readonly RequestLog<string> _unsubscriptions = new();
 
     /// <summary>Stores connecting event handlers.</summary>
     private Func<MqttClientConnectingEventArgs, Task>? _connectingAsync;
@@ -58,13 +58,13 @@ public sealed class MockMqttClient : IMqttClient
     }
 
     /// <summary>Gets the published messages.</summary>
-    public IReadOnlyList<MqttApplicationMessage> PublishedMessages => _publishedMessages;
+    public IReadOnlyList<MqttApplicationMessage> PublishedMessages => _publishedMessages.Copy();
 
     /// <summary>Gets the subscriptions.</summary>
-    public IReadOnlyList<MqttClientSubscribeOptions> Subscriptions => _subscriptions;
+    public IReadOnlyList<MqttClientSubscribeOptions> Subscriptions => _subscriptions.Copy();
 
     /// <summary>Gets the unsubscriptions.</summary>
-    public IReadOnlyList<string> Unsubscriptions => _unsubscriptions;
+    public IReadOnlyList<string> Unsubscriptions => _unsubscriptions.Copy();
 
     /// <summary>Gets the number of times ConnectAsync was invoked.</summary>
     public int ConnectCount { get; private set; }
@@ -229,7 +229,7 @@ public sealed class MockMqttClient : IMqttClient
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
-        _unsubscriptions.AddRange(options.TopicFilters);
+        _unsubscriptions.Add([.. options.TopicFilters]);
 
         var items = options.TopicFilters.ConvertAll(static f =>
             new MqttClientUnsubscribeResultItem(f, MqttClientUnsubscribeResultCode.Success));

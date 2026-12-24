@@ -148,9 +148,16 @@ public sealed class RpcResponderTests
                 Method,
                 async (_, cancellationToken) =>
                 {
-                    await using var registration = cancellationToken.UnsafeRegister(_ => cancelled.SetResult(), null);
                     entered.SetResult();
-                    await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                    try
+                    {
+                        await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+                    }
+                    finally
+                    {
+                        cancelled.SetResult();
+                    }
+
                     return [];
                 })
             .SubscribeAsync(new SignalRecorder<MqttRpcHandledRequest>(), CancellationToken.None);

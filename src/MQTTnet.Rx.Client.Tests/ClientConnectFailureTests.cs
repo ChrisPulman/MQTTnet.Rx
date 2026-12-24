@@ -48,7 +48,7 @@ public sealed class ClientConnectFailureTests
         using var client = new MqttClientFactory().CreateMqttClient();
         var port = GetUnusedPort();
 
-        await Assert.That(async () => await Connect(client, port, asynchronous).FirstAsync(OperationTimeout))
+        await Assert.That(async () => await Connect(client, port, OperationTimeout, asynchronous).FirstAsync(OperationTimeout))
             .Throws<MqttCommunicationException>();
         await Assert.That(client.IsConnected).IsFalse();
     }
@@ -69,7 +69,7 @@ public sealed class ClientConnectFailureTests
         };
         using var client = new MqttClientFactory().CreateMqttClient();
 
-        var failure = await Assert.That(async () => await Connect(client, broker.Port, asynchronous).FirstAsync(OperationTimeout))
+        var failure = await Assert.That(async () => await Connect(client, broker.Port, OperationTimeout, asynchronous).FirstAsync(OperationTimeout))
             .Throws<MqttClientConnectRejectedException>();
 
         await Assert.That(failure!.ConnectResult!.ResultCode).IsEqualTo(MqttClientConnectResultCode.BadUserNameOrPassword);
@@ -89,7 +89,7 @@ public sealed class ClientConnectFailureTests
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         using var client = new MqttClientFactory().CreateMqttClient();
 
-        await Assert.That(async () => await Connect(client, port, asynchronous).FirstAsync(OperationTimeout))
+        await Assert.That(async () => await Connect(client, port, ConnectTimeout, asynchronous).FirstAsync(OperationTimeout))
             .Throws<MqttCommunicationTimedOutException>();
     }
 
@@ -100,7 +100,7 @@ public sealed class ClientConnectFailureTests
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
-        var silent = CreateOptions(((IPEndPoint)listener.LocalEndpoint).Port);
+        var silent = CreateOptions(((IPEndPoint)listener.LocalEndpoint).Port, ConnectTimeout);
         using var client = new MqttClientFactory().CreateMqttClient();
         using var refused = new ScriptedMqttClient { ConnectHandler = static (_, _) => Task.FromResult(CreateRefusal()) };
 
@@ -121,7 +121,7 @@ public sealed class ClientConnectFailureTests
         var clients = Signal.Emit(direct);
 
         await Assert.That(async () => await direct.Reconnect().FirstAsync(OperationTimeout)).Throws<InvalidOperationException>();
-        _ = await direct.Connect(CreateOptions(1)).FirstAsync(OperationTimeout);
+        _ = await direct.Connect(CreateOptions(1, OperationTimeout)).FirstAsync(OperationTimeout);
 
         await Assert.That(async () => await direct.Reconnect().FirstAsync(OperationTimeout)).Throws<MqttClientConnectRejectedException>();
         await Assert.That(async () => await direct.ObserveReconnect().ToObservable().FirstAsync(OperationTimeout))
@@ -146,7 +146,7 @@ public sealed class ClientConnectFailureTests
         }
 
         var client = new ScriptedMqttClient { ConnectHandler = WaitForCancellationAsync };
-        var connecting = MqttClientConnector.EnsureConnectedAsync(client, CreateOptions(1), cancellation.Token);
+        var connecting = MqttClientConnector.EnsureConnectedAsync(client, CreateOptions(1, OperationTimeout), cancellation.Token);
         await entered.Task.WaitAsync(OperationTimeout);
         await cancellation.CancelAsync();
 
@@ -161,7 +161,7 @@ public sealed class ClientConnectFailureTests
     {
         var answer = new TaskCompletionSource<MqttClientConnectResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         using var client = new ScriptedMqttClient { ConnectHandler = (_, _) => answer.Task };
-        var clients = Signal.Emit<IMqttClient>(client).WithClientOptions(CreateOptions(1));
+        var clients = Signal.Emit<IMqttClient>(client).WithClientOptions(CreateOptions(1, OperationTimeout));
 
         var first = clients.FirstAsync(OperationTimeout);
         var second = clients.FirstAsync(OperationTimeout);
@@ -180,7 +180,7 @@ public sealed class ClientConnectFailureTests
         var answer = new TaskCompletionSource<MqttClientConnectResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var answers = new Queue<Task<MqttClientConnectResult>>([answer.Task, Task.FromResult(new MqttClientConnectResult())]);
         using var client = new ScriptedMqttClient { ConnectHandler = (_, _) => answers.Dequeue() };
-        var clients = Signal.Emit<IMqttClient>(client).ToAsyncSource().WithClientOptions(CreateOptions(1)).ToObservable();
+        var clients = Signal.Emit<IMqttClient>(client).ToAsyncSource().WithClientOptions(CreateOptions(1, OperationTimeout)).ToObservable();
 
         var first = clients.FirstAsync(OperationTimeout);
         var second = clients.FirstAsync(OperationTimeout);
@@ -200,10 +200,10 @@ public sealed class ClientConnectFailureTests
         client.SetConnected(true);
         var clients = Signal.Emit<IMqttClient>(client);
 
-        var direct = await TestClientCreate.WithClientOptions(clients, CreateOptions(1)).CollectAsync(OperationTimeout);
+        var direct = await TestClientCreate.WithClientOptions(clients, CreateOptions(1, OperationTimeout)).CollectAsync(OperationTimeout);
         var asynchronous = await TestClientCreate
-            .WithClientOptions(clients.ToAsyncSource(), CreateOptions(1)).ToObservable().CollectAsync(OperationTimeout);
-        await MqttClientConnector.EnsureConnectedAsync(client, CreateOptions(1), CancellationToken.None);
+            .WithClientOptions(clients.ToAsyncSource(), CreateOptions(1, OperationTimeout)).ToObservable().CollectAsync(OperationTimeout);
+        await MqttClientConnector.EnsureConnectedAsync(client, CreateOptions(1, OperationTimeout), CancellationToken.None);
 
         await Assert.That(direct).Count().IsEqualTo(1);
         await Assert.That(asynchronous).Count().IsEqualTo(1);
@@ -219,7 +219,7 @@ public sealed class ClientConnectFailureTests
         _ = client.ConnectAsync(Arg.Any<MqttClientOptions>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<MqttClientConnectResult>(null!));
 
-        var connected = await Signal.Emit(client).WithClientOptions(CreateOptions(1)).FirstAsync(OperationTimeout);
+        var connected = await Signal.Emit(client).WithClientOptions(CreateOptions(1, OperationTimeout)).FirstAsync(OperationTimeout);
 
         await Assert.That(connected).IsSameReferenceAs(client);
     }
@@ -305,36 +305,39 @@ public sealed class ClientConnectFailureTests
     /// <summary>Connects a client through the synchronous or asynchronous sequence.</summary>
     /// <param name="client">The client.</param>
     /// <param name="port">The broker port.</param>
+    /// <param name="timeout">The time in which the broker must answer.</param>
     /// <param name="asynchronous">Whether to use the asynchronous sequence.</param>
     /// <returns>The connected clients.</returns>
-    private static IObservable<IMqttClient> Connect(IMqttClient client, int port, bool asynchronous)
+    private static IObservable<IMqttClient> Connect(IMqttClient client, int port, TimeSpan timeout, bool asynchronous)
     {
         var clients = Signal.Emit(client);
         return asynchronous
-            ? clients.ToAsyncSource().WithClientOptions(options => Configure(options, port)).ToObservable()
-            : clients.WithClientOptions(options => Configure(options, port));
+            ? clients.ToAsyncSource().WithClientOptions(options => Configure(options, port, timeout)).ToObservable()
+            : clients.WithClientOptions(options => Configure(options, port, timeout));
     }
 
     /// <summary>Creates connection options for a loopback port.</summary>
     /// <param name="port">The broker port.</param>
+    /// <param name="timeout">The time in which the broker must answer.</param>
     /// <returns>The options.</returns>
-    private static MqttClientOptions CreateOptions(int port)
+    private static MqttClientOptions CreateOptions(int port, TimeSpan timeout)
     {
         var builder = new MqttClientOptionsBuilder();
-        Configure(builder, port);
+        Configure(builder, port, timeout);
         return builder.Build();
     }
 
     /// <summary>Configures a connection to a loopback port.</summary>
     /// <param name="options">The options to configure.</param>
     /// <param name="port">The broker port.</param>
-    private static void Configure(MqttClientOptionsBuilder options, int port) =>
-        _ = options.WithTcpServer(IPAddress.Loopback.ToString(), port).WithTimeout(ConnectTimeout);
+    /// <param name="timeout">The time in which the broker must answer.</param>
+    private static void Configure(MqttClientOptionsBuilder options, int port, TimeSpan timeout) =>
+        _ = options.WithTcpServer(IPAddress.Loopback.ToString(), port).WithTimeout(timeout);
 
     /// <summary>Configures a resilient client that is never connected.</summary>
     /// <param name="options">The options to configure.</param>
     private static void ConfigureResilient(ResilientMqttClientOptionsBuilder options) =>
-        _ = options.WithClientOptions(static client => Configure(client, 1));
+        _ = options.WithClientOptions(static client => Configure(client, 1, OperationTimeout));
 
     /// <summary>Creates the answer of a broker that refuses a connection.</summary>
     /// <returns>The refusal.</returns>

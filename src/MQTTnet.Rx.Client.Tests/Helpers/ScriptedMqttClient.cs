@@ -10,6 +10,15 @@ namespace MQTTnet.Rx.Client.Tests.Helpers;
 /// <summary>Provides a deterministic MQTT client whose protocol operations can be scripted by coverage tests.</summary>
 internal sealed class ScriptedMqttClient : IMqttClient
 {
+    /// <summary>Records the published messages.</summary>
+    private readonly RequestLog<MqttApplicationMessage> _publishedMessages = new();
+
+    /// <summary>Records the subscribe requests.</summary>
+    private readonly RequestLog<MqttClientSubscribeOptions> _subscribeRequests = new();
+
+    /// <summary>Records the unsubscribe requests.</summary>
+    private readonly RequestLog<MqttClientUnsubscribeOptions> _unsubscribeRequests = new();
+
     /// <summary>Stores connecting handlers.</summary>
     private Func<MqttClientConnectingEventArgs, Task>? _connectingAsync;
 
@@ -88,13 +97,13 @@ internal sealed class ScriptedMqttClient : IMqttClient
     internal int PingCount { get; private set; }
 
     /// <summary>Gets the messages passed to the publish operation.</summary>
-    internal List<MqttApplicationMessage> PublishedMessages { get; } = [];
+    internal List<MqttApplicationMessage> PublishedMessages => _publishedMessages.Copy();
 
     /// <summary>Gets the options passed to the subscribe operation.</summary>
-    internal List<MqttClientSubscribeOptions> SubscribeRequests { get; } = [];
+    internal List<MqttClientSubscribeOptions> SubscribeRequests => _subscribeRequests.Copy();
 
     /// <summary>Gets the options passed to the unsubscribe operation.</summary>
-    internal List<MqttClientUnsubscribeOptions> UnsubscribeRequests { get; } = [];
+    internal List<MqttClientUnsubscribeOptions> UnsubscribeRequests => _unsubscribeRequests.Copy();
 
     /// <summary>Gets a value indicating whether this client has been disposed.</summary>
     internal bool IsDisposed { get; private set; }
@@ -147,7 +156,7 @@ internal sealed class ScriptedMqttClient : IMqttClient
         MqttApplicationMessage applicationMessage,
         CancellationToken cancellationToken = default)
     {
-        PublishedMessages.Add(applicationMessage);
+        _publishedMessages.Add(applicationMessage);
         return PublishHandler?.Invoke(applicationMessage, cancellationToken)
             ?? Task.FromResult(new MqttClientPublishResult(0, MqttClientPublishReasonCode.Success, string.Empty, []));
     }
@@ -164,7 +173,7 @@ internal sealed class ScriptedMqttClient : IMqttClient
         MqttClientSubscribeOptions options,
         CancellationToken cancellationToken = default)
     {
-        SubscribeRequests.Add(options);
+        _subscribeRequests.Add(options);
         if (SubscribeHandler is not null)
         {
             return SubscribeHandler(options, cancellationToken);
@@ -180,7 +189,7 @@ internal sealed class ScriptedMqttClient : IMqttClient
         MqttClientUnsubscribeOptions options,
         CancellationToken cancellationToken = default)
     {
-        UnsubscribeRequests.Add(options);
+        _unsubscribeRequests.Add(options);
         if (UnsubscribeHandler is not null)
         {
             return UnsubscribeHandler(options, cancellationToken);
