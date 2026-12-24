@@ -221,7 +221,7 @@ using var status = clients.ConnectionStatus().Subscribe(
 
 ### Factory lifetime and safe sharing
 
-One `Create.MqttClient()` or `Create.ResilientMqttClient()` sequence shares one client between its overlapping subscribers. The client is disposed when the last subscriber leaves. A later subscription to the same sequence gets a new client. Before a raw client is disposed, it sends a DISCONNECT packet, so the broker does not publish its Last Will.
+One `Create.MqttClient()` or `Create.ResilientMqttClient()` sequence shares one client between its overlapping subscribers. The client is disposed when the last subscriber leaves. A later subscription to the same sequence gets a new client. Before the client is disposed, it sends a DISCONNECT packet, so the broker does not publish its Last Will.
 
 A server factory works the same way. Overlapping `MqttServerSession` values share one running server. Releasing the last session stops and disposes the server, and a later subscription creates and starts a new one.
 
@@ -229,8 +229,8 @@ Do not directly dispose a client emitted by a factory sequence. Dispose its owni
 
 `WithClientOptions` and `WithResilientClientOptions` connect or start the client when a pipeline subscribes:
 
-- Raw clients: use the configured sequence directly in several pipelines, as the examples do. They share the client and one connection, because a pipeline waits for a connection attempt that is already running.
-- Resilient clients: share the configured sequence with `.Replay(1).RefCount()`. It starts the client once and also gives it to pipelines that subscribe later.
+- Use the configured sequence directly in several pipelines, as the examples do. They share one client and one connection. A pipeline waits for a connection attempt or a start that is already running.
+- `.Replay(1).RefCount()` also works. It gives the same client to pipelines that subscribe later.
 - Do not share a client sequence with `.Publish().RefCount()`. A pipeline that subscribes after the client was emitted never receives it. After a failed first connection the sequence stays ended, so pipelines that retry receive nothing either.
 
 ### Synchronous and asynchronous streams
@@ -503,7 +503,7 @@ messages.OnNext(new MqttApplicationMessageBuilder()
 - A refusal by the broker is a result, not an error. Check its `ReasonCode`.
 - `PublishMessage` can send a message again when the connection was lost before the acknowledgement arrived. Use QoS 2 or idempotent consumers when duplicates matter.
 - After disposal, waiting messages are dropped. Messages in flight have two seconds to finish.
-- The number of waiting messages is not limited. Limit the message sequence when the broker can be away for a long time, or use the [resilient client](#resilient-client).
+- The number of waiting messages is not limited, and they are kept only in memory. Limit the message sequence when the broker can be away for a long time, or use the [resilient client](#resilient-client).
 
 ### Request and response
 
@@ -546,7 +546,9 @@ static MqttClientOptions CreateOptions() =>
 - `Request` ends with a `TimeoutException` when no response arrives within `MqttRequestOptions.Timeout`. The time covers the subscription, the publication, and the response.
 - Each request uses its own response topic below `ResponseTopicPrefix` and unsubscribes from it at the end. Set `ResponseTopic` to share one topic between requests; the client then stays subscribed to it.
 - The responder replaces the topic and the correlation data of the message that the handler returns. A handler that throws produces an `MqttRespondResult` with an `Error` and does not end the sequence.
-- The responder handles requests concurrently and subscribes again after a reconnect. Start it before its client connects, as in the example. It is then ready when `ConnectAsync` returns.
+- The responder handles requests concurrently and stays subscribed across reconnects. Start it before its client connects, as in the example, so that it works from the first connection on. `ConnectAsync` does not wait for its subscription, and a request that arrives earlier gets no answer.
+- The responder ends with an `MqttCommunicationTimedOutException` when the broker does not answer its SUBSCRIBE within `MqttClientOptions.Timeout`.
+- Do not use the topic filter of a responder for another subscription of the same client. The responder unsubscribes from it at the end.
 - Do not wait for a response inside a message handler of the same client. MQTTnet delivers the response only after the handler has returned.
 - `ObserveRequest` and `ObserveRespond` are the async-observable forms. The operations also exist for resilient clients and for client sequences such as `Create.MqttClient()`.
 
@@ -843,7 +845,7 @@ if (violations.Count == 0)
 }
 ```
 
-Subscribe to `ServerCapabilities()` before the client connects, because MQTTnet does not keep the connect result. On a sequence that `WithClientOptions` has already connected, it emits only from the next connection on. `ObserveServerCapabilities()` is the async-observable form.
+A client that this library connected, for example with `WithClientOptions`, reports the limits of its current connection at once. A resilient client, and a client that you connect yourself, reports them from its next connection on, because MQTTnet does not keep the connect result. Subscribe before such a client connects. `ObserveServerCapabilities()` is the async-observable form.
 
 ### Raw client event streams
 
@@ -877,7 +879,7 @@ using var connection = client
 Console.ReadLine();
 ```
 
-Subscribing installs the corresponding MQTTnet async event handler; disposing removes it. Subscribe before the client connects to see the first connection. See [Diagnostics](#diagnostics) for packet inspection.
+Subscribing installs the corresponding MQTTnet async event handler; disposing removes it. Subscribe before the client connects to see the first connection. MQTTnet can raise `Disconnected` and packet events on several threads at once. The library delivers them one after the other, and they wait in memory while the observer is busy. See [Diagnostics](#diagnostics) for packet inspection.
 
 ## Resilient client
 
@@ -985,7 +987,7 @@ The client sends queued messages in order. The oldest message stays in the queue
 
 | `ApplicationMessageSkipReason` | Cause |
 | --- | --- |
-| `QueueFull` | The overflow strategy dropped the message. |
+| `QueueFull` | The overflow strategy dropped the message. If the message was being sent at that moment, `ApplicationMessageProcessed` still reports the attempt. |
 | `Vetoed` | An interceptor rejected the message. |
 | `Expired` | The message waited longer than its MQTT 5 message expiry interval. |
 | `Undeliverable` | The broker refused the message, the client cannot send it, or the attempts are used up. |
@@ -996,7 +998,13 @@ By default the client handles a failed message as follows:
 - It repeats a message after the reason codes `UnspecifiedError`, `ImplementationSpecificError`, `PacketIdentifierInUse`, and `QuotaExceeded`.
 - It drops the message after any other refusal, when the message is larger than the broker allows, and when the message uses a feature that the protocol version does not have.
 
-The exception of a refusal is `MqttPublishRejectedException`. Attempts without a connection do not count for `WithMaxPublishAttempts`.
+The exception of a refusal is `MqttPublishRejectedException`. Attempts without a connection do not count for `WithMaxPublishAttempts`. Set a limit when a broker closes the connection because of certain messages. Without a limit the client sends such a message again and again.
+
+What a lost connection or a restart means for the queued messages:
+
+- QoS 1 and QoS 2 messages stay in the queue until the broker has confirmed them, and they keep their order. A message that was in flight can arrive twice, also with QoS 2 when the broker starts a new session.
+- QoS 0 messages can get lost around a reconnect.
+- `StopAsync` removes the queue from memory without `ApplicationMessageSkipped` events. The messages in the storage stay there for the next start.
 
 The following examples of this chapter use the `client` of this one:
 
@@ -1040,6 +1048,8 @@ using var interceptor = client.InterceptingPublishMessage.Subscribe(args =>
 ### Reconnect policy
 
 `WithReconnectPolicy` replaces the fixed reconnect delay with a [`MqttReconnectPolicy`](#raw-client-reconnect-helper). `ConnectingFailed` reports the number of the failed attempt and the delay before the next one. The delay is `null` when the policy ends the attempts. The client is then stopped (`IsStarted` is `false`), but it keeps its queue and its subscriptions for the next `StartAsync`.
+
+A connection attempt waits for the answer of the broker up to `MqttClientOptions.Timeout`, which is 100 seconds by default. Set a shorter one with `WithTimeout` for a faster recovery. The builder refuses negative delays, and a delay is never longer than about 24 days.
 
 ```csharp
 using var failures = client.ConnectingFailed.Subscribe(args =>
@@ -1132,7 +1142,11 @@ Every direct task operation also has a cold ordinary/async-observable pair: `Enq
 
 The task operations have overloads with a `CancellationToken`. A canceled `StopAsync` ends only the wait; the client stops nevertheless. Disposing the subscription of `Start`, `Stop`, `Subscribe`, `Unsubscribe`, or `Ping` cancels the operation. A message stays queued when the subscription of `Enqueue` is disposed.
 
-Exceptions of your event handlers are logged and do not stop the client. A callback of the client can call `StopAsync` or `Dispose`. The client then stops after the callback returned.
+Exceptions of your event handlers are logged and do not stop the client. Every callback of the client can call `StopAsync` or `Dispose`:
+
+- In a callback that the client waits for, `StopAsync` returns when the stop is requested, and the client stops after the callback returned. Start the client again only after that. An earlier `StartAsync` throws an `InvalidOperationException`.
+- Do not block a synchronous observer with `StopAsync().Wait()`, because this deadlocks.
+- `Dispose` waits for asynchronous handlers that still run.
 
 ```csharp
 using MQTTnet;
@@ -1594,6 +1608,7 @@ await using var lifetime = await clients.SubscribeAsync(
 
 Limits:
 
+- The sequence emits its client again after each reconnect, so operations such as `clients.Publish(message)` or `clients.Request(...)` run again. Use `clients.Take(1).Publish(message)` for a single run, and keep the client connected with another subscription of `clients`. `PingPeriodically` and `ConnectionStatus` use each client only once.
 - The helper does not repeat a failed first connection. `WithClientOptions` reports that failure, and the sequence ends.
 - It does not add an outbound queue. Use the [resilient client](#resilient-client) when the broker can be away at the start or when messages must be queued.
 
@@ -1704,7 +1719,7 @@ using var connection = Create.MqttClient()
     .Subscribe(client => Console.WriteLine($"Connected: {client.IsConnected}"));
 ```
 
-`WithPacketInspection` also accepts an `IObserver<InspectMqttPacketEventArgs>` and works with resilient clients and async-observable sequences. `InspectPacket()` observes a client that you already have. Its first subscription on a connected client starts with the next connection of this client.
+`WithPacketInspection` also accepts an `IObserver<InspectMqttPacketEventArgs>` and works with resilient clients and async-observable sequences. `InspectPacket()` observes a client that you already have. Its first subscription on a connected client starts with the next connection of this client. Packets wait in memory while the observer is busy, so keep these observers fast.
 
 ### Packet traces
 
@@ -1821,6 +1836,12 @@ using var broker = servers.Subscribe(session =>
 
 `MqttServerSession` exposes `Server`, `IsDisposed`, `Add(IDisposable)`, `Dispose`, and `DisposeAsync`. It has no public constructor; consume the instance emitted by the factory.
 
+Know these properties of the MQTTnet broker:
+
+- Synchronous event observers run inside the broker. If one throws, MQTTnet logs the exception and skips the handlers of this event that were attached later. Handle exceptions in the observer, or use the `Observe...` forms.
+- The broker releases sessions by client identifier. A client that connects again with the same identifier directly after a disconnect can lose the new connection, so it should be ready to reconnect.
+- `WithLoopbackEndpoint(port)` and the `Create` factories check whether an IPv6 address can be used, so the broker also starts on a computer where IPv6 is turned off.
+
 ### Prepare the server before it starts
 
 `MqttServerLifetimeOptions` configures a server that a factory owns. Handlers that you attach in `ConfigureBeforeStart` see the first client. The returned resource is disposed after the server stopped.
@@ -1895,7 +1916,7 @@ using var broker = servers.Subscribe(session =>
 });
 ```
 
-Both factories use a `FileMqttRetainedMessageStore`. It replaces the file in one step, so an interrupted save does not damage it. It keeps user properties and expiry intervals. A file that is not valid is renamed to `*.unreadable`, and the server starts without messages. A failed save is logged and repeated with the next change or at the stop.
+Both factories use a `FileMqttRetainedMessageStore`. It always saves the current messages of the broker, after every change and when the broker stops. It replaces the file in one step, so an interrupted save does not damage it. It keeps user properties and expiry intervals. A file that is not valid is renamed to `*.unreadable`, and the server starts without messages. A failed save is logged and repeated with the next change or at the stop.
 
 Implement `IMqttRetainedMessageStore` to keep the messages somewhere else, and set it in `MqttServerLifetimeOptions.RetainedMessageStore`:
 
@@ -1977,7 +1998,7 @@ certificates.Update(renewed);
 | `SubscriptionsChanges` / `ObserveSubscriptionsChanges` | The topic filters by client identifier after every change |
 | `Statistics` / `ObserveStatistics` | `MqttServerStatistics` at once and after every interval |
 
-MQTTnet cannot list its subscriptions, so `SubscriptionsChanges` knows only those made after it was subscribed. Attach it in `ConfigureBeforeStart` to see all of them. The server never waits for these observers.
+MQTTnet cannot list its subscriptions, so `SubscriptionsChanges` knows only those made after it was subscribed. Attach it in `ConfigureBeforeStart` to see all of them. A subscription stays in the list when the server refuses to remove it. The server never waits for these observers. Changes that arrive while an observer is busy are combined, and the observer always gets the newest state.
 
 ```csharp
 using MQTTnet.Rx.Server;
@@ -2044,7 +2065,7 @@ Console.ReadLine();
 ### Capabilities, expiry, and rejections
 
 - `AdvertiseCapabilities` tells MQTT 5 clients the limits of the server in the connection acknowledgement. MQTTnet does not enforce these limits.
-- `EnforceExpiry` removes expired sessions and expired retained messages, which MQTTnet keeps forever. It emits an `MqttExpiryEvent` for every removal. MQTTnet also ignores the Will Delay Interval, and `EnforceExpiry` does not change that.
+- `EnforceExpiry` removes expired sessions and expired retained messages, which MQTTnet keeps forever. It emits an `MqttExpiryEvent` for every removal. Messages that the server rejected do not count, and publishing a retained message again restarts its interval. MQTTnet also ignores the Will Delay Interval, and `EnforceExpiry` does not change that.
 - `Reject` refuses a connection, a message, a subscription, or an unsubscription with one call. The reason code must be a failure code. MQTTnet does not send a reason text for a refused unsubscription.
 
 ```csharp
@@ -2249,7 +2270,7 @@ Further hosting methods:
 | --- | --- |
 | `ListenMqtt`, `ListenMqttTls` | Add MQTT listeners to Kestrel. They need `WithMqttConnections`. |
 | `MapMqttEndpoint(pattern, configure)` | Configures the connection and returns the endpoint builder, for example for `RequireAuthorization` |
-| `MapMqttWebSocket(pattern)` | Accepts WebSocket clients with the MQTTnet WebSocket adapter. It needs `WithMqttWebSocketServerAdapter` in the services and `UseWebSockets` before the endpoints. Other requests receive status 400. |
+| `MapMqttWebSocket(pattern)` | Accepts WebSocket clients with the MQTTnet WebSocket adapter. It needs `WithMqttWebSocketServerAdapter` in the services and `UseWebSockets` before the endpoints. Other requests receive status 400. Open connections are aborted when the application stops, so the shutdown does not wait for the clients. |
 | `AttachToMqttServer(attach)` | Keeps a subscription to the hosted server and disposes it when the application stops |
 
 ```csharp
@@ -2354,7 +2375,7 @@ Keep the returned `IDisposable` or `IAsyncDisposable` for as long as the device-
 A bridge does not end because of one failed payload, value, or device write. It reports the failure and continues with the next message. Writes of one bridge run one after the other, in the order in which the messages arrive.
 
 - MQTT-to-device methods have an overload that takes `Action<Exception>? onError`. Without a callback, or with `null`, failures go to `System.Diagnostics.Trace` as errors.
-- Device-to-MQTT methods skip a value that they cannot convert or format, and publish the next one. The Mitsubishi, Omron, and TwinCAT packages also trace it.
+- Device-to-MQTT methods skip a value that they cannot convert or format, write the failure to `Trace`, and publish the next one.
 - An exception that the callback throws is traced and does not end the bridge.
 - Publications that use a complete `MqttApplicationMessage` factory still pass a factory failure to the subscriber, and the sequence ends.
 
@@ -2409,7 +2430,13 @@ static LogicalTagKey<double> GetPressureTag() => throw new NotImplementedExcepti
 static ISerialPortRx GetSerialPort() => throw new NotImplementedException();
 ```
 
-`SubscribeABPlcTags` reports every variable that the PLC rejects and every variable that the connection does not know. `SubscribeABLogicalTags` and `SubscribeS7LogicalTags` report every tag whose write failed. The S7 driver returns no result for each variable of a batch, so `SubscribeS7PlcTags` can only report a write that throws.
+What the drivers report about a device write:
+
+- **Allen-Bradley**: every variable that the PLC rejects or that the connection does not know. `SubscribeABPlcTag` writes also when `AutoWriteValue` is `false`.
+- **S7**: an unknown tag, a missing value, and a value of the wrong type. `SubscribeS7LogicalTags` also reports every tag whose write failed. For the other methods, a write that the PLC rejects appears only in `LastError` of the S7 connection.
+- **TwinCAT**: failed logical-tag writes. A value write that the PLC rejects appears only in `ErrorReceived` of the ADS client.
+
+**Old messages.** An observer that joins an active topic subscription of the same client first receives the latest message of that topic. This is also true for the MQTT-to-device methods: when another pipeline of the same client already uses the topic filter, a new bridge first writes the last received value to the device. Start the bridge before other pipelines of the topic, or give it its own client.
 
 ### Payload formats
 
@@ -2516,7 +2543,7 @@ static LogicalTagKey<int> GetMitsubishiSpeedTag() => throw new NotImplementedExc
 
 ### Omron
 
-`PublishOmronPlcTag<T>` and `SubscribeOmronPlcTag<T>` use `IOmronPlcRx` and `LogicalTagKey<T>`. `SubscribeOmronPlcTag<T>` writes each value synchronously.
+`PublishOmronPlcTag<T>` and `SubscribeOmronPlcTag<T>` use `IOmronPlcRx` and `LogicalTagKey<T>`. `SubscribeOmronPlcTag<T>` writes each value synchronously, so the MQTT client receives nothing else while the device is busy.
 
 Use `SubscribeOmronPlcTagOrdered<T>` to await native writes in arrival order without blocking MQTT callbacks. Supply an error callback and cancellation token. Disposal or cancellation removes the subscription, cancels the active write, and discards queued writes. Both methods report parser, source, and write failures and continue. Raw and resilient clients and both observable variants are supported.
 
@@ -4753,7 +4780,7 @@ WebSocket connections use the built-in MQTTnet transport configured by [`WithWeb
 
 `MQTTnet.Rx.Extensions.Rpc` creates an RPC client over an existing MQTT client with `CreateRpcClient`, including a builder callback for custom RPC topic generation. `Execute` and `ExecuteString` return cold observable requests with a timeout; disposing the subscription cancels the pending request. `ObserveExecute` and `ObserveExecuteString` expose asynchronous observable requests with subscription cancellation. Payload overloads support binary or UTF-8 data, QoS selection, and topic-generation parameters. Keep the RPC client alive while requests are running and dispose it when the connection session ends.
 
-`ExecuteRpc` sends one request from a client sequence. A request without an answer ends the sequence with an `MqttCommunicationTimedOutException`:
+`ExecuteRpc` sends one request from a client sequence. A request without an answer ends the sequence with an `MqttCommunicationTimedOutException` at the timeout, even when the broker no longer answers:
 
 ```csharp
 using System.Text;
@@ -4771,7 +4798,7 @@ using var request = Create.MqttClient()
 Console.ReadLine();
 ```
 
-`HandleRpc` answers the requests of one method while it is subscribed. Requests are handled one after the other. A handler that fails is reported in `Failure` and does not end the sequence. `ObserveHandleRpc` is the asynchronous form.
+`HandleRpc` answers the requests of one method while it is subscribed. Requests are handled one after the other, and each one emits an `MqttRpcHandledRequest`. Its `Failure` is set when the handler fails or when the broker refuses the response, and the sequence continues. An observer that throws ends the sequence. `ObserveHandleRpc` is the asynchronous form and continues also in this case.
 
 ```csharp
 using MQTTnet.Rx.Client;
@@ -4806,6 +4833,8 @@ The [`Request`](#request-and-response) method of the client package offers reque
 | `BuildResponseMessage` | Copies the response topic and the correlation data of a request into a response builder, and rejects requests without a response topic |
 
 The subscribe, unsubscribe, and publish operations are cold and have an `Observe...` asynchronous form.
+
+Every subscription of `TopicTemplateMessages` owns the broker subscription of its filter and removes it at the end. When several observers of one client need the same template, share one `TopicTemplateMessages` sequence between them, for example with `.Publish().RefCount()`.
 
 ```csharp
 using System.Text;
@@ -5001,7 +5030,13 @@ These changes since version 5.2.0 can be noticed by an existing application.
 - `WithAutoReconnect` counts a refused connection as a failed attempt.
 - `PublishMany` and `PublishMessage` keep messages that arrive before the first client, and send messages in flight again after a lost connection. A reconnected client does not publish the last message again.
 - `PublishMessage` with topic and payload pairs reports a message that failed three times and continues with the next one.
-- A factory client sends DISCONNECT before it is disposed, so a normal end no longer triggers the Last Will.
+- A factory client sends DISCONNECT before it is disposed, so a normal end no longer triggers the Last Will. This is also true for resilient clients.
+- A responder no longer delays `ConnectAsync`, and a lost connection no longer ends it.
+- A responder, a request, and `GetRetainedMessages` fail when the broker does not answer their SUBSCRIBE in time. Before, they waited forever.
+- `ServerCapabilities` reports the current connection of a client that this library connected.
+- `PingPeriodically` and `ConnectionStatus` use a client that is emitted several times only once.
+- `Disconnected` and packet events that overlap are delivered one after the other. Before, asynchronous observers missed some of them.
+- A bridge from an asynchronous to a synchronous sequence ignores values after an error.
 - The TLS helpers of the options builder add to each other. Before, a later helper replaced the earlier settings.
 - `ToObject` gives the default value for an empty payload.
 - `Observe` subscribes to its source with the first observer and releases it with the last one.
@@ -5020,7 +5055,13 @@ These changes since version 5.2.0 can be noticed by an existing application.
 - `EnqueueAsync` throws when the storage cannot save the message, and the message is not queued.
 - A queue restored from the storage is trimmed to `MaxPendingMessages`.
 - Exceptions of your event handlers are logged and no longer stop the client.
-- `ConnectionStateChanged` is raised when `StopAsync` closes the connection.
+- `ConnectionStateChanged` is raised for every change, also when `StopAsync` closes the connection.
+- `WhenReady` subscribes to a source that failed again, with a growing delay. It also emits a client that connects while the pipeline is being attached.
+- Pipelines that share a client wait for a start that is already running. Before, the second one failed.
+- The options builder throws an `ArgumentOutOfRangeException` for negative delays and intervals.
+- `EnqueuedAt` is set whenever a message is queued. A value that you set is replaced.
+- The packet size limit of the broker is compared with the whole packet, including headers and properties.
+- After a lost connection, the client waits for message handlers that still run, up to the client timeout, before it connects again.
 - Disposing the subscription of `Start`, `Stop`, `Subscribe`, `Unsubscribe`, or `Ping` cancels the operation.
 
 ### Server, ASP.NET Core, and extension packages
@@ -5029,6 +5070,9 @@ These changes since version 5.2.0 can be noticed by an existing application.
 - A retained-message file that is not valid is renamed, and the server starts without messages.
 - The asynchronous server factories retry a failed start.
 - An observer of `ObserveIsStartedChanges` that is slow or fails no longer holds up the server.
+- `SubscriptionsChanges` combines changes that arrive while its observer is busy.
+- `HandleRpc` reports a response that the broker refused as a failure of the request.
+- `MapMqttWebSocket` aborts open connections when the application stops.
 - An RPC timeout ends the sequence with an `MqttCommunicationTimedOutException` instead of a `TaskCanceledException`.
 - Asynchronous RPC and topic-template operations report a failure as a failed completion, not as an exception of `SubscribeAsync`.
 
@@ -5036,6 +5080,9 @@ These changes since version 5.2.0 can be noticed by an existing application.
 
 - A failed payload or device write no longer ends a bridge or throws into the MQTT client. It goes to `onError`, or to `System.Diagnostics.Trace`.
 - `SubscribeOmronPlcTagOrdered` continues after a failure.
+- `SubscribeABPlcTag` writes asynchronously and in order, also when `AutoWriteValue` is `false`, and reports rejected writes.
+- S7 writes that the driver would ignore without a message, such as a write to an unknown tag, are reported.
+- A value that a payload formatter rejects is traced and skipped. Before, some bridges subscribed to the device again.
 - `PublishABPlcTag`, `PublishS7PlcTag`, and the Omron bridge use the invariant culture instead of the current culture.
 - JSON payloads contain NaN and infinite numbers as strings.
 - `PublishS7PlcTags` publishes every change. Before, every second change was missing.
