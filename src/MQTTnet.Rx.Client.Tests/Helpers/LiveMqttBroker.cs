@@ -94,19 +94,26 @@ public sealed class LiveMqttBroker : IAsyncDisposable
     /// <param name="cancellationToken">The token used to cancel the bounded startup operation.</param>
     /// <returns>The started live MQTT broker fixture.</returns>
     /// <exception cref="InvalidOperationException">The broker could not bind a loopback endpoint.</exception>
-    public static async Task<LiveMqttBroker> StartAsync(CancellationToken cancellationToken)
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static Task<LiveMqttBroker> StartAsync(CancellationToken cancellationToken) => StartAsync(static _ => { }, cancellationToken);
+
+    /// <summary>Starts a real MQTTnet server with additional options on an ephemeral loopback port.</summary>
+    /// <param name="configure">The callback that sets the additional options.</param>
+    /// <param name="cancellationToken">The token used to cancel the bounded startup operation.</param>
+    /// <returns>The started live MQTT broker fixture.</returns>
+    /// <exception cref="InvalidOperationException">The broker could not bind a loopback endpoint.</exception>
+    public static async Task<LiveMqttBroker> StartAsync(Action<MqttServerOptionsBuilder> configure, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(configure);
         Exception? finalCollision = null;
         for (var attempt = 0; attempt < MaximumBindAttempts; attempt++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var port = ReserveEphemeralPort();
             var serverFactory = new MqttServerFactory();
-            var serverOptions = serverFactory
-                .CreateServerOptionsBuilder()
-                .WithLoopbackEndpoint(port)
-                .Build();
-            var server = serverFactory.CreateMqttServer(serverOptions);
+            var serverOptions = serverFactory.CreateServerOptionsBuilder().WithLoopbackEndpoint(port);
+            configure(serverOptions);
+            var server = serverFactory.CreateMqttServer(serverOptions.Build());
 
             try
             {

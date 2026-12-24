@@ -4,6 +4,11 @@
 
 using MQTTnet.Rx.Client.Tests.Helpers;
 using MQTTnet.Server;
+#if REACTIVE_SHIM
+using ReactiveUI.Primitives.Reactive;
+#else
+using ReactiveUI.Primitives;
+#endif
 
 namespace MQTTnet.Rx.Client.Tests;
 
@@ -27,7 +32,9 @@ public sealed class TopicSubscriptionReconnectTests
     [Arguments(false)]
     public async Task DroppedClientReceivesEveryMessageOnceAsync(bool cleanSession)
     {
-        await using var broker = await LiveMqttBroker.StartAsync();
+        await using var broker = await LiveMqttBroker.StartAsync(static options => options.WithPersistentSessions(), CancellationToken.None);
+        var released = Task.CompletedTask;
+        broker.Server.ValidatingConnectionAsync += _ => released;
         _ = await broker.ProbeClient.ConnectAsync(new MqttClientOptionsBuilder().WithTcpServer("127.0.0.1", broker.Port).Build());
         var options = new MqttClientOptionsBuilder()
             .WithClientId(broker.BridgeClientId)
@@ -39,15 +46,26 @@ public sealed class TopicSubscriptionReconnectTests
         string[] payloads = ["one", "two", "three"];
         var recorder = new TopicStreamRecorder<string>();
         var subscribed = NextSubscription(broker.Server);
-        using var subscription = new OpenSource<IMqttClient>(broker.BridgeClient).WithAutoReconnect(ReconnectDelay).SubscribeToTopic(Topic).ToUtf8String().Subscribe(recorder);
+        var connections = new TopicStreamRecorder<IMqttClient>();
+        IObserver<IMqttClient> connectionObserver = connections;
+        var clients = new OpenSource<IMqttClient>(broker.BridgeClient).WithAutoReconnect(ReconnectDelay).Select(client =>
+        {
+            connectionObserver.OnNext(client);
+            return client;
+        });
+        using var subscription = clients.SubscribeToTopic(Topic).ToUtf8String().Subscribe(recorder);
         await subscribed.WaitAsync(WaitLimit);
         _ = await broker.ProbeClient.PublishStringAsync(Topic, payloads[0]);
         _ = await recorder.WaitForCountAsync(1);
 
         for (var index = 1; index < payloads.Length; index++)
         {
-            subscribed = cleanSession ? NextSubscription(broker.Server) : NextConnection(broker.BridgeClient);
+            subscribed = cleanSession ? NextSubscription(broker.Server) : Task.CompletedTask;
+
+            // The broker accepts the next connection only after it finished the previous one.
+            released = NextDisconnection(broker.Server);
             await broker.Server.DisconnectClientAsync(broker.BridgeClientId, new MqttServerClientDisconnectOptionsBuilder().Build());
+            _ = await connections.WaitForCountAsync(index + 1);
             await subscribed.WaitAsync(WaitLimit);
             _ = await broker.ProbeClient.PublishStringAsync(Topic, payloads[index]);
             _ = await recorder.WaitForCountAsync(index + 1);
@@ -56,21 +74,21 @@ public sealed class TopicSubscriptionReconnectTests
         await Assert.That(string.Join(' ', recorder.Values)).IsEqualTo(string.Join(' ', payloads));
     }
 
-    /// <summary>Waits for the next connection of a client.</summary>
-    /// <param name="client">The client.</param>
-    /// <returns>A task that completes with the connection.</returns>
-    private static async Task NextConnection(IMqttClient client)
+    /// <summary>Waits until the broker finished the connection of a client.</summary>
+    /// <param name="server">The broker.</param>
+    /// <returns>A task that completes with the end of the connection.</returns>
+    private static async Task NextDisconnection(MqttServer server)
     {
         var signal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Func<MqttClientConnectedEventArgs, Task> handler = _ => signal.TrySetResult() ? Task.CompletedTask : signal.Task;
-        client.ConnectedAsync += handler;
+        Func<ClientDisconnectedEventArgs, Task> handler = _ => signal.TrySetResult() ? Task.CompletedTask : signal.Task;
+        server.ClientDisconnectedAsync += handler;
         try
         {
             await signal.Task;
         }
         finally
         {
-            client.ConnectedAsync -= handler;
+            server.ClientDisconnectedAsync -= handler;
         }
     }
 
