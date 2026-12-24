@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using MQTTnet.Diagnostics.Logger;
 using MQTTnet.Internal;
 using ReactiveUI.Primitives.Async;
 using ReactiveUI.Primitives.Disposables;
@@ -157,7 +158,7 @@ internal sealed partial class ResilientMqttClient
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterApplicationMessageProcessedHandler(
         Func<ApplicationMessageProcessedEventArgs, CancellationToken, ValueTask> handler) =>
-        RegisterHandler(_applicationMessageProcessedEvent, handler);
+        RegisterIsolatedHandler(_applicationMessageProcessedEvent, handler);
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -169,31 +170,31 @@ internal sealed partial class ResilientMqttClient
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterApplicationMessageSkippedHandler(
         Func<ApplicationMessageSkippedEventArgs, CancellationToken, ValueTask> handler) =>
-        RegisterHandler(_applicationMessageSkippedEvent, handler);
+        RegisterIsolatedHandler(_applicationMessageSkippedEvent, handler);
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterConnectedHandler(
         Func<MqttClientConnectedEventArgs, CancellationToken, ValueTask> handler) =>
-        RegisterHandler(_connectedEvent, handler);
+        RegisterIsolatedHandler(_connectedEvent, handler);
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterConnectingFailedHandler(
         Func<ConnectingFailedEventArgs, CancellationToken, ValueTask> handler) =>
-        RegisterHandler(_connectingFailedEvent, handler);
+        RegisterIsolatedHandler(_connectingFailedEvent, handler);
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterConnectionStateChangedHandler(
         Func<EventArgs, CancellationToken, ValueTask> handler) =>
-        RegisterHandler(_connectionStateChangedEvent, handler);
+        RegisterIsolatedHandler(_connectionStateChangedEvent, handler);
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterDisconnectedHandler(
         Func<MqttClientDisconnectedEventArgs, CancellationToken, ValueTask> handler) =>
-        RegisterHandler(_disconnectedEvent, handler);
+        RegisterIsolatedHandler(_disconnectedEvent, handler);
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -205,13 +206,13 @@ internal sealed partial class ResilientMqttClient
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterSynchronizingSubscriptionsFailedHandler(
         Func<ResilientProcessFailedEventArgs, CancellationToken, ValueTask> handler) =>
-        RegisterHandler(_synchronizingSubscriptionsFailedEvent, handler);
+        RegisterIsolatedHandler(_synchronizingSubscriptionsFailedEvent, handler);
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public IDisposable RegisterSubscriptionsChangedHandler(
         Func<SubscriptionsChangedEventArgs, CancellationToken, ValueTask> handler) =>
-        RegisterHandler(_subscriptionsChangedEvent, handler);
+        RegisterIsolatedHandler(_subscriptionsChangedEvent, handler);
 
     /// <summary>Registers an awaited event handler and returns its removal registration.</summary>
     /// <typeparam name="T">The notification type.</typeparam>
@@ -229,5 +230,29 @@ internal sealed partial class ResilientMqttClient
 
         eventSource.AddHandler(AwaitedHandler);
         return new(() => eventSource.RemoveHandler(AwaitedHandler));
+    }
+
+    /// <summary>Registers an awaited event handler whose failure is logged, so that the other handlers still run.</summary>
+    /// <typeparam name="T">The notification type.</typeparam>
+    /// <param name="eventSource">The awaited event coordinator.</param>
+    /// <param name="handler">The typed handler to invoke.</param>
+    /// <returns>A registration that removes the handler when disposed.</returns>
+    private ActionDisposable RegisterIsolatedHandler<T>(
+        AsyncEvent<T> eventSource,
+        Func<T, CancellationToken, ValueTask> handler)
+        where T : EventArgs
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        return RegisterHandler(eventSource, async (args, cancellationToken) =>
+        {
+            try
+            {
+                await handler(args, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                _logger.Error(exception, "A handler of a resilient client event failed.");
+            }
+        });
     }
 }

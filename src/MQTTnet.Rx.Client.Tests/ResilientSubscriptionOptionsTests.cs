@@ -134,9 +134,10 @@ public sealed class ResilientSubscriptionOptionsTests
     [Test]
     public async Task InvalidUnsubscribe_DoesNotAffectOtherTopicsAsync()
     {
+        const string invalid = "options/#/first";
         using var transport = new ScriptedMqttClient
         {
-            UnsubscribeHandler = static (options, _) => options.TopicFilters.Contains(First)
+            UnsubscribeHandler = static (options, _) => options.TopicFilters.Contains(invalid)
                 ? Task.FromException<MqttClientUnsubscribeResult>(new MqttProtocolViolationException("scripted violation"))
                 : Task.FromResult(new MqttClientUnsubscribeResult(1, [], string.Empty, [])),
         };
@@ -144,13 +145,13 @@ public sealed class ResilientSubscriptionOptionsTests
         var failures = new ConcurrentQueue<ResilientProcessFailedEventArgs>();
         client.SynchronizingSubscriptionsFailedEvent += (_, args) => failures.Enqueue(args);
 
-        await client.UnsubscribeAsync([First, Second]);
+        await client.UnsubscribeAsync([invalid, Second]);
         await client.StartAsync(Support.CreateOptions());
         await Support.WaitUntilAsync(() => transport.UnsubscribeRequests.Count == RequestsPerSession && failures.Count == 1);
         await client.StopAsync();
 
         await Assert.That(transport.UnsubscribeRequests.Count).IsEqualTo(RequestsPerSession);
-        await Assert.That(string.Join(',', failures.ToArray()[0].RemovedSubscriptions)).IsEqualTo(First);
+        await Assert.That(string.Join(',', failures.ToArray()[0].RemovedSubscriptions)).IsEqualTo(invalid);
     }
 
     /// <summary>A failed request is repeated while the connection stays open.</summary>

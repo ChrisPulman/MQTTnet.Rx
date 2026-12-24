@@ -73,6 +73,30 @@ public sealed class ResilientQueueDeliveryTests
         await Assert.That(Support.GetPublishedTopics(transport)).IsEqualTo($"{First},{Second},{Third}");
     }
 
+    /// <summary>An awaited handler that fails does not keep the later handlers from running.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task ProcessedHandlerFailure_DoesNotAffectTheOtherHandlersAsync()
+    {
+        using var transport = new ScriptedMqttClient();
+        using var client = Support.CreateClient(transport);
+        var notified = new ConcurrentQueue<string>();
+        using var failing = client.RegisterApplicationMessageProcessedHandler(
+            static (_, _) => ValueTask.FromException(new InvalidOperationException("scripted handler")));
+        using var working = client.RegisterApplicationMessageProcessedHandler((args, _) =>
+        {
+            notified.Enqueue(args.ApplicationMessage.ApplicationMessage!.Topic);
+            return ValueTask.CompletedTask;
+        });
+
+        await client.StartAsync(Support.CreateOptions());
+        await client.EnqueueAsync(Support.CreateMessage(First));
+        await Support.WaitUntilAsync(() => client.PendingApplicationMessagesCount == 0);
+        await client.StopAsync();
+
+        await Assert.That(string.Join(',', notified)).IsEqualTo(First);
+    }
+
     /// <summary>A refused message is not reported as delivered.</summary>
     /// <returns>The test task.</returns>
     [Test]

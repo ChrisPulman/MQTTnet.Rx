@@ -168,6 +168,76 @@ public sealed class ResilientPublishPolicyTests
         await Assert.That(run.Processed.ToArray()[0].Exception).IsTypeOf<MqttProtocolViolationException>();
     }
 
+    /// <summary>The packet size limit includes the header and the properties of a message.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task PacketSizeLimit_IncludesTheHeadersAsync()
+    {
+        using var run = new ScriptedRun();
+        run.Transport.ConnectHandler = static (_, _) => Task.FromResult(new MqttClientConnectResult { MaximumPacketSize = MaximumPacketSize });
+        var oversized = Support.CreateMessage(Failing);
+        oversized.ApplicationMessage!.Payload = new(new byte[MaximumPacketSize - Failing.Length]);
+        var described = Support.CreateMessage(Failing);
+        described.ApplicationMessage!.ContentType = new('x', (int)MaximumPacketSize);
+
+        await run.PublishAsync(Support.CreateOptions(), oversized, described, Support.CreateMessage(Following));
+
+        await Assert.That(run.GetPublishedTopics()).IsEqualTo(Following);
+        await Assert.That(run.Processed.Count).IsEqualTo(AttemptLimit);
+    }
+
+    /// <summary>A protocol violation of the server closes the connection but does not drop the message.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task ProtocolViolationOfTheServer_RepeatsTheMessageAsync()
+    {
+        using var run = new ScriptedRun();
+        run.Transport.PublishHandler = (_, _) => run.Transport.PublishedMessages.Count == 1
+            ? Task.FromException<MqttClientPublishResult>(new MqttProtocolViolationException("scripted inbound packet"))
+            : Task.FromResult(Support.CreatePublishResult(MqttClientPublishReasonCode.Success));
+
+        await run.PublishBothAsync(Support.CreateOptions(static options => options.PublishRetryDelay = TimeSpan.Zero));
+
+        await Assert.That(run.GetPublishedTopics()).IsEqualTo($"{Failing},{Failing},{Following}");
+        await Assert.That(run.GetSkipped()).IsEqualTo(string.Empty);
+    }
+
+    /// <summary>A message that breaks the protocol is dropped at once.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task ProtocolViolationOfTheMessage_DropsTheMessageAsync()
+    {
+        using var run = new ScriptedRun();
+        var message = Support.CreateMessage(Failing);
+        message.ApplicationMessage!.ContentType = new('x', ushort.MaxValue + 1);
+        run.Transport.PublishHandler = static (message, _) => message.ContentType is null
+            ? Task.FromResult(Support.CreatePublishResult(MqttClientPublishReasonCode.Success))
+            : Task.FromException<MqttClientPublishResult>(new MqttProtocolViolationException("scripted length"));
+
+        await run.PublishAsync(Support.CreateOptions(), message, Support.CreateMessage(Following));
+
+        await Assert.That(run.GetPublishedTopics()).IsEqualTo($"{Failing},{Following}");
+        await Assert.That(run.GetSkipped()).IsEqualTo($"{Failing}:{ApplicationMessageSkipReason.Undeliverable}");
+    }
+
+    /// <summary>A message object that is queued again gets its complete expiry interval.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task ExpiryInterval_StartsAgainForAReusedMessageAsync()
+    {
+        var timeProvider = new RecordingTimeProvider();
+        var options = Support.CreateOptions(options => options.TimeProvider = timeProvider);
+        var message = CreateExpiringMessage(Following);
+        using var run = new ScriptedRun();
+
+        await run.PublishAsync(options, message);
+        timeProvider.UtcNow += TimeSpan.FromSeconds(ExpiryInterval + 1);
+        await run.PublishAsync(options, message);
+
+        await Assert.That(run.GetPublishedTopics()).IsEqualTo($"{Following},{Following}");
+        await Assert.That(run.Transport.PublishedMessages.ToArray()[1].MessageExpiryInterval).IsEqualTo(ExpiryInterval);
+    }
+
     /// <summary>A message that waited too long is dropped, and a younger one is sent with its remaining lifetime.</summary>
     /// <returns>The test task.</returns>
     [Test]

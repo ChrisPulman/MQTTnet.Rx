@@ -2,7 +2,6 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Text;
 using MQTTnet.Diagnostics.Logger;
 using MQTTnet.Exceptions;
 using MQTTnet.Protocol;
@@ -98,23 +97,6 @@ internal sealed partial class ResilientMqttClient
         _ => null,
     };
 
-    /// <summary>Determines what happens to a message that could not be sent.</summary>
-    /// <param name="message">The message.</param>
-    /// <param name="exception">The failure.</param>
-    /// <param name="cancellationToken">The token that canceled the attempt when the publisher stops.</param>
-    /// <returns>The outcome.</returns>
-    private static PublishOutcome GetFailureOutcome(ResilientMqttApplicationMessage message, Exception exception, CancellationToken cancellationToken)
-    {
-        if (exception is MqttClientNotConnectedException || cancellationToken.IsCancellationRequested)
-        {
-            return PublishOutcome.NotSent;
-        }
-
-        var isLost = exception is MqttCommunicationException
-            && message.ApplicationMessage?.QualityOfServiceLevel == MqttQualityOfServiceLevel.AtMostOnce;
-        return isLost || IsPermanentFailure(exception) ? PublishOutcome.Undeliverable : PublishOutcome.Failed;
-    }
-
     /// <summary>Determines whether a refused message should be sent again.</summary>
     /// <param name="result">The refusal.</param>
     /// <returns><see langword="true"/> when the reason can pass.</returns>
@@ -154,7 +136,7 @@ internal sealed partial class ResilientMqttClient
 
             ThrowIfTooLarge(applicationMessage);
             using var publishTimeout = NewTimeoutToken(cancellationToken);
-            var result = await InternalClient.PublishAsync(applicationMessage, publishTimeout.Token).ConfigureAwait(false);
+            var result = await SendMessageAsync(applicationMessage!, publishTimeout.Token).ConfigureAwait(false);
             if (result.IsSuccess)
             {
                 return new(PublishOutcome.Delivered, null, result);
@@ -162,6 +144,7 @@ internal sealed partial class ResilientMqttClient
 
             var refusal = new MqttPublishRejectedException(result);
             _logger.Warning(refusal, "Publishing application message ({0}) failed.", message.Id);
+            using var scope = EnterCallback();
             var isTemporary = options.ShouldRetryPublish is { } shouldRetry ? shouldRetry(result) : IsTemporaryRefusal(result);
             return new(isTemporary ? PublishOutcome.Failed : PublishOutcome.Undeliverable, refusal, result);
         }
@@ -170,6 +153,39 @@ internal sealed partial class ResilientMqttClient
             _logger.Warning(exception, "Publishing application message ({0}) failed.", message.Id);
             return new(GetFailureOutcome(message, exception, cancellationToken), exception, null);
         }
+    }
+
+    /// <summary>Sends one message.</summary>
+    /// <param name="message">The message.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The answer of the server.</returns>
+    private async Task<MqttClientPublishResult> SendMessageAsync(MqttApplicationMessage message, CancellationToken cancellationToken)
+    {
+        // Packet inspectors of the underlying client run inside this call.
+        using var scope = EnterCallback();
+        var publishing = InternalClient.PublishAsync(message, cancellationToken);
+        scope.MarkAwaited();
+        return await publishing.ConfigureAwait(false);
+    }
+
+    /// <summary>Determines what happens to a message that could not be sent.</summary>
+    /// <param name="message">The message.</param>
+    /// <param name="exception">The failure.</param>
+    /// <param name="cancellationToken">The token that canceled the attempt when the publisher stops.</param>
+    /// <returns>The outcome.</returns>
+    private PublishOutcome GetFailureOutcome(ResilientMqttApplicationMessage message, Exception exception, CancellationToken cancellationToken)
+    {
+        // A stop closes the connection before it ends the publisher, which is no failure of the message.
+        if (exception is MqttClientNotConnectedException || cancellationToken.IsCancellationRequested || _run is { IsStopRequested: true })
+        {
+            return PublishOutcome.NotSent;
+        }
+
+        var isLost = exception is MqttCommunicationException
+            && message.ApplicationMessage?.QualityOfServiceLevel == MqttQualityOfServiceLevel.AtMostOnce;
+        var isPermanent = IsUnsupported(exception)
+            || (exception is MqttProtocolViolationException && !OutboundPacketCheck.IsSendable(message.ApplicationMessage!, _maximumPacketSize));
+        return isLost || isPermanent ? PublishOutcome.Undeliverable : PublishOutcome.Failed;
     }
 
     /// <summary>Counts a failed attempt.</summary>
@@ -198,11 +214,11 @@ internal sealed partial class ResilientMqttClient
             return;
         }
 
-        var minimumSize = message.Payload.Length + Encoding.UTF8.GetByteCount(message.Topic);
-        if (minimumSize > _maximumPacketSize)
+        var packetSize = MqttServerCapabilities.MeasurePacket(message);
+        if (packetSize > _maximumPacketSize)
         {
             throw new MqttProtocolViolationException(
-                $"The message needs at least {minimumSize} bytes, but the server accepts packets of at most {_maximumPacketSize} bytes.");
+                $"The packet has {packetSize} bytes, but the server accepts at most {_maximumPacketSize} bytes.");
         }
     }
 

@@ -178,7 +178,7 @@ public sealed record MqttServerCapabilities
     /// <summary>Measures the PUBLISH packet of a message.</summary>
     /// <param name="message">The message to publish.</param>
     /// <returns>The packet size in bytes, including the fixed header.</returns>
-    private static int MeasurePacket(MqttApplicationMessage message)
+    internal static int MeasurePacket(MqttApplicationMessage message)
     {
         var packet = MqttPublishPacketFactory.Create(message);
         packet.Dup = false;

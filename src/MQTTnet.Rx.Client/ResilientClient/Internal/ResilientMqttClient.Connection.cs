@@ -26,6 +26,9 @@ internal sealed partial class ResilientMqttClient
     /// <summary>Indicates whether the reconnect policy ended the run.</summary>
     private volatile bool _hasGivenUp;
 
+    /// <summary>The connection state that the observers know.</summary>
+    private bool _reportedConnectionState;
+
     /// <summary>The largest packet that the server accepts, or 0 when it has no limit.</summary>
     private uint _maximumPacketSize;
 
@@ -66,6 +69,8 @@ internal sealed partial class ResilientMqttClient
             return ReconnectionResult.StillConnected;
         }
 
+        // A publisher of the lost connection must not send before the subscriptions of the new one are restored.
+        _ = StopPublishing();
         MqttClientConnectResult? connectResult = null;
         try
         {
@@ -95,13 +100,12 @@ internal sealed partial class ResilientMqttClient
     /// <returns>A task that completes when the step ended.</returns>
     internal async Task TryMaintainConnectionAsync(CancellationToken cancellationToken)
     {
-        var wasConnected = InternalClient.IsConnected;
+        await ReportConnectionStateAsync().ConfigureAwait(false);
         try
         {
             var connectionState = await ReconnectIfRequiredAsync(cancellationToken).ConfigureAwait(false);
             if (connectionState == ReconnectionResult.NotConnected)
             {
-                _ = StopPublishing();
                 await WaitForReconnectAsync(cancellationToken).ConfigureAwait(false);
             }
             else if (connectionState == ReconnectionResult.Reconnected)
@@ -125,7 +129,7 @@ internal sealed partial class ResilientMqttClient
             _logger.Error(exception, "Error exception while maintaining connection.");
         }
 
-        await ReportConnectionStateAsync(wasConnected).ConfigureAwait(false);
+        await ReportConnectionStateAsync().ConfigureAwait(false);
     }
 
     /// <summary>Sends one connection request.</summary>
@@ -157,6 +161,7 @@ internal sealed partial class ResilientMqttClient
     private TimeSpan? GetReconnectDelay(MqttClientConnectResult? connectResult, Exception exception)
     {
         var options = Options!;
+        using var scope = EnterCallback();
         _failedConnectAttempts++;
         if (_redirects.TryApplyRefusal(connectResult, options) && _failedConnectAttempts == 1)
         {
@@ -215,14 +220,17 @@ internal sealed partial class ResilientMqttClient
         await PublishSubscriptionsAsync(GetCheckInterval(options), cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Raises the state notification when the connection state changed.</summary>
-    /// <param name="wasConnected">The earlier state.</param>
+    /// <summary>Raises the state notification when the connection state changed since the last report.</summary>
     /// <returns>A task that completes after the observers were notified.</returns>
-    private async Task ReportConnectionStateAsync(bool wasConnected)
+    private async Task ReportConnectionStateAsync()
     {
-        if (wasConnected != InternalClient.IsConnected)
+        var isConnected = InternalClient.IsConnected;
+        if (isConnected == _reportedConnectionState)
         {
-            await RaiseAsync(ConnectionStateChangedEvent, _connectionStateChangedEvent, EventArgs.Empty, true).ConfigureAwait(false);
+            return;
         }
+
+        _reportedConnectionState = isConnected;
+        await RaiseAsync(ConnectionStateChangedEvent, _connectionStateChangedEvent, EventArgs.Empty, true).ConfigureAwait(false);
     }
 }

@@ -99,14 +99,11 @@ internal sealed partial class ResilientMqttClient
         return StopCoreAsync(options, cancellationToken);
     }
 
-    /// <summary>Gets the duration from now until the specified UTC time.</summary>
-    /// <param name="endTime">The end time, expressed as UTC.</param>
+    /// <summary>Gets the rest of a time limit.</summary>
+    /// <param name="timeout">The time limit.</param>
+    /// <param name="elapsed">The time that has passed.</param>
     /// <returns>The remaining duration, or zero when the time has passed.</returns>
-    internal static TimeSpan GetRemainingTime(in DateTime endTime)
-    {
-        var remainingTime = endTime - TimeProvider.System.GetUtcNow().UtcDateTime;
-        return remainingTime < TimeSpan.Zero ? TimeSpan.Zero : remainingTime;
-    }
+    internal static TimeSpan GetRemainingTime(TimeSpan timeout, TimeSpan elapsed) => elapsed < timeout ? timeout - elapsed : TimeSpan.Zero;
 
     /// <summary>Stops the background work and releases the client.</summary>
     /// <param name="disposing"><c>true</c> to release managed resources; otherwise, <c>false</c>.</param>
@@ -192,6 +189,7 @@ internal sealed partial class ResilientMqttClient
         // The run must not belong to the callback that started it.
         _callback.Value = null;
         _failedConnectAttempts = 0;
+        _reportedConnectionState = InternalClient.IsConnected;
         _redirects.Begin(Options!);
         try
         {
@@ -216,18 +214,17 @@ internal sealed partial class ResilientMqttClient
     /// <returns>A task that completes after the observers were notified.</returns>
     private async Task CloseConnectionAsync()
     {
-        if (IsDisposed)
-        {
-            return;
-        }
-
-        var wasConnected = InternalClient.IsConnected;
         try
         {
-            if (_disconnectOptions is { } disconnectOptions)
+            if (Interlocked.Exchange(ref _disconnectOptions, null) is { } disconnectOptions)
             {
                 using var disconnectTimeout = NewTimeoutToken(CancellationToken.None);
-                await InternalClient.DisconnectAsync(disconnectOptions, disconnectTimeout.Token).ConfigureAwait(false);
+
+                // Handlers of the underlying client run inside this call.
+                using var scope = EnterCallback();
+                var disconnecting = InternalClient.DisconnectAsync(disconnectOptions, disconnectTimeout.Token);
+                scope.MarkAwaited();
+                await disconnecting.ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException)
@@ -240,11 +237,12 @@ internal sealed partial class ResilientMqttClient
         }
 
         _logger.Info("Stopped");
-        await ReportConnectionStateAsync(wasConnected).ConfigureAwait(false);
+        await ReportConnectionStateAsync().ConfigureAwait(false);
     }
 
     /// <summary>Requests the stop of the current run.</summary>
-    /// <param name="disconnectOptions">The DISCONNECT packet, or <see langword="null"/> to send none.</param>
+    /// <param name="disconnectOptions">The DISCONNECT packet, or <see langword="null"/> to send no other one than a packet
+    /// that was requested before.</param>
     /// <returns>The run, or <see langword="null"/> when the client was never started.</returns>
     private BackgroundOperation? RequestStop(MqttClientDisconnectOptions? disconnectOptions)
     {
@@ -252,7 +250,7 @@ internal sealed partial class ResilientMqttClient
         lock (_lifecycleLock)
         {
             run = _run;
-            _disconnectOptions = disconnectOptions;
+            _disconnectOptions = disconnectOptions ?? _disconnectOptions;
             _isStarted = false;
             run?.RequestStop();
         }
@@ -275,6 +273,12 @@ internal sealed partial class ResilientMqttClient
         }
         else
         {
+            if (run is not null && InternalClient.IsConnected)
+            {
+                // An earlier stop can have left the connection open.
+                await CloseConnectionAsync().ConfigureAwait(false);
+            }
+
             await StopPublishing().ConfigureAwait(false);
             _messageQueue.Replace([]);
             RaisePendingCountChanged();

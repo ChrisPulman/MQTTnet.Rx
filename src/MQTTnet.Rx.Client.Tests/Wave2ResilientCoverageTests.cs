@@ -449,19 +449,19 @@ public partial class Wave2ResilientCoverageTests
     {
         using var internalClient = new ScriptedMqttClient();
         using var client = CreateClient(internalClient);
-        var utcNow = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var past = utcNow - TimeSpan.FromSeconds(1);
-        var future = utcNow + TimeSpan.FromMinutes(1);
+        var timeout = TimeSpan.FromSeconds(1);
+        var past = TimeSpan.FromMinutes(1);
+        var future = TimeSpan.Zero;
 
         var pastRemaining = GetInvocationResult<TimeSpan>(
             InvokeStatic(
                 GetRemainingTimeMethodName,
-                [past]),
+                [timeout, past]),
             GetRemainingTimeMethodName);
         var futureRemaining = GetInvocationResult<TimeSpan>(
             InvokeStatic(
                 GetRemainingTimeMethodName,
-                [future]),
+                [timeout, future]),
             GetRemainingTimeMethodName);
         await InvokeTaskAsync(
             client,
@@ -471,6 +471,6 @@ public partial class Wave2ResilientCoverageTests
             null);
 
         await Assert.That(pastRemaining).IsEqualTo(TimeSpan.Zero);
-        await Assert.That(futureRemaining).IsGreaterThan(TimeSpan.Zero);
+        await Assert.That(futureRemaining).IsEqualTo(timeout);
     }
 }

@@ -101,7 +101,7 @@ internal sealed partial class ResilientMqttClient
             return [message];
         }
 
-        message.EnqueuedAt ??= options.TimeProvider.GetUtcNow();
+        message.EnqueuedAt = options.TimeProvider.GetUtcNow();
         if (_storageManager is not null)
         {
             // The message counts as queued only after it is stored, so that a caller can repeat a failed call.

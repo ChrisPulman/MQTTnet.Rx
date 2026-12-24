@@ -108,6 +108,55 @@ public sealed class ResilientSubscriptionSynchronizationTests
         await Assert.That(string.Join(',', failures.ToArray()[0].AddedSubscriptions)).IsEqualTo(Second);
     }
 
+    /// <summary>A protocol violation of the server does not remove the subscription whose answer was pending.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task ProtocolViolationOfTheServer_KeepsTheSubscriptionAsync()
+    {
+        using var transport = new ScriptedMqttClient();
+        using var client = Support.CreateClient(transport);
+        transport.SubscribeHandler = (_, _) =>
+        {
+            transport.SubscribeHandler = null;
+            transport.SetConnected(false);
+            return Task.FromException<MqttClientSubscribeResult>(new MqttProtocolViolationException("scripted inbound packet"));
+        };
+
+        await client.SubscribeAsync([new() { Topic = First }]);
+        await client.StartAsync(Support.CreateOptions());
+        await Support.WaitUntilAsync(() => transport.SubscribeRequests.Count >= TwoRequests);
+        await client.StopAsync();
+
+        await Assert.That(Support.GetSubscribedTopics(transport)).IsEqualTo($"{First},{First}");
+    }
+
+    /// <summary>A filter that is too long for the protocol is reported once and does not affect the other filters.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task TooLongFilter_IsReportedAndRemovedAsync()
+    {
+        var tooLong = new string('x', ushort.MaxValue + 1);
+        using var transport = new ScriptedMqttClient
+        {
+            SubscribeHandler = (options, _) => options.TopicFilters.Exists(filter => filter.Topic == tooLong)
+                ? Task.FromException<MqttClientSubscribeResult>(new MqttProtocolViolationException("scripted length"))
+                : Task.FromResult(Support.CreateSubscribeResult(options, MqttClientSubscribeResultCode.GrantedQoS0)),
+        };
+        using var client = Support.CreateClient(transport);
+        var failures = new ConcurrentQueue<ResilientProcessFailedEventArgs>();
+        client.SynchronizingSubscriptionsFailedEvent += (_, args) => failures.Enqueue(args);
+
+        await client.SubscribeAsync([new() { Topic = tooLong }, new() { Topic = Second }]);
+        await client.StartAsync(Support.CreateOptions());
+        await Support.WaitUntilAsync(() => !failures.IsEmpty && transport.SubscribeRequests.Count > TwoRequests);
+        await client.SubscribeAsync([new() { Topic = Third }]);
+        await Support.WaitUntilAsync(() => transport.SubscribeRequests.ToArray()[^1].TopicFilters[0].Topic == Third);
+        await client.StopAsync();
+
+        await Assert.That(failures.Count).IsEqualTo(1);
+        await Assert.That(Support.GetSubscribedTopics(transport)).EndsWith($"{Second},{Third}");
+    }
+
     /// <summary>Subscriptions that were requested offline are sent before queued messages.</summary>
     /// <param name="isSessionPresent">Whether the broker resumes the session.</param>
     /// <returns>The test task.</returns>

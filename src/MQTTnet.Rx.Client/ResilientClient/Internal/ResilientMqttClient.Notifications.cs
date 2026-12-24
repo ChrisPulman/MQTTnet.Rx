@@ -57,14 +57,7 @@ internal sealed partial class ResilientMqttClient
         }
 
         using var scope = isBackgroundWork ? EnterCallback() : null;
-        try
-        {
-            await InvokeHandlersAsync(handlers, args, scope).ConfigureAwait(false);
-        }
-        catch (Exception exception)
-        {
-            _logger.Error(exception, "A handler of a resilient client event failed.");
-        }
+        await InvokeHandlersAsync(handlers, args, scope).ConfigureAwait(false);
     }
 
     /// <summary>Notifies synchronous observers one by one and logs their exceptions.</summary>
@@ -137,7 +130,10 @@ internal sealed partial class ResilientMqttClient
     /// <summary>Forwards a disconnected notification to standard and awaited handlers.</summary>
     /// <param name="args">The disconnection details.</param>
     /// <returns>A task that completes after all awaited handlers complete.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private Task HandleDisconnectedAsync(MqttClientDisconnectedEventArgs args) =>
-        RaiseAsync(DisconnectedEvent, _disconnectedEvent, args, false);
+    private Task HandleDisconnectedAsync(MqttClientDisconnectedEventArgs args)
+    {
+        // The client raises this event on its own, but the event inherits the scope of the call that closed the connection.
+        _callback.Value = null;
+        return RaiseAsync(DisconnectedEvent, _disconnectedEvent, args, false);
+    }
 }

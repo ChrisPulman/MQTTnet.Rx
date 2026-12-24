@@ -38,8 +38,8 @@ public sealed class FinalResilientCoverageClosureTests
 
     /// <summary>The expected number of synchronous event calls.</summary>
     /// <remarks>Subscription processing reports its subscribe and unsubscribe phases, then reports the
-    /// reconnect.</remarks>
-    private const int ExpectedEventCalls = 10;
+    /// lost connection and the reconnect.</remarks>
+    private const int ExpectedEventCalls = 11;
 
     /// <summary>The number of messages whose processed-message handler fails.</summary>
     private const int ExpectedProcessedMessages = 2;

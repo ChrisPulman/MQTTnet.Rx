@@ -102,8 +102,8 @@ internal sealed partial class ResilientMqttClient
     /// <returns>A task that completes after the timeout.</returns>
     internal async Task PublishSubscriptionsAsync(TimeSpan timeout, CancellationToken cancellationToken)
     {
-        var endTime = TimeProvider.System.GetUtcNow().UtcDateTime + timeout;
-        while (await _subscriptions.WaitAsync(GetRemainingTime(endTime), cancellationToken).ConfigureAwait(false))
+        var start = TimeProvider.System.GetTimestamp();
+        while (await _subscriptions.WaitAsync(GetRemainingTime(timeout, TimeProvider.System.GetElapsedTime(start)), cancellationToken).ConfigureAwait(false))
         {
             await PublishPendingSubscriptionsAsync(cancellationToken).ConfigureAwait(false);
         }
@@ -125,11 +125,17 @@ internal sealed partial class ResilientMqttClient
             .ConfigureAwait(false);
     }
 
-    /// <summary>Determines whether a failure repeats with every attempt because the client cannot send the packet.</summary>
+    /// <summary>Determines whether the client cannot send a packet with the negotiated protocol version.</summary>
     /// <param name="exception">The failure.</param>
     /// <returns><see langword="true"/> when another attempt is useless.</returns>
-    private static bool IsPermanentFailure(Exception exception) =>
-        exception is NotSupportedException or ArgumentException or MqttProtocolViolationException;
+    private static bool IsUnsupported(Exception exception) => exception is NotSupportedException or ArgumentException;
+
+    /// <summary>Determines whether a failure repeats with every attempt because the client cannot send the packet.</summary>
+    /// <param name="exception">The failure.</param>
+    /// <param name="changes">The changes of the packet.</param>
+    /// <returns><see langword="true"/> when another attempt is useless.</returns>
+    private static bool IsPermanentFailure(Exception exception, List<SubscriptionChange> changes) =>
+        IsUnsupported(exception) || (exception is MqttProtocolViolationException && !OutboundPacketCheck.IsSendable(changes));
 
     /// <summary>Gets the topic filters of subscriptions.</summary>
     /// <param name="subscriptions">The subscriptions.</param>
@@ -258,7 +264,7 @@ internal sealed partial class ResilientMqttClient
                 await SendPacketAsync(changes, results, cancellationToken).ConfigureAwait(false);
             }
         }
-        catch (Exception exception) when (IsPermanentFailure(exception) && changes.Count > 1)
+        catch (Exception exception) when (changes.Count > 1 && IsPermanentFailure(exception, changes))
         {
             // One filter makes the whole packet invalid. Separate packets keep the other filters working.
             foreach (var change in changes)
@@ -270,7 +276,7 @@ internal sealed partial class ResilientMqttClient
         }
         catch (Exception exception)
         {
-            if (IsPermanentFailure(exception))
+            if (IsPermanentFailure(exception, changes))
             {
                 _subscriptions.Forget(changes[0]);
             }
@@ -296,18 +302,25 @@ internal sealed partial class ResilientMqttClient
     private async Task SendPacketAsync(List<SubscriptionChange> changes, SendSubscriptionResults results, CancellationToken cancellationToken)
     {
         using var timeout = NewTimeoutToken(cancellationToken);
+
+        // Packet inspectors of the underlying client run inside these calls.
+        using var scope = EnterCallback();
         var first = changes[0];
         if (first.Filter is null)
         {
             var unsubscribeOptions = new MqttClientUnsubscribeOptions { TopicFilters = GetTopics(changes), UserProperties = first.UserProperties };
-            results.UnsubscribeResults.Add(await InternalClient.UnsubscribeAsync(unsubscribeOptions, timeout.Token).ConfigureAwait(false));
+            var unsubscribing = InternalClient.UnsubscribeAsync(unsubscribeOptions, timeout.Token);
+            scope.MarkAwaited();
+            results.UnsubscribeResults.Add(await unsubscribing.ConfigureAwait(false));
             return;
         }
 
         var filters = GetTopicFilters(changes);
         var identifier = first.SubscriptionIdentifier;
         var subscribeOptions = new MqttClientSubscribeOptions { TopicFilters = filters, SubscriptionIdentifier = identifier, UserProperties = first.UserProperties };
-        results.SubscribeResults.Add(await InternalClient.SubscribeAsync(subscribeOptions, timeout.Token).ConfigureAwait(false));
+        var subscribing = InternalClient.SubscribeAsync(subscribeOptions, timeout.Token);
+        scope.MarkAwaited();
+        results.SubscribeResults.Add(await subscribing.ConfigureAwait(false));
     }
 
     /// <summary>Reports the results of one packet and the filters that the server refused.</summary>
