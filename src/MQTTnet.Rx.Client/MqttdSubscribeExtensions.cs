@@ -85,14 +85,14 @@ public static partial class MqttdSubscribeExtensions
             client.DiscoverTopics(TimeSpan.FromHours(1), TimeProvider.System);
 
         /// <summary>Discovers active MQTT topics.</summary>
-        /// <param name="topicExpiry">The inactivity duration before a topic expires.</param>
+        /// <param name="topicExpiry">The inactivity duration before a topic expires, or <see langword="null"/> for one hour.</param>
         /// <returns>The active topics and their last-seen times.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(
             TimeSpan? topicExpiry) => client.DiscoverTopics(topicExpiry, TimeProvider.System);
 
         /// <summary>Discovers active MQTT topics using a caller-supplied clock.</summary>
-        /// <param name="topicExpiry">The inactivity duration before a topic expires.</param>
+        /// <param name="topicExpiry">The inactivity duration before a topic expires, or <see langword="null"/> for one hour.</param>
         /// <param name="timeProvider">The clock used for last-seen and expiry times.</param>
         /// <returns>The active topics and their last-seen times.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -133,14 +133,14 @@ public static partial class MqttdSubscribeExtensions
             client.DiscoverTopics(TimeSpan.FromHours(1), TimeProvider.System);
 
         /// <summary>Discovers active MQTT topics.</summary>
-        /// <param name="topicExpiry">The inactivity duration before a topic expires.</param>
+        /// <param name="topicExpiry">The inactivity duration before a topic expires, or <see langword="null"/> for one hour.</param>
         /// <returns>The active topics and their last-seen times.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(
             TimeSpan? topicExpiry) => client.DiscoverTopics(topicExpiry, TimeProvider.System);
 
         /// <summary>Discovers active MQTT topics using a caller-supplied clock.</summary>
-        /// <param name="topicExpiry">The inactivity duration before a topic expires.</param>
+        /// <param name="topicExpiry">The inactivity duration before a topic expires, or <see langword="null"/> for one hour.</param>
         /// <param name="timeProvider">The clock used for last-seen and expiry times.</param>
         /// <returns>The active topics and their last-seen times.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -290,7 +290,7 @@ public static partial class MqttdSubscribeExtensions
 
     /// <summary>Creates the active-topic sequence from received messages.</summary>
     /// <param name="messages">The received messages.</param>
-    /// <param name="topicExpiry">The inactivity duration before a topic expires.</param>
+    /// <param name="topicExpiry">The inactivity duration before a topic expires, or <see langword="null"/> for one hour.</param>
     /// <param name="timeProvider">The clock used for last-seen and expiry times.</param>
     /// <returns>The active topics and their last-seen times.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The expiry is less than one second.</exception>

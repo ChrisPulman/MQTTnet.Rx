@@ -2,13 +2,17 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Collections.Concurrent;
+using MQTTnet.Diagnostics.Logger;
 using MQTTnet.Packets;
 using MQTTnet.Protocol;
 using MQTTnet.Rx.Client.Tests.Helpers;
 using ReactiveUI.Primitives.Async;
 #if REACTIVE_SHIM
+using ClientImplementation = MQTTnet.Rx.Client.Reactive.ResilientClient.Internal.ResilientMqttClient;
 using Signal = ReactiveUI.Primitives.Reactive.Signals.Signal;
 #else
+using ClientImplementation = MQTTnet.Rx.Client.ResilientClient.Internal.ResilientMqttClient;
 using Signal = ReactiveUI.Primitives.Signals.Signal;
 #endif
 
@@ -97,6 +101,55 @@ public sealed class AcknowledgementTests
         await acknowledged.Task.WaitAsync(Timeout);
         await Assert.That(result.IsAcknowledged).IsTrue();
         await Assert.That(result.Error).IsNull();
+        await Assert.That(string.Join(',', steps)).IsEqualTo($"{Topic},Success");
+    }
+
+    /// <summary>Verifies that a topic subscription delivers messages before MQTTnet acknowledges them.</summary>
+    /// <param name="isResilient">Whether a resilient client receives the messages.</param>
+    /// <returns>The test task.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task TopicSubscriptionWaitsForWorkAsync(bool isResilient)
+    {
+        await using var broker = await LiveMqttBroker.StartAsync();
+        var client = broker.BridgeClient;
+        var steps = new ConcurrentQueue<string>();
+        var acknowledged = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var trace = client.TracePackets().WherePacketType(MqttControlPacketType.PubAck).Subscribe(packet =>
+        {
+            steps.Enqueue($"{((MqttPubAckPacket)packet.Packet!).ReasonCode}");
+            acknowledged.SetResult();
+        });
+        using var resilient = new ClientImplementation(client, new MqttNetEventLogger());
+        var options = new MqttClientOptionsBuilder().WithTcpServer("127.0.0.1", broker.Port);
+        _ = await broker.ProbeClient.ConnectAsync(options.WithClientId(broker.ProbeClientId).Build());
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        async Task ProcessAsync(MqttApplicationMessageReceivedEventArgs args, CancellationToken cancellationToken)
+        {
+            started.SetResult();
+            await release.Task.WaitAsync(cancellationToken);
+            steps.Enqueue(args.ApplicationMessage.Topic);
+        }
+
+        var recorder = new TopicStreamRecorder<MqttAcknowledgeResult>();
+        var messages = isResilient
+            ? Signal.Emit<IResilientMqttClient>(resilient)
+                .WithResilientClientOptions(builder => builder.WithClientOptions(options.WithClientId(broker.BridgeClientId)))
+                .SubscribeToTopic(Topic, MqttQualityOfServiceLevel.AtLeastOnce)
+            : Signal.Emit(client)
+                .WithClientOptions(options.WithClientId(broker.BridgeClientId).Build())
+                .SubscribeToTopic(Topic, MqttQualityOfServiceLevel.AtLeastOnce);
+        using var subscription = await broker.SubscribeWhenReadyAsync(Topic, () => messages.AcknowledgeAfter(ProcessAsync).Subscribe(recorder));
+        _ = await broker.ProbeClient.PublishStringAsync(Topic, "1", MqttQualityOfServiceLevel.AtLeastOnce);
+        await started.Task.WaitAsync(Timeout);
+        await client.PingAsync();
+        await Assert.That(steps).IsEmpty();
+        release.SetResult();
+
+        await Assert.That((await recorder.WaitForCountAsync(1))[0].IsAcknowledged).IsTrue();
+        await acknowledged.Task.WaitAsync(Timeout);
         await Assert.That(string.Join(',', steps)).IsEqualTo($"{Topic},Success");
     }
 

@@ -217,14 +217,14 @@ public static partial class ObservableAsyncBridgeExtensions
                 .ToSignal();
         }
 
-        /// <summary>Discovers topics without expiration.</summary>
+        /// <summary>Discovers topics that expire after one hour without a message.</summary>
         /// <returns>The discovered-topic observable.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics() =>
             client.DiscoverTopics(null);
 
         /// <summary>Discovers topics with the specified expiration interval.</summary>
-        /// <param name="topicExpiry">The topic expiration interval.</param>
+        /// <param name="topicExpiry">The topic expiration interval, or <see langword="null"/> for one hour.</param>
         /// <returns>The discovered-topic observable.</returns>
         public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(
             TimeSpan? topicExpiry)
@@ -236,7 +236,7 @@ public static partial class ObservableAsyncBridgeExtensions
         }
 
         /// <summary>Discovers topics with the specified expiration interval and time provider.</summary>
-        /// <param name="topicExpiry">The topic expiration interval.</param>
+        /// <param name="topicExpiry">The topic expiration interval, or <see langword="null"/> for one hour.</param>
         /// <param name="timeProvider">The clock used for last-seen and expiry times.</param>
         /// <returns>The discovered-topic observable.</returns>
         public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(
