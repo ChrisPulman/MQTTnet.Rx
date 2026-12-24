@@ -19,6 +19,34 @@ namespace MQTTnet.Rx.Modbus;
 /// <summary>Provides reactive MQTT extensions for Modbus reads and writes.</summary>
 public static partial class CreateExtensions
 {
+    /// <summary>Polls registers and converts each reading to a JSON payload.</summary>
+    /// <param name="modbus">The Modbus master state sequence.</param>
+    /// <param name="topic">The MQTT topic of the payloads.</param>
+    /// <param name="readAsync">Reads the registers once through the current master.</param>
+    /// <param name="interval">The polling interval in milliseconds.</param>
+    /// <returns>The topics and payloads to publish.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<(string Topic, string Payload)> PollPayloads(
+        IObservable<ModbusMasterState> modbus,
+        string topic,
+        Func<ModbusIpMaster, Task<ushort[]>> readAsync,
+        double interval) =>
+        PollPayloads(modbus, topic, readAsync, interval, ModbusValueJson.Serialize);
+
+    /// <summary>Polls coils and converts each reading to a JSON payload.</summary>
+    /// <param name="modbus">The Modbus master state sequence.</param>
+    /// <param name="topic">The MQTT topic of the payloads.</param>
+    /// <param name="readAsync">Reads the coils once through the current master.</param>
+    /// <param name="interval">The polling interval in milliseconds.</param>
+    /// <returns>The topics and payloads to publish.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<(string Topic, string Payload)> PollPayloads(
+        IObservable<ModbusMasterState> modbus,
+        string topic,
+        Func<ModbusIpMaster, Task<bool[]>> readAsync,
+        double interval) =>
+        PollPayloads(modbus, topic, readAsync, interval, ModbusValueJson.Serialize);
+
     /// <summary>Polls Modbus values and converts each reading to a JSON payload.</summary>
     /// <typeparam name="TValues">The type of one reading.</typeparam>
     /// <param name="modbus">The Modbus master state sequence.</param>
