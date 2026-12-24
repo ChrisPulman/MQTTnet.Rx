@@ -65,6 +65,7 @@ public static class Create
     /// <param name="plcVariable">The S7 tag name.</param>
     /// <param name="plc">The S7 PLC connection.</param>
     /// <param name="payloadFactory">Converts MQTT payloads to S7 values.</param>
+    /// <remarks>This method does not return the subscription. Use the extension method of the client sequence to be able to end it.</remarks>
     public static void SubscribeS7PlcTag<T>(
         IObservable<IMqttClient> client,
         string topic,
@@ -88,6 +89,7 @@ public static class Create
     /// <param name="plcVariable">The S7 tag name.</param>
     /// <param name="plc">The S7 PLC connection.</param>
     /// <param name="payloadFactory">Converts MQTT payloads to S7 values.</param>
+    /// <remarks>This method does not return the subscription. Use the extension method of the client sequence to be able to end it.</remarks>
     public static void SubscribeS7PlcTag<T>(
         IObservable<IResilientMqttClient> client,
         string topic,

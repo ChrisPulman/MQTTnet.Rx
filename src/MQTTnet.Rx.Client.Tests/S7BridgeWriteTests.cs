@@ -121,6 +121,57 @@ public sealed class S7BridgeWriteTests
         await trace.WaitForTextAsync(useCallback ? $"{nameof(InvalidOperationException)}: {text}" : text, Timeout);
     }
 
+    /// <summary>Verifies that a tag write that the driver ignores is reported.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task IgnoredTagWrites_AreReportedAsync()
+    {
+        var written = new ValueRecorder<int>();
+        using var plc = CreatePlc(written);
+        using var client = new TopicSender(BridgeClientKind.Standard);
+        var errors = new ValueRecorder<Exception>();
+        using var unknown = client.Raw.SubscribeS7PlcTag(Topic, new(UnknownTag), plc, ParseValue, errors.Add);
+        using var mismatched = client.Raw.SubscribeS7PlcTag<long>(
+            Topic,
+            new(AcceptedTag.Name),
+            plc,
+            static payload => ParseValue(payload),
+            errors.Add);
+        using var missing = client.Raw.SubscribeS7PlcTag<object?>(Topic, new(AcceptedTag.Name), plc, static _ => null, errors.Add);
+
+        await client.SendAsync(Topic, FirstValue);
+
+        await Assert.That(errors.Values.Count).IsEqualTo(LastValue);
+        await Assert.That(errors.Values[0].Message).Contains(UnknownTag);
+        await Assert.That(errors.Values[1].Message).Contains(typeof(int).FullName!);
+        await Assert.That(errors.Values[RejectedValue].Message).Contains(AcceptedTag.Name);
+        await Assert.That(written.Values).IsEmpty();
+    }
+
+    /// <summary>Verifies that a batch write reports the tags that the driver ignores and writes the others.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task IgnoredBatchWrites_AreReportedAndOthersAreWrittenAsync()
+    {
+        var written = new ValueRecorder<int>();
+        using var plc = CreatePlc(written);
+        using var client = new TopicSender(BridgeClientKind.Standard);
+        var errors = new ValueRecorder<Exception>();
+        using var writes = client.Raw.SubscribeS7PlcTags(
+            Topic,
+            plc,
+            static payload => new Dictionary<string, int> { [UnknownTag] = ParseValue(payload), [AcceptedTag.Name] = ParseValue(payload) },
+            errors.Add,
+            CancellationToken.None);
+
+        await client.SendAsync(Topic, LastValue);
+        var reported = await errors.WaitForCountAsync(1, Timeout);
+
+        await Assert.That(reported.Count).IsEqualTo(1);
+        await Assert.That(reported[0].Message).Contains(UnknownTag);
+        await Assert.That(written.Values).IsEquivalentTo([LastValue]);
+    }
+
     /// <summary>Verifies that a logical-tag write reports every tag that was not written.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]

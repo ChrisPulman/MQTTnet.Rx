@@ -76,7 +76,7 @@ public sealed partial class S7PlcLiveBridgeTests
         public IObservable<string> Status => Signal.None<string>();
 
         /// <inheritdoc/>
-        public Tags TagList { get; } = [];
+        public Tags TagList { get; } = [new(Tag.Name, "DB1.DBD0", typeof(int))];
 
         /// <inheritdoc/>
         public bool ShowWatchDogWriting { get; set; }

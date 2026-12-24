@@ -723,21 +723,22 @@ public static class S7PlcBulkMqttExtensions
         }
 
         /// <inheritdoc/>
-        internal override Task WriteAsync(
+        internal override async Task WriteAsync(
             IReadOnlyDictionary<string, T> value,
             CancellationToken cancellationToken)
         {
 #if REACTIVE_SHIM
-            return IoT.Driver.S7PlcRx.Reactive.Advanced.AsyncExtensions.WriteValuesAsync(
+            await IoT.Driver.S7PlcRx.Reactive.Advanced.AsyncExtensions.WriteValuesAsync(
                 plc,
                 value,
-                cancellationToken).AsTask();
+                cancellationToken).ConfigureAwait(false);
 #else
-            return IoT.Driver.S7PlcRx.Advanced.AsyncExtensions.WriteValuesAsync(
+            await IoT.Driver.S7PlcRx.Advanced.AsyncExtensions.WriteValuesAsync(
                 plc,
                 value,
-                cancellationToken).AsTask();
+                cancellationToken).ConfigureAwait(false);
 #endif
+            S7TagWrites.ReportUnknownTags(plc, value.Keys, Errors);
         }
     }
 

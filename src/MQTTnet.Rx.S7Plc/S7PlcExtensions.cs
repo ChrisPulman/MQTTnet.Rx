@@ -81,7 +81,8 @@ public static class S7PlcExtensions
 
             return new BridgeErrorReporter(onError).SubscribeWrites(
                 client.SubscribeToTopic(topic),
-                message => plc.Value(
+                message => S7TagWrites.Write(
+                    plc,
                     tag.Name,
                     payloadFactory(message.ApplicationMessage.ConvertPayloadToString())));
         }
@@ -150,7 +151,8 @@ public static class S7PlcExtensions
 
             return new BridgeErrorReporter(onError).SubscribeWrites(
                 client.SubscribeToTopic(topic),
-                message => plc.Value(
+                message => S7TagWrites.Write(
+                    plc,
                     tag.Name,
                     payloadFactory(message.ApplicationMessage.ConvertPayloadToString())));
         }
