@@ -89,6 +89,19 @@ public sealed class ConnectionDiagnosticsTests
             + "Not available: retained messages, wildcard subscriptions, shared subscriptions.");
     }
 
+    /// <summary>Checks that a broker without MQTT 5 is explained.</summary>
+    /// <param name="cancellationToken">Ends the test.</param>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    [Timeout(TestTimeoutMilliseconds)]
+    public async Task OldBrokerIsExplainedAsync(CancellationToken cancellationToken)
+    {
+        await using var listener = new LoopbackListener([0x20, 0x02, 0x00, 0x01]);
+        var steps = await RunAsync(CreateOptions(listener.Port).Build(), string.Empty, cancellationToken);
+        await Assert.That(steps[(int)DiagnosticStage.Connect].Detail)
+            .IsEqualTo("The broker refused the connection: UnsupportedProtocolVersion (select another MQTT version).");
+    }
+
     /// <summary>Checks that a refused connection, subscription or message is explained and ends the test.</summary>
     /// <param name="stage">The refused step.</param>
     /// <param name="expected">A part of the findings.</param>

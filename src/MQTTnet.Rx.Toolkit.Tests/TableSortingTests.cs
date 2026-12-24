@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using MQTTnet.Rx.Client;
 using MQTTnet.Rx.Toolkit.Configuration;
+using MQTTnet.Rx.Toolkit.Discovery;
 using MQTTnet.Rx.Toolkit.Models;
 using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.Views;
@@ -42,6 +43,8 @@ public sealed class TableSortingTests
         var message = host.Session.Outputs.Snapshot(new MqttApplicationMessageBuilder().WithTopic(High).WithPayload(High).Build(), High);
         model.Messages.Add(message with { Timestamp = later });
         model.Messages.Add(message with { Timestamp = DateTimeOffset.UnixEpoch, Topic = Low, Payload = Low, Source = Low });
+        model.Discovery.Brokers.Add(new(High, 1 + 1, ProbeTransport.Tls, High, High, High));
+        model.Discovery.Brokers.Add(new(Low, 1, ProbeTransport.Tcp, Low, Low, Low));
         var window = new MainWindow { ViewModel = model };
         window.Show();
         window.ExpandAll();
@@ -69,7 +72,7 @@ public sealed class TableSortingTests
             }
         }
 
-        const int columns = 12;
+        const int columns = 18;
         await Assert.That(sorted).Count().IsEqualTo(columns);
         window.Close();
     }

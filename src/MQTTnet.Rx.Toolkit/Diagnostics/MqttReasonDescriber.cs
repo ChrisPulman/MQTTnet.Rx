@@ -5,6 +5,7 @@
 using System.Collections.Frozen;
 using System.Text;
 using MQTTnet.Packets;
+using MQTTnet.Protocol;
 
 namespace MQTTnet.Rx.Toolkit.Diagnostics;
 
@@ -47,7 +48,7 @@ internal static class MqttReasonDescriber
     /// <returns>The code name followed by the available details.</returns>
     internal static string Describe(Enum code, string? reasonString, IReadOnlyCollection<MqttUserProperty>? userProperties)
     {
-        var name = code.ToString();
+        var name = (code is MqttClientConnectResultCode result ? Normalize(result) : code).ToString();
         var text = new StringBuilder(name);
         if (!string.IsNullOrWhiteSpace(reasonString))
         {
@@ -62,6 +63,12 @@ internal static class MqttReasonDescriber
 
         return text.ToString();
     }
+
+    /// <summary>Corrects the answer of an MQTT 3 broker to a newer protocol version. It uses return code 1, which has no name in MQTT 5.</summary>
+    /// <param name="code">The result of CONNECT.</param>
+    /// <returns>The corrected result.</returns>
+    internal static MqttClientConnectResultCode Normalize(MqttClientConnectResultCode code) =>
+        (int)code == (int)MqttConnectReturnCode.ConnectionRefusedUnacceptableProtocolVersion ? MqttClientConnectResultCode.UnsupportedProtocolVersion : code;
 
     /// <summary>Adds the user properties as name and value pairs.</summary>
     /// <param name="text">The text to extend.</param>

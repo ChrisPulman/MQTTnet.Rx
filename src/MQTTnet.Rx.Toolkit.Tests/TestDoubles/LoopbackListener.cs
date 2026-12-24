@@ -8,7 +8,7 @@ using System.Net.Sockets;
 
 namespace MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 
-/// <summary>A TCP server on a free IPv4 loopback port that answers the first bytes of each client with fixed bytes.</summary>
+/// <summary>A TCP server on a free IPv4 loopback port that answers the first bytes of each client with scripted bytes.</summary>
 internal sealed class LoopbackListener : IAsyncDisposable
 {
     /// <summary>Ends the server.</summary>
@@ -23,17 +23,20 @@ internal sealed class LoopbackListener : IAsyncDisposable
     /// <summary>Stores the task that accepts connections.</summary>
     private readonly Task _accepting;
 
+    /// <summary>Counts the accepted connections.</summary>
+    private int _connectionCount;
+
     /// <summary>Initializes a new instance of the <see cref="LoopbackListener"/> class.</summary>
-    /// <param name="answer">The answer. The connection then stays open until the client leaves.</param>
-    internal LoopbackListener(byte[] answer)
+    /// <param name="answers">The answer for each connection. The last one repeats. A connection stays open until the client leaves.</param>
+    internal LoopbackListener(params byte[][] answers)
     {
         _listener.Start();
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
-        _accepting = AcceptAsync(answer);
+        _accepting = AcceptAsync(answers);
     }
 
     /// <summary>Gets the number of accepted connections.</summary>
-    internal int ConnectionCount => _conversations.Count;
+    internal int ConnectionCount => Volatile.Read(ref _connectionCount);
 
     /// <summary>Gets the TCP port.</summary>
     internal int Port { get; }
@@ -49,15 +52,17 @@ internal sealed class LoopbackListener : IAsyncDisposable
     }
 
     /// <summary>Accepts connections until the server ends.</summary>
-    /// <param name="answer">The answer.</param>
+    /// <param name="answers">The answer for each connection.</param>
     /// <returns>The asynchronous loop.</returns>
-    private async Task AcceptAsync(byte[] answer)
+    private async Task AcceptAsync(byte[][] answers)
     {
         try
         {
             while (true)
             {
-                _conversations.Add(TalkAsync(await _listener.AcceptTcpClientAsync(_stopping.Token), answer));
+                var client = await _listener.AcceptTcpClientAsync(_stopping.Token);
+                var index = Interlocked.Increment(ref _connectionCount) - 1;
+                _conversations.Add(TalkAsync(client, answers[Math.Min(index, answers.Length - 1)]));
             }
         }
         catch (OperationCanceledException) when (_stopping.IsCancellationRequested)

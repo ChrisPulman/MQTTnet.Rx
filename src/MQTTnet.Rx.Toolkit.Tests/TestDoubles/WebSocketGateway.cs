@@ -111,7 +111,7 @@ internal sealed class WebSocketGateway : IAsyncDisposable
             var stream = broker.GetStream();
             await Task.WhenAll(UploadAsync(socket, stream), DownloadAsync(stream, socket));
         }
-        catch (Exception exception) when (exception is WebSocketException or IOException or ObjectDisposedException or HttpListenerException or InvalidOperationException)
+        catch (Exception exception) when (exception is WebSocketException or IOException or HttpListenerException or InvalidOperationException or OperationCanceledException)
         {
             System.Diagnostics.Trace.TraceInformation("A test connection ended: {0}", exception.Message);
         }
