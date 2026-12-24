@@ -43,7 +43,7 @@ MQTTnet 5 removed `ManagedClient`. Use the `IResilientMqttClient` implementation
 - [Bulk and structured industrial data](#bulk-and-structured-industrial-data)
 - [Low-level MQTT operations](#low-level-mqtt-operations)
 - [MQTT extension packages](#mqtt-extension-packages)
-- [Desktop toolkit](#desktop-toolkit)
+- [MQTTnet.Rx Toolkit](#mqttnetrx-toolkit)
 - [Public API reference](#public-api-reference)
   - [`MQTTnet.Rx.Client`](#mqttnetrxclient-api)
   - [`MQTTnet.Rx.Server`](#mqttnetrxserver-api)
@@ -4792,17 +4792,11 @@ using var publication = Create.MqttClient()
 Console.ReadLine();
 ```
 
-## Desktop toolkit
+## MQTTnet.Rx Toolkit
 
-`src/MQTTnet.Rx.Toolkit` is the Avalonia desktop application, using CrissCross.Avalonia.UI and ReactiveUI.SourceGenerators. Its reactive code uses the lean `MQTTnet.Rx.Client` and `MQTTnet.Rx.Server` projects with ReactiveUI.Primitives throughout. Windows builds also include the lean TwinCAT bridge; the official Beckhoff ADS SDK requires System.Reactive internally. The portable MQTT-only build has no System.Reactive dependency. The application is not a NuGet package.
+`src/MQTTnet.Rx.Toolkit` is a desktop application for watching and testing MQTT brokers. It uses Avalonia, CrissCross.Avalonia.UI, and ReactiveUI.SourceGenerators and targets .NET 11. Its reactive code uses the lean `MQTTnet.Rx.Client` and `MQTTnet.Rx.Server` projects with ReactiveUI.Primitives throughout. Windows builds also include the lean TwinCAT bridge; the official Beckhoff ADS SDK requires System.Reactive internally. The portable MQTT-only build has no System.Reactive dependency. The application is not a NuGet package, so build it from the repository.
 
-Each successful `BuildDeploy` release run provides a `MQTTnet.Rx.Toolkit-<version>-win-x64` artifact alongside the signed NuGet packages. Download it from the run's **Artifacts** section, extract the entire archive, and start `MQTTnet.Rx.Toolkit.exe`. This self-contained Windows x64 build includes the .NET runtime and TwinCAT support. CI signs the application executable and MQTTnet.Rx assemblies with Certum, then verifies their Authenticode signatures, certificate fingerprint and timestamps on Windows before uploading the final artifact and publishing NuGet packages. Runtime and third-party binaries retain their existing signatures.
-
-The default profile starts a local MQTTnet.Rx.Server on loopback port 1883. Configure TCP, MQTT URI, or native WebSocket connectivity in the connection panel; advanced sections expose MQTT session settings, transport options, TLS and client certificates, and last-will metadata. The message builder validates JSON, text, number, boolean, hex and Base64 payloads and supports MQTT 5 properties.
-
-Certificate settings support files, operating-system stores, client certificate selection and pinned server certificates. Native WebSocket settings include credentials, cookies, headers, proxy and compression options. Binary credentials, authentication data, will payloads and correlation data can be entered as hexadecimal or Base64. Ordered authentication response steps consume one response for each matching broker challenge; the live exchange action sends the configured MQTT reason code on the current connection. Custom stream providers and application-specific callbacks are composition hooks in `ConnectionOptionsViewModel`.
-
-Select a topic or message, choose **Use**, then publish a new value or add the topic to the dashboard. Dashboard tiles can display text, JSON, binary values, boolean status or a gauge. Tile settings include units, gauge bounds, QoS, retained publishing, automatic visual selection and preserving editor changes while messages arrive. Reorder or remove tiles and choose **Save layout** to persist the dashboard under the current user's local application data directory.
+### Build and start
 
 Build the solution, then launch the toolkit:
 
@@ -4810,7 +4804,40 @@ Build the solution, then launch the toolkit:
 dotnet run --project src/MQTTnet.Rx.Toolkit -c Release --no-build
 ```
 
+The build for Linux and macOS can be published as a native application:
+
+```bash
+dotnet publish src/MQTTnet.Rx.Toolkit -c Release -r linux-x64
+```
+
+The output contains the executable and two native libraries, `libSkiaSharp` and `libHarfBuzzSharp`, which must stay next to it. The publish shows trim and AOT warnings from Avalonia.Controls.DataGrid and CrissCross.Avalonia.UI. The Windows build includes the TwinCAT bridge, which loads types by reflection, so it is published as a normal self-contained application.
+
+### Connections and the embedded broker
+
+The default profile starts a local MQTTnet.Rx.Server on loopback port 1883. Configure TCP, MQTT URI, or native WebSocket connectivity in the connection panel; advanced sections expose MQTT session settings, transport options, TLS and client certificates, and last-will metadata.
+
+- **Start broker** and **Stop broker** run the embedded broker without connecting the Toolkit client. The label next to the buttons shows whether it is running. The broker accepts connections from this computer only. If you change **Embedded Server Port** and connect again, the broker restarts on the new port.
+- **Reconnect automatically** restores a lost connection. The first attempt starts after about one second, and the delay grows to about 30 seconds. The Toolkit stops trying when the broker refuses the login permanently, when another client takes over the session, or when you choose **Disconnect**.
+- **Subscribe to the topic filter after connecting** controls the automatic subscription. If the broker refuses a filter, the client stays connected, the status shows how many subscriptions failed, and **Log** gives the broker's reason.
+- **Active subscriptions** lists every requested filter with its state and the number of received messages. **Remove** unsubscribes from a filter. After a reconnect, the Toolkit subscribes again unless the broker kept the session.
+- MQTT 3.1, 3.1.1 and 5.0 work with the default settings. **Log** names the entered options that have no effect with the selected version or transport.
+- **Allow untrusted certificates** accepts a private or self-signed certificate. A certificate for another host name and a revoked certificate are still refused. For a private authority, enter its PEM or DER files as the trust chain, separated by semicolons. A PEM file can contain several certificates.
+- Pinned thumbprints can be SHA-1 or SHA-256, with or without colons and spaces.
+- **Trace client packets** on the **Log** tab turns the entry for each packet on or off. Other log entries are kept when many packets arrive.
+
+Certificate settings support files, operating-system stores, client certificate selection and pinned server certificates. Native WebSocket settings include credentials, cookies, headers, proxy and compression options. Binary credentials, authentication data, will payloads and correlation data can be entered as hexadecimal or Base64. Ordered authentication response steps consume one response for each matching broker challenge; the live exchange action sends the configured MQTT reason code on the current connection. Custom stream providers and application-specific callbacks are composition hooks in `ConnectionOptionsViewModel`.
+
+### Topics and publishing
+
 MQTT does not expose a standard complete topic catalog. A remote broker only delivers traffic permitted by the connection's subscriptions and broker ACLs. The topic tree therefore represents observed topics; subscribe to `#` for ordinary topics and `$SYS/#` separately for broker status, when allowed. The embedded broker can additionally expose traffic through its server event stream.
+
+The message builder validates JSON, text, number, boolean, hex and Base64 payloads and supports MQTT 5 properties.
+
+The topic tree stops at 20,000 topic levels, and very fast traffic can drop entries from the display. **Log** reports both.
+
+### Dashboard
+
+Select a topic or message, choose **Use**, then publish a new value or add the topic to the dashboard. Dashboard tiles can display text, JSON, binary values, boolean status or a gauge. Tile settings include units, gauge bounds, QoS, retained publishing, automatic visual selection and preserving editor changes while messages arrive. Reorder or remove tiles and choose **Save layout** to persist the dashboard under the current user's local application data directory.
 
 ### TwinCAT structure setup
 
@@ -4853,17 +4880,64 @@ Already linked `HashTableRx` structures can be passed to `PublishTcStructure(str
 
 For an existing protocol that sends named JSON values to a shared status topic, use `TopicFactory` to select that topic and `PayloadFormatter` to serialize the member name and value. Deduplication tracks each member separately even when several members share a topic. `IsTcStructureMember` matches a member name case-insensitively, including dotted path suffixes, for custom filters and command routing.
 
-### Reusable message inspection
+### Extending the Toolkit
 
-Payload encoding, format detection, message snapshots and topic diagnostics are public APIs in `MQTTnet.Rx.Client`, shared by the Toolkit and other consumers. They have matching `.Reactive` variants and no UI dependency:
+The Toolkit's types are internal. A new monitoring feature uses three parts:
+
+1. `IToolkitSession` connects the client, runs the embedded broker and publishes what they observe: `Connection`, `Messages`, `ClientPackets`, `BrokerPackets`, `BrokerChanges`, `TopicIssues` and `Log`. The sequences run on background threads and end when the session is disposed.
+2. `ToolkitContext` gives view models the session, the clock, the log, the operation runner and the UI event queue. Use `Ui.EnqueueOrDrop` for frequent events and `Ui.Post` for state changes.
+3. Each tab and each section of the connection panel is a `UserControl` in `Views`. Add a view with `x:DataType` and a `TabItem` in `MainWindow.axaml`. Sortable table columns need a `CustomSortComparer` from `RowComparers`, because sorting by property name does not work in a native build.
+
+The session also works without a window:
 
 ```csharp
-var snapshot = message.ToReceivedMqttMessage("Broker ingress", TimeProvider.System);
-var issues = TopicDiagnostics.Find(snapshot);
-var bytes = MqttPayloadEncoding.BuildBytes("{\"pressure\":42}", PayloadFormat.Json);
+const int port = 2883;
+await using var session = new MqttToolkitSessionService();
+using var packets = session.BrokerPackets.SubscribePrimitives(
+    static packet => System.Diagnostics.Debug.WriteLine($"{packet.ClientId} {packet.Direction}: {packet.Packet}"));
+
+var options = new EmbeddedBrokerOptions(
+    port,
+    BrokerBindScope.AllInterfaces,
+    static server => server.WithMaxPendingMessagesPerClient(500));
+await session.StartEmbeddedServerAsync(options, cancellationToken);
+
+using var connection = new ConnectionOptionsViewModel { Port = port };
+await session.ConnectAsync(connection.BuildConnectRequest(), cancellationToken);
+_ = await session.SubscribeAsync(new("plant/#", MqttQualityOfServiceLevel.AtLeastOnce), cancellationToken);
 ```
 
-`PayloadInspector` detects JSON, finite numbers, boolean values, text and binary data; `ReceivedMqttMessage` preserves MQTT metadata and copied payload data. Server event handlers can use these helpers directly with their `MqttApplicationMessage` values.
+`BrokerBindScope.AllInterfaces` lets other computers connect. Use `BrokerBindScope.Loopback` for local tests.
+
+A view model that lists the broker's packets:
+
+```csharp
+internal sealed class BrokerPacketsViewModel : ViewModelBase, IDisposable
+{
+    private readonly IDisposable _subscription;
+
+    internal BrokerPacketsViewModel(ToolkitContext context) =>
+        _subscription = context.Session.BrokerPackets.SubscribePrimitives(
+            packet => context.Ui.EnqueueOrDrop(() => Rows.Insert(0, packet)));
+
+    public ObservableCollection<BrokerPacket> Rows { get; } = [];
+
+    public void Dispose() => _subscription.Dispose();
+}
+```
+
+`FakeToolkitSession` in the test project replaces the network. It records calls and lets a test publish any event:
+
+```csharp
+await using var session = new FakeToolkitSession();
+await using var context = new ToolkitContext(session, TimeProvider.System, static action => action());
+using var viewModel = new BrokerPacketsViewModel(context);
+
+session.Outputs.BrokerPackets.OnNext(
+    new(TimeProvider.System.GetLocalNow(), MqttPacketFlowDirection.Inbound, "sensor-1", new MqttPingReqPacket()));
+
+await Assert.That(viewModel.Rows[0].ClientId).IsEqualTo("sensor-1");
+```
 
 ## Building the repository
 
