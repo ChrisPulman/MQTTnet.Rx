@@ -1780,9 +1780,59 @@ using var broker = servers.Subscribe(session =>
 
 `MqttServerSession` exposes `Server`, `IsDisposed`, `Add(IDisposable)`, `Dispose`, and `DisposeAsync`. It has no public constructor; consume the instance emitted by the factory.
 
+### Prepare the server before it starts
+
+`MqttServerLifetimeOptions` configures a server that a factory owns. Handlers that you attach in `ConfigureBeforeStart` see the first client. The returned resource is disposed after the server stopped.
+
+| Property | Purpose |
+| --- | --- |
+| `ConfigureBeforeStart` | Attaches handlers before the server listens |
+| `StopOptions` | Disconnect reason and other options for the stop |
+| `RetainedMessageStore` | Keeps retained messages between two runs |
+| `Logger` | Receives the MQTTnet log messages |
+| `Adapters` | Replaces the server adapters, for example for another transport |
+
+```csharp
+using MQTTnet.Packets;
+using MQTTnet.Protocol;
+using MQTTnet.Rx.Server;
+using MQTTnet.Server;
+using ReactiveUI.Primitives;
+
+var options = new MqttServerLifetimeOptions
+{
+    ConfigureBeforeStart = static server => server.ValidatingConnection().Subscribe(static connection =>
+    {
+        if (connection.UserName != "operator")
+        {
+            connection.Reject(MqttConnectReasonCode.BadUserNameOrPassword, "Unknown user.");
+        }
+    }),
+    RetainedMessageStore = new FileMqttRetainedMessageStore(
+        Path.Combine(AppContext.BaseDirectory, "mqtt-state", "RetainedMessages.json")),
+    StopOptions = new MqttServerStopOptions
+    {
+        DefaultClientDisconnectOptions = new MqttServerClientDisconnectOptions
+        {
+            ReasonCode = MqttDisconnectReasonCode.ServerShuttingDown,
+        },
+    },
+};
+
+var servers = Create.MqttServer(
+    static builder => builder.WithDefaultEndpoint().WithDefaultEndpointPort(1883).Build(),
+    options);
+
+using var broker = servers.Subscribe(static session =>
+    Console.WriteLine($"Started: {session.Server.IsStarted}"));
+Console.ReadLine();
+```
+
+`Create.MqttServerSignal(builder, options)` is the asynchronous form.
+
 ### Persistent retained messages
 
-`MqttServerWithRetainedMessages` and `MqttServerWithRetainedMessagesSignal` persist retained messages in `RetainedMessages.json`. Pass a directory to control the storage location; omitting it uses the system temporary directory.
+`MqttServerWithRetainedMessages` and `MqttServerWithRetainedMessagesSignal` save every change of the retained messages in `RetainedMessages.json` and restore them on the next start. Pass a directory to control the storage location; omitting it uses the system temporary directory.
 
 ```csharp
 using MQTTnet.Rx.Server;
@@ -1798,17 +1848,252 @@ var servers = Create.MqttServerWithRetainedMessages(
 using var broker = servers.Subscribe(session =>
 {
     session.Disposable.Add(session.Server.RetainedMessageChanged().Subscribe(
-        value => Console.WriteLine(value.ApplicationMessage.Topic)));
+        value => Console.WriteLine(value.ChangedRetainedMessage.Topic)));
     session.Disposable.Add(session.Server.RetainedMessagesCleared().Subscribe(
         _ => Console.WriteLine("Retained messages cleared")));
 });
 ```
 
-`IMqttRetainedMessageModel` and `MqttRetainedMessageModel` round-trip MQTT retained messages. Their public contract includes `Topic`, `Payload`, `QualityOfServiceLevel`, `ContentType`, `ResponseTopic`, `CorrelationData`, `PayloadFormatIndicator`, and `UserProperties`, plus `Create(MqttApplicationMessage)` and `ToApplicationMessage()`.
+Both factories use a `FileMqttRetainedMessageStore`. It replaces the file in one step, so an interrupted save does not damage it. It keeps user properties and expiry intervals. A file that is not valid is renamed to `*.unreadable`, and the server starts without messages. A failed save is logged and repeated with the next change or at the stop.
+
+Implement `IMqttRetainedMessageStore` to keep the messages somewhere else, and set it in `MqttServerLifetimeOptions.RetainedMessageStore`:
+
+```csharp
+using MQTTnet;
+using MQTTnet.Rx.Server;
+
+var store = new MemoryRetainedMessageStore();
+var options = new MqttServerLifetimeOptions { RetainedMessageStore = store };
+
+internal sealed class MemoryRetainedMessageStore : IMqttRetainedMessageStore
+{
+    private IReadOnlyList<MqttApplicationMessage> _messages = [];
+
+    public ValueTask<IReadOnlyList<MqttApplicationMessage>> LoadAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult(_messages);
+
+    public ValueTask SaveAsync(IReadOnlyList<MqttApplicationMessage> messages, CancellationToken cancellationToken)
+    {
+        _messages = messages;
+        return ValueTask.CompletedTask;
+    }
+}
+```
+
+`IMqttRetainedMessageModel` and `MqttRetainedMessageModel` round-trip MQTT retained messages. Their public contract includes `Topic`, `Payload`, `QualityOfServiceLevel`, `ContentType`, `ResponseTopic`, `CorrelationData`, `PayloadFormatIndicator`, and `UserProperties`, plus `Create(MqttApplicationMessage)` and `ToApplicationMessage()`. `MqttRetainedMessageModel` also has `MessageExpiryInterval`.
+
+### TLS, client certificates, and transport options
+
+`MqttServerCertificateProvider` supplies the server certificate. `Update` changes it while the server runs: new connections use the new certificate and open connections continue. The caller owns and disposes the certificates.
+
+```csharp
+using System.Net.Sockets;
+using System.Security.Cryptography.X509Certificates;
+using MQTTnet.Rx.Server;
+using MQTTnet.Server;
+using ReactiveUI.Primitives;
+
+using var certificate = X509CertificateLoader.LoadPkcs12FromFile("broker.pfx", Environment.GetEnvironmentVariable("BROKER_PFX_PASSWORD"));
+using var authority = X509CertificateLoader.LoadCertificateFromFile("clients-ca.cer");
+var certificates = new MqttServerCertificateProvider(certificate);
+
+using var broker = Create.MqttServer(builder => builder
+    .WithoutDefaultEndpoint()
+    .WithEncryptedEndpoint()
+    .WithEncryptedEndpointPort(8883)
+    .WithEncryptionCertificate(certificates)
+    .WithClientCertificate((_, clientCertificate, _, _) =>
+    {
+        if (clientCertificate is null)
+        {
+            return false;
+        }
+
+        using var chain = new X509Chain();
+        chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
+        chain.ChainPolicy.CustomTrustStore.Add(authority);
+        chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+        return chain.Build(X509CertificateLoader.LoadCertificate(clientCertificate.GetRawCertData()));
+    })
+    .WithKeepAliveMonitorInterval(TimeSpan.FromSeconds(1))
+    .WithWriterBuffer(initialSize: 4_096, maximumSize: 65_536)
+    .WithNoDelay(true)
+    .WithLinger(new LingerOption(true, 0))
+    .Build()).Subscribe();
+
+// Later: new connections use the renewed certificate, open connections continue.
+using var renewed = X509CertificateLoader.LoadPkcs12FromFile("broker-renewed.pfx", Environment.GetEnvironmentVariable("BROKER_PFX_PASSWORD"));
+certificates.Update(renewed);
+```
+
+`WithCipherSuites` limits the TLS cipher suites. The platform does not support it on Windows and Android.
+
+### Watch the state of the server
+
+| Method | Emits |
+| --- | --- |
+| `ClientsChanges` / `ObserveClientsChanges` | The connected clients at once and after every connection change |
+| `SubscriptionsChanges` / `ObserveSubscriptionsChanges` | The topic filters by client identifier after every change |
+| `Statistics` / `ObserveStatistics` | `MqttServerStatistics` at once and after every interval |
+
+MQTTnet cannot list its subscriptions, so `SubscriptionsChanges` knows only those made after it was subscribed. Attach it in `ConfigureBeforeStart` to see all of them. The server never waits for these observers.
+
+```csharp
+using MQTTnet.Rx.Server;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
+
+var options = new MqttServerLifetimeOptions
+{
+    ConfigureBeforeStart = static server => new MultipleDisposable(
+        server.ClientsChanges().Subscribe(static clients =>
+            Console.WriteLine($"Connected clients: {clients.Count}")),
+        server.SubscriptionsChanges().Subscribe(static subscriptions =>
+        {
+            foreach (var (clientId, filters) in subscriptions)
+            {
+                Console.WriteLine($"{clientId}: {filters.Count} topic filters");
+            }
+        }),
+        server.Statistics(TimeSpan.FromSeconds(10)).Subscribe(static load => Console.WriteLine(load))),
+};
+
+using var broker = Create.MqttServer(static builder => builder.WithDefaultEndpoint().Build(), options).Subscribe();
+Console.ReadLine();
+```
+
+In `MqttClientStatusProperties`, the byte counts are from the view of the server, but the packet and message counts are from the view of the client. `MqttServerStatistics` always uses the view of the server.
+
+### Publish from the server and control clients
+
+`InjectApplicationMessages` publishes a sequence of messages. The short operations need no options object.
+
+```csharp
+using MQTTnet;
+using MQTTnet.Protocol;
+using MQTTnet.Rx.Server;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
+
+using var broker = Create.MqttServer(static builder => builder.WithDefaultEndpoint().Build()).Subscribe(static session =>
+{
+    var server = session.Server;
+    var readings = Signal.Every(TimeSpan.FromSeconds(5)).Select(static count => new MqttApplicationMessageBuilder()
+        .WithTopic("broker/uptime")
+        .WithPayload(count.ToString())
+        .Build());
+
+    session.Disposable.Add(server.InjectApplicationMessages(readings).Subscribe());
+    session.Disposable.Add(server
+        .InjectApplicationMessageOperation("broker/state", "online", MqttQualityOfServiceLevel.AtLeastOnce, true)
+        .Subscribe());
+    session.Disposable.Add(server.ClientConnected().Subscribe(client =>
+        server.SubscribeClient(client.ClientId, $"commands/{client.ClientId}").Subscribe()));
+    session.Disposable.Add(server.ClientSubscribedTopic().Subscribe(subscription =>
+    {
+        if (subscription.TopicFilter.Topic == "#")
+        {
+            server.DisconnectClient(subscription.ClientId, MqttDisconnectReasonCode.AdministrativeAction).Subscribe();
+        }
+    }));
+});
+Console.ReadLine();
+```
+
+### Capabilities, expiry, and rejections
+
+- `AdvertiseCapabilities` tells MQTT 5 clients the limits of the server in the connection acknowledgement. MQTTnet does not enforce these limits.
+- `EnforceExpiry` removes expired sessions and expired retained messages, which MQTTnet keeps forever. It emits an `MqttExpiryEvent` for every removal. MQTTnet also ignores the Will Delay Interval, and `EnforceExpiry` does not change that.
+- `Reject` refuses a connection, a message, a subscription, or an unsubscription with one call. The reason code must be a failure code. MQTTnet does not send a reason text for a refused unsubscription.
+
+```csharp
+using MQTTnet.Protocol;
+using MQTTnet.Rx.Server;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
+
+var capabilities = new MqttAdvertisedCapabilities
+{
+    ServerKeepAlive = 30,
+    ReceiveMaximum = 20,
+    MaximumPacketSize = 65_536,
+    MaximumQualityOfServiceLevel = MqttQualityOfServiceLevel.AtLeastOnce,
+};
+
+var options = new MqttServerLifetimeOptions
+{
+    ConfigureBeforeStart = server => new MultipleDisposable(
+        server.AdvertiseCapabilities(capabilities),
+        server.EnforceExpiry(TimeSpan.FromMinutes(1)).Subscribe(static expired =>
+            Console.WriteLine($"Removed {expired.Kind}: {expired.Name}")),
+        server.InterceptingPublish().Subscribe(static message =>
+        {
+            if (message.ApplicationMessage.Topic.StartsWith("internal/", StringComparison.Ordinal))
+            {
+                message.Reject(MqttPubAckReasonCode.NotAuthorized, "This topic is reserved.", false);
+            }
+        }),
+        server.InterceptingSubscription().Subscribe(static subscription =>
+        {
+            if (subscription.TopicFilter.Topic == "#")
+            {
+                subscription.Reject(MqttSubscribeReasonCode.NotAuthorized);
+            }
+        })),
+};
+
+using var broker = Create.MqttServer(static builder => builder.WithDefaultEndpoint().Build(), options).Subscribe();
+Console.ReadLine();
+```
+
+### Enhanced authentication of the server
+
+`ExchangeEnhancedAuthentication` and `ObserveExchangeEnhancedAuthentication` accept a callback that configures the data to send.
+
+```csharp
+using MQTTnet.Protocol;
+using MQTTnet.Rx.Server;
+using MQTTnet.Server;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Async;
+using ReactiveUI.Primitives.Disposables;
+
+var options = new MqttServerLifetimeOptions
+{
+    ConfigureBeforeStart = static server =>
+    {
+        // The broker waits for a handler of the MQTTnet event, so the exchange can finish before the client is accepted.
+        server.ValidatingConnectionAsync += AuthenticateAsync;
+        return new ActionDisposable(() => server.ValidatingConnectionAsync -= AuthenticateAsync);
+    },
+};
+
+using var broker = Create.MqttServer(static builder => builder.WithDefaultEndpoint().Build(), options).Subscribe();
+Console.ReadLine();
+
+static async Task AuthenticateAsync(ValidatingConnectionEventArgs connection)
+{
+    if (connection.AuthenticationMethod != "example")
+    {
+        connection.Reject(MqttConnectReasonCode.BadAuthenticationMethod);
+        return;
+    }
+
+    var answer = await connection
+        .ObserveExchangeEnhancedAuthentication(static exchange => exchange.WithAuthenticationData("challenge"u8.ToArray()))
+        .FirstAsync();
+    if (!answer.AuthenticationData.AsSpan().SequenceEqual("response"u8))
+    {
+        connection.Reject(MqttConnectReasonCode.NotAuthorized, "The answer is wrong.");
+    }
+}
+```
 
 ### Fluent server operations, properties, and configuration
 
 Every task-returning `MqttServer` operation has an ordinary observable and an async-observable form. This includes start/stop, client disconnect and broker-side subscribe/unsubscribe, retained-message query/update/delete, client/session queries, and injected application messages. The injection pair is named `InjectApplicationMessageOperation`/`ObserveInjectApplicationMessage` because MQTTnet already owns the instance name `InjectApplicationMessage`.
+
+`GetRetainedMessage` and `ObserveRetainedMessage` emit `null` when the topic has no retained message. `GetSession` and `DisconnectClient` fail with an `InvalidOperationException` when the client is unknown.
 
 For MQTTnet methods that do not accept a cancellation token, cancelling an async-observable subscription stops waiting for and emitting the result; it cannot cancel broker work already running inside MQTTnet. Injected-message and enhanced-authentication operations pass cancellation into MQTTnet directly.
 
@@ -1888,6 +2173,8 @@ Every event below has an ordinary observable method and an `Observe...` async-ob
 | `Stopped` | `ObserveStopped` |
 | `ValidatingConnection` | `ObserveValidatingConnection` |
 
+`PreparingSession` carries no data, because MQTTnet does not say which session it creates.
+
 ## ASP.NET Core hosting
 
 `MQTTnet.Rx.AspNetCore` wraps every non-obsolete `MQTTnet.AspNetCore` registration and hosting entry point with receiver-preserving fluent methods. It also projects hosted-server state and connection operations into ordinary and cancellation-aware asynchronous observables. The matching `MQTTnet.Rx.Server` package is transitive, so hosted brokers also receive the complete server event, operation, property, and configuration surface.
@@ -1915,7 +2202,53 @@ await app.RunAsync();
 
 The fluent service surface includes hosted-server overloads for prebuilt options, options-builder callbacks, and service-aware `AspNetMqttServerOptionsBuilder` callbacks, plus MQTT logging, connection-handler, connection infrastructure, TCP adapter, and WebSocket adapter registration. Endpoint and pipeline methods cover `MapMqtt`, `UseMqtt`, and `UseMqttServer`. MQTTnet's obsolete `UseMqttEndpoint` is intentionally not wrapped; use `MapMqttEndpoint` with endpoint routing.
 
-`MqttHostedServer` exposes `WithAcceptNewConnections`, server-session item configuration, `IsStartedChanges()`, and `ObserveIsStarted()`. `MqttConnectionContext` exposes a complete `MqttConnectionProperties` snapshot, statistics reset, and reactive connect, disconnect, send, and receive operations. Low-level MQTTnet buffer, pipe, and socket implementation types remain available from `MQTTnet.AspNetCore` but are not hosting configuration. The transport adapters' `ClientHandler` delegates are also intentionally not replaceable: MQTTnet owns them while the broker is running, and overriding them would bypass broker session processing.
+Further hosting methods:
+
+| Method | Purpose |
+| --- | --- |
+| `ListenMqtt`, `ListenMqttTls` | Add MQTT listeners to Kestrel. They need `WithMqttConnections`. |
+| `MapMqttEndpoint(pattern, configure)` | Configures the connection and returns the endpoint builder, for example for `RequireAuthorization` |
+| `MapMqttWebSocket(pattern)` | Accepts WebSocket clients with the MQTTnet WebSocket adapter. It needs `WithMqttWebSocketServerAdapter` in the services and `UseWebSockets` before the endpoints. Other requests receive status 400. |
+| `AttachToMqttServer(attach)` | Keeps a subscription to the hosted server and disposes it when the application stops |
+
+```csharp
+using System.Security.Cryptography.X509Certificates;
+using Microsoft.AspNetCore.Server.Kestrel.Https;
+using MQTTnet.Rx.AspNetCore;
+using MQTTnet.Rx.Server;
+using ReactiveUI.Primitives;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(static kestrel =>
+{
+    kestrel.ListenLocalhost(8080);
+    kestrel.ListenMqtt(1883);
+    kestrel.ListenMqttTls(8883, static https =>
+    {
+        https.ServerCertificate = X509CertificateLoader.LoadPkcs12FromFile(
+            "broker.pfx",
+            Environment.GetEnvironmentVariable("BROKER_PFX_PASSWORD"));
+        https.ClientCertificateMode = ClientCertificateMode.RequireCertificate;
+    });
+});
+builder.Services
+    .WithMqttServer(static options => options.WithoutDefaultEndpoint())
+    .WithMqttConnections()
+    .WithMqttWebSocketServerAdapter();
+
+var app = builder.Build();
+app.UseWebSockets();
+app.MapMqttEndpoint("/mqtt", static options => options.WebSockets.CloseTimeout = TimeSpan.FromSeconds(2))
+    .RequireHost("localhost");
+app.MapMqttWebSocket("/mqtt-raw");
+
+// The subscription ends when the application stops.
+app.AttachToMqttServer(static server => server.ClientConnected().Subscribe(
+    static client => Console.WriteLine($"Connected: {client.ClientId}")));
+await app.RunAsync();
+```
+
+`MqttHostedServer` exposes `WithAcceptNewConnections`, server-session item configuration, `IsStartedChanges()`, and `ObserveIsStarted()`. `MqttConnectionContext` exposes a complete `MqttConnectionProperties` snapshot, statistics reset, and reactive connect, disconnect, send, and receive operations. `ReceivePackets` and `ObserveReceivePackets` emit packets until the connection ends, and fail with an `MqttCommunicationException` when the peer closes the connection. Low-level MQTTnet buffer, pipe, and socket implementation types remain available from `MQTTnet.AspNetCore` but are not hosting configuration. The transport adapters' `ClientHandler` delegates are also intentionally not replaceable: MQTTnet owns them while the broker is running, and overriding them would bypass broker session processing.
 
 The `.Reactive` package compiles the same source in `MQTTnet.Rx.AspNetCore.Reactive`; import `MQTTnet.Rx.Server.Reactive` for base-server extensions and use the corresponding System.Reactive operators and `Unit` values.
 
@@ -4132,11 +4465,91 @@ The core client package also wraps `ILowLevelMqttClient`: `Connect`, `Disconnect
 
 The RPC and TopicTemplate packages extend the corresponding official MQTTnet 5.2 packages. Both have lean and System.Reactive variants and integrate with the existing client and message streams.
 
+WebSocket connections use the built-in MQTTnet transport configured by [`WithWebSocketUri`](#websocket) or `WithWebSocketServer`. The legacy WebSocket4Net extension is intentionally excluded.
+
+### RPC requests
+
 `MQTTnet.Rx.Extensions.Rpc` creates an RPC client over an existing MQTT client with `CreateRpcClient`, including a builder callback for custom RPC topic generation. `Execute` and `ExecuteString` return cold observable requests with a timeout; disposing the subscription cancels the pending request. `ObserveExecute` and `ObserveExecuteString` expose asynchronous observable requests with subscription cancellation. Payload overloads support binary or UTF-8 data, QoS selection, and topic-generation parameters. Keep the RPC client alive while requests are running and dispose it when the connection session ends.
 
-`MQTTnet.Rx.Extensions.TopicTemplate` provides `WhereTopicTemplate` and `SelectTopicTemplateParameters` for received message streams, plus cold `SubscribeTopicTemplate` / `ObserveSubscribeTopicTemplate` and `PublishTopicTemplate` / `ObservePublishTopicTemplate` operations. Use the underlying `MqttTopicTemplate` to supply parameter values and the message-builder callback to configure payloads and MQTT 5 metadata. `BuildResponseMessage` copies the request's response topic and correlation data into a response builder and rejects requests without a response topic.
+`ExecuteRpc` sends one request from a client sequence. A request without an answer ends the sequence with an `MqttCommunicationTimedOutException`:
 
-WebSocket connections use the built-in MQTTnet transport configured by `WithWebSocketServer`. The legacy WebSocket4Net extension is intentionally excluded.
+```csharp
+using System.Text;
+using MQTTnet.Exceptions;
+using MQTTnet.Rx.Client;
+using MQTTnet.Rx.Extensions.Rpc;
+using ReactiveUI.Primitives;
+
+using var request = Create.MqttClient()
+    .WithClientOptions(static options => options.WithTcpServer("localhost", 1883))
+    .ExecuteRpc(TimeSpan.FromSeconds(5), "device.temperature", [])
+    .Subscribe(
+        static response => Console.WriteLine(Encoding.UTF8.GetString(response)),
+        static failure => Console.WriteLine(failure is MqttCommunicationTimedOutException ? "No answer." : failure.Message));
+Console.ReadLine();
+```
+
+`HandleRpc` answers the requests of one method while it is subscribed. Requests are handled one after the other. A handler that fails is reported in `Failure` and does not end the sequence. `ObserveHandleRpc` is the asynchronous form.
+
+```csharp
+using MQTTnet.Rx.Client;
+using MQTTnet.Rx.Extensions.Rpc;
+using ReactiveUI.Primitives;
+
+using var responder = Create.MqttClient()
+    .WithClientOptions(static options => options.WithTcpServer("localhost", 1883))
+    .SelectMany(static client => client.HandleRpc(
+        "device.temperature",
+        static (request, cancellationToken) => ValueTask.FromResult("21.5"u8.ToArray())))
+    .Subscribe(
+        static handled => Console.WriteLine($"{handled.Request.MethodName}: {handled.Failure?.Message ?? "answered"}"),
+        static failure => Console.WriteLine(failure.Message));
+Console.ReadLine();
+```
+
+The [`Request`](#request-and-response) method of the client package offers request and response without this package. It uses the MQTT 5 response topic instead of the RPC topic convention.
+
+### Topic templates
+
+`MQTTnet.Rx.Extensions.TopicTemplate` uses an `MqttTopicTemplate` to supply parameter values:
+
+| Method | Purpose |
+| --- | --- |
+| `TopicTemplateMessages` | Subscribes at the broker, emits each message together with its template parameters, and unsubscribes when it is disposed |
+| `SelectTopicTemplateMessages` | Does the same for an existing message stream without subscribing |
+| `WhereTopicTemplate`, `SelectTopicTemplateParameters` | Filter a message stream, or emit only the parameters |
+| `SubscribeTopicTemplate`, `SubscribeTopicTemplates` | Subscribe to one template, or to several in one request |
+| `UnsubscribeTopicTemplate` | Removes a subscription |
+| `PublishTopicTemplate` | Publishes a message; the builder callback configures the payload and the MQTT 5 metadata |
+| `BuildResponseMessage` | Copies the response topic and the correlation data of a request into a response builder, and rejects requests without a response topic |
+
+The subscribe, unsubscribe, and publish operations are cold and have an `Observe...` asynchronous form.
+
+```csharp
+using System.Text;
+using MQTTnet.Extensions.TopicTemplate;
+using MQTTnet.Protocol;
+using MQTTnet.Rx.Client;
+using MQTTnet.Rx.Extensions.TopicTemplate;
+using ReactiveUI.Primitives;
+
+var template = new MqttTopicTemplate("factory/{machine}/state");
+
+// Subscribes at the broker, keeps the parameters with each message and unsubscribes when it is disposed.
+using var states = Create.MqttClient()
+    .WithClientOptions(static options => options.WithTcpServer("localhost", 1883))
+    .TopicTemplateMessages(template, MqttQualityOfServiceLevel.AtLeastOnce)
+    .Subscribe(static value => Console.WriteLine(
+        $"{value.Parameters["machine"]}: {Encoding.UTF8.GetString(value.Message.Payload)}"));
+
+using var publication = Create.MqttClient()
+    .WithClientOptions(static options => options.WithTcpServer("localhost", 1883))
+    .PublishTopicTemplate(
+        template.WithParameter("machine", "press-1"),
+        static message => message.WithPayload("running").WithRetainFlag())
+    .Subscribe(static result => Console.WriteLine(result.ReasonCode));
+Console.ReadLine();
+```
 
 ## Desktop toolkit
 
