@@ -147,6 +147,96 @@ public sealed class TwinCatStructureLifetimeTests
             .Throws<InvalidOperationException>();
     }
 
+    /// <summary>Verifies a table is not released while the publication of the linked structure starts.</summary>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    public async Task DisposalWhilePublicationStartsKeepsTheTableUntilItIsReleasedAsync()
+    {
+        using var ads = new InMemoryAdsClient();
+        using var table = new HashTableRx(useUpperCase: false);
+        using var readiness = new TrackingDisposable();
+        var publication = new TrackingDisposable();
+        var failures = new List<Exception>();
+        var options = CreateOptions();
+        options.ErrorHandler = failures.Add;
+        TwinCatStructureBridgeExtensions.TwinCatStructureOwnedBridge? bridge = null;
+        bridge = CreateUnstartedBridge(options, () => ads, linked =>
+        {
+            bridge?.Dispose();
+            using var messages = linked.ObserveTcStructureMessages(options).Subscribe(static _ => { }, failures.Add);
+            return publication;
+        });
+        using (bridge)
+        {
+            _ = bridge.StoreStructure(table, readiness);
+            bridge.PublishLinkedStructure(table);
+        }
+
+        await Assert.That(failures).IsEmpty();
+        await Assert.That(publication.Disposed).IsTrue();
+        await Assert.That(table.IsDisposed).IsTrue();
+    }
+
+    /// <summary>Verifies the linked callback can dispose the bridge and no publication starts afterwards.</summary>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    public async Task DisposalInTheLinkedCallbackStartsNoPublicationAsync()
+    {
+        using var ads = new InMemoryAdsClient();
+        using var table = new HashTableRx(useUpperCase: false);
+        using var readiness = new TrackingDisposable();
+        var published = false;
+        TwinCatStructureBridgeExtensions.TwinCatStructureOwnedBridge? bridge = null;
+        var options = CreateOptions();
+        options.StructureLinked = _ => bridge?.Dispose();
+        bridge = CreateUnstartedBridge(options, () => ads, _ =>
+        {
+            published = true;
+            return new TrackingDisposable();
+        });
+        using (bridge)
+        {
+            _ = bridge.StoreStructure(table, readiness);
+            bridge.PublishLinkedStructure(table);
+        }
+
+        await Assert.That(published).IsFalse();
+        await Assert.That(table.IsDisposed).IsTrue();
+    }
+
+    /// <summary>Verifies a publication that cannot start is reported and does not end the thread that linked the structure.</summary>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    public async Task FailedPublicationStartIsReportedUnlessTheBridgeIsDisposedAsync()
+    {
+        using var ads = new InMemoryAdsClient();
+        using var table = new HashTableRx(useUpperCase: false);
+        var failure = new InvalidOperationException("Simulated publication failure.");
+        var failures = new List<Exception>();
+        var options = CreateOptions();
+        options.ErrorHandler = failures.Add;
+        var disposing = false;
+        TwinCatStructureBridgeExtensions.TwinCatStructureOwnedBridge? bridge = null;
+        bridge = CreateUnstartedBridge(options, () => ads, _ =>
+        {
+            if (disposing)
+            {
+                bridge?.Dispose();
+            }
+
+            throw failure;
+        });
+        using (bridge)
+        {
+            bridge.PublishLinkedStructure(table);
+            disposing = true;
+            bridge.PublishLinkedStructure(table);
+        }
+
+        await Assert.That(failures).Count().IsEqualTo(1);
+        await Assert.That(failures[0]).IsSameReferenceAs(failure);
+    }
+
     /// <summary>Verifies optional setup-error handling does not make connection failures escape the worker.</summary>
     /// <returns>The asynchronous assertions.</returns>
     [Test]
@@ -179,16 +269,13 @@ public sealed class TwinCatStructureLifetimeTests
                 throw new TimeoutException("The readiness callback could not finish during disposal.");
             }
         });
-        var options = CreateOptions();
-        options.StructureLinked = tableValue =>
+        using var bridge = CreateUnstartedBridge(CreateOptions(), () => ads, _ =>
         {
-            _ = entered.TrySetResult();
-            if (!release.Wait(TimeSpan.FromSeconds(TimeoutSeconds)))
-            {
-                throw new TimeoutException("The readiness callback was not released.");
-            }
-        };
-        using var bridge = CreateUnstartedBridge(options, () => ads, _ => publication);
+            entered.SetResult();
+            return release.Wait(TimeSpan.FromSeconds(TimeoutSeconds))
+                ? publication
+                : throw new TimeoutException("The readiness callback was not released.");
+        });
         _ = bridge.StoreStructure(table, readiness);
         var callback = Task.Run(() =>
         {
