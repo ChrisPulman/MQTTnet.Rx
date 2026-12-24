@@ -314,7 +314,8 @@ public sealed class ABPlcBulkBridgeTests
 
         await client.SimulateApplicationMessageProcessedAsync();
         await client.SimulateMessageReceivedAsync(ABResilientBulkSubscribeTopic, IgnoredPayload);
-        await WaitUntilAsync(() => simulator.GetTagValue(FirstPhysicalTag, 0) == WrittenFirstValue);
+        await WaitUntilAsync(() => simulator.GetTagValue(FirstPhysicalTag, 0) == WrittenFirstValue
+            && simulator.GetTagValue(SecondPhysicalTag, 0) == WrittenSecondValue);
         var result = await processed;
 
         await Assert.That(result.Exception).IsNull();
