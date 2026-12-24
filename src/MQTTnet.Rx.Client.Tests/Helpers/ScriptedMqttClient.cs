@@ -211,6 +211,25 @@ internal sealed class ScriptedMqttClient : IMqttClient
     /// <returns>A task representing the asynchronous event invocation.</returns>
     internal Task RaiseConnectingAsync() => _connectingAsync?.Invoke(new(new())) ?? Task.CompletedTask;
 
+    /// <summary>Gets the number of attached disconnected handlers.</summary>
+    /// <returns>The number of handlers.</returns>
+    internal int GetDisconnectedHandlerCount() => DisconnectedAsync?.GetInvocationList().Length ?? 0;
+
+    /// <summary>Loses or fails a connection and raises the disconnected event.</summary>
+    /// <param name="clientWasConnected">Whether an established connection was lost.</param>
+    /// <returns>A task that completes when every handler returned.</returns>
+    internal Task DropConnectionAsync(bool clientWasConnected)
+    {
+        IsConnected = false;
+        return DisconnectedAsync?.Invoke(new(
+            clientWasConnected,
+            null,
+            MqttClientDisconnectReason.UnspecifiedError,
+            "connection lost",
+            null,
+            null)) ?? Task.CompletedTask;
+    }
+
     /// <summary>Raises the disconnected event when handlers are registered.</summary>
     /// <returns>A task representing the asynchronous event invocation.</returns>
     internal Task RaiseDisconnectedAsync() => DisconnectedAsync?.Invoke(new(

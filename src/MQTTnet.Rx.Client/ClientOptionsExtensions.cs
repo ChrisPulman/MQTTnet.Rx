@@ -5,7 +5,6 @@
 using System.Runtime.CompilerServices;
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
-using ReactiveUI.Primitives.Disposables;
 #if REACTIVE_SHIM
 using ReactiveUI.Primitives.Reactive.Signals;
 #else
@@ -51,46 +50,38 @@ public static class ClientOptionsExtensions
         /// <param name="reconnectDelay">The delay before attempting to reconnect.</param>
         /// <param name="maxReconnectAttempts">The maximum number of reconnect attempts; zero is unlimited.</param>
         /// <returns>An observable sequence that emits the client and handles reconnection.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IMqttClient> WithAutoReconnect(
             TimeSpan? reconnectDelay,
-            int maxReconnectAttempts)
+            int maxReconnectAttempts) =>
+            client.WithAutoReconnect(
+                MqttReconnectPolicy.Fixed(reconnectDelay ?? DefaultReconnectDelay, maxReconnectAttempts),
+                TimeProvider.System);
+
+        /// <summary>Monitors connection state changes and reconnects as a policy allows.</summary>
+        /// <param name="policy">Controls the delays and the number of attempts.</param>
+        /// <returns>A sequence that emits each client after every successful connection.</returns>
+        /// <remarks>A refused connection counts as a failed attempt. When the policy ends the attempts, the sequence
+        /// fails with the last failure. It does not complete once it has emitted a client.</remarks>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [OverloadResolutionPriority(-1)]
+        public IObservable<IMqttClient> WithAutoReconnect(MqttReconnectPolicy policy) =>
+            client.WithAutoReconnect(policy, TimeProvider.System);
+
+        /// <summary>Monitors connection state changes and reconnects as a policy allows, using a time source.</summary>
+        /// <param name="policy">Controls the delays and the number of attempts.</param>
+        /// <param name="timeProvider">The time source for the delays and the connection timeout.</param>
+        /// <returns>A sequence that emits each client after every successful connection.</returns>
+        /// <remarks>A refused connection counts as a failed attempt. When the policy ends the attempts, the sequence
+        /// fails with the last failure. It does not complete once it has emitted a client.</remarks>
+        public IObservable<IMqttClient> WithAutoReconnect(MqttReconnectPolicy policy, TimeProvider timeProvider)
         {
-            var delay = reconnectDelay ?? DefaultReconnectDelay;
+            ArgumentNullException.ThrowIfNull(client);
+            ArgumentNullException.ThrowIfNull(policy);
+            ArgumentNullException.ThrowIfNull(timeProvider);
 
             return Signal.Create<IMqttClient>(observer =>
-            {
-                var disposable = new MultipleDisposable();
-                var reconnectState = new ReconnectState();
-
-                void Subscribe(IMqttClient connectedClient)
-                {
-                    if (connectedClient.IsConnected)
-                    {
-                        observer.OnNext(connectedClient);
-                    }
-
-                    var handler = CreateDisconnectedHandler(
-                        connectedClient,
-                        delay,
-                        maxReconnectAttempts,
-                        observer,
-                        disposable,
-                        reconnectState);
-                    connectedClient.DisconnectedAsync += handler;
-                    disposable.Add(
-                        Scope.Create(
-                            (Client: connectedClient, Handler: handler),
-                            static state => state.Client.DisconnectedAsync -= state.Handler));
-                }
-
-                disposable.Add(
-                    client.Subscribe(
-                        new DelegateObserver<IMqttClient>(
-                            Subscribe,
-                            observer.OnError,
-                            observer.OnCompleted)));
-                return disposable;
-            });
+                new AutoReconnectSubscription(observer, policy, timeProvider).Start(client));
         }
     }
 
@@ -314,130 +305,5 @@ public static class ClientOptionsExtensions
                 .WithCredentials(authenticationName, string.Empty)
                 .WithTlsClientCertificate(certificate);
         }
-    }
-
-    /// <summary>Waits for the configured delay and reconnects the client.</summary>
-    /// <param name="client">The client to reconnect.</param>
-    /// <param name="delay">The delay before the reconnect attempt.</param>
-    /// <param name="maxReconnectAttempts">The maximum number of attempts; zero is unlimited.</param>
-    /// <param name="onReconnected">The action to run after reconnecting succeeds.</param>
-    /// <param name="onError">The action to run when reconnecting fails.</param>
-    /// <param name="cancellationToken">The cancellation token for the scheduled reconnect.</param>
-    /// <returns>A task representing the reconnect attempt.</returns>
-    private static async Task ReconnectAfterDelayAsync(
-        IMqttClient client,
-        TimeSpan delay,
-        int maxReconnectAttempts,
-        Action onReconnected,
-        Action<Exception> onError,
-        CancellationToken cancellationToken)
-    {
-        var reconnectAttempts = 0;
-        while (true)
-        {
-            try
-            {
-                await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
-                reconnectAttempts++;
-                await client.ReconnectAsync(cancellationToken).ConfigureAwait(false);
-                onReconnected();
-                return;
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-            catch (Exception exception)
-                when (maxReconnectAttempts == 0 || reconnectAttempts < maxReconnectAttempts)
-            {
-                _ = exception;
-            }
-            catch (Exception exception)
-            {
-                onError(exception);
-                return;
-            }
-        }
-    }
-
-    /// <summary>Creates the handler that schedules a single reconnect operation after a disconnection.</summary>
-    /// <param name="client">The disconnected client.</param>
-    /// <param name="delay">The delay before reconnecting.</param>
-    /// <param name="maxReconnectAttempts">The maximum number of reconnect attempts; zero is unlimited.</param>
-    /// <param name="observer">The observer that receives connection events.</param>
-    /// <param name="disposables">The lifetime container for the reconnect operation.</param>
-    /// <param name="reconnectState">The reconnect state shared by this source subscription.</param>
-    /// <returns>The disconnection handler.</returns>
-    private static Func<MqttClientDisconnectedEventArgs, Task> CreateDisconnectedHandler(
-        IMqttClient client,
-        TimeSpan delay,
-        int maxReconnectAttempts,
-        IObserver<IMqttClient> observer,
-        MultipleDisposable disposables,
-        ReconnectState reconnectState) =>
-        disconnectedEvent =>
-        {
-            _ = disconnectedEvent;
-            if (!reconnectState.TryBegin())
-            {
-                return Task.CompletedTask;
-            }
-
-            var cancellation = new CancellationTokenSource();
-            disposables.Add(Scope.Create(cancellation, static source => _ = source.CancelAsync()));
-            _ = ReconnectAfterDelayAsync(
-                client,
-                delay,
-                maxReconnectAttempts,
-                () =>
-                {
-                    reconnectState.Complete();
-                    observer.OnNext(client);
-                },
-                exception =>
-                {
-                    reconnectState.Complete();
-                    observer.OnError(exception);
-                },
-                cancellation.Token);
-            return Task.CompletedTask;
-        };
-
-    /// <summary>Tracks whether a reconnect operation is currently running.</summary>
-    private sealed class ReconnectState
-    {
-        /// <summary>Tracks whether a reconnect operation is in progress.</summary>
-        private int _inProgress;
-
-        /// <summary>Attempts to mark the reconnect operation as in progress.</summary>
-        /// <returns><see langword="true"/> when no reconnect was already in progress.</returns>
-        public bool TryBegin() => Interlocked.CompareExchange(ref _inProgress, 1, 0) == 0;
-
-        /// <summary>Marks the reconnect operation as complete.</summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void Complete() => Volatile.Write(ref _inProgress, 0);
-    }
-
-    /// <summary>Adapts delegate callbacks to the standard observable observer contract.</summary>
-    /// <typeparam name="T">The observed value type.</typeparam>
-    /// <param name="onNext">The callback for observed values.</param>
-    /// <param name="onError">The callback for terminal errors.</param>
-    /// <param name="onCompleted">The callback for successful completion.</param>
-    private sealed class DelegateObserver<T>(
-        Action<T> onNext,
-        Action<Exception> onError,
-        Action onCompleted) : IObserver<T>
-    {
-        /// <inheritdoc/>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void OnCompleted() => onCompleted();
-
-        /// <inheritdoc/>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void OnError(Exception error) => onError(error);
-
-        /// <inheritdoc/>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void OnNext(T value) => onNext(value);
     }
 }
