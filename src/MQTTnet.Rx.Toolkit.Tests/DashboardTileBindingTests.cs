@@ -34,6 +34,7 @@ public sealed class DashboardTileBindingTests
             EditableValue = "editable",
         };
         var tile = new DashboardTileView { ViewModel = model };
+        await Assert.That(tile.ViewModel).IsSameReferenceAs(model);
         var window = new Window { Content = tile };
         try
         {

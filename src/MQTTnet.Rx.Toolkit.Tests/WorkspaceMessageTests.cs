@@ -5,6 +5,7 @@
 using System.Runtime.CompilerServices;
 using MQTTnet.Rx.Toolkit.Configuration;
 using MQTTnet.Rx.Toolkit.Models;
+using MQTTnet.Rx.Toolkit.Monitoring;
 using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
 using ReactiveUI.Primitives;
@@ -86,6 +87,28 @@ public sealed class WorkspaceMessageTests
         host.Model.Log.IsPacketTraceEnabled = false;
         host.Session.Outputs.Write(ToolkitLogLevel.Trace, PacketSource, "packet");
         await Assert.That(host.FindLog(PacketSource)).Count().IsEqualTo(count);
+    }
+
+    /// <summary>Checks that dropped events are reported with their number.</summary>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    public async Task DroppedEventsAreReportedAsync()
+    {
+        const int excess = 3;
+        var posted = new Queue<Action>();
+        await using var context = new ToolkitContext(new FakeToolkitSession(), new ManualTimeProvider(), posted.Enqueue);
+        for (var index = 0; index < UiEventQueue.Capacity + excess; index++)
+        {
+            context.Ui.EnqueueOrDrop(static () => { });
+        }
+
+        while (posted.TryDequeue(out var action))
+        {
+            action();
+        }
+
+        await Assert.That(context.Log.Entries).Count().IsEqualTo(1);
+        await Assert.That(context.Log.Entries[0].Message).StartsWith("3 observed events were not shown");
     }
 
     /// <summary>Checks that a wildcard filter cannot become a tile.</summary>

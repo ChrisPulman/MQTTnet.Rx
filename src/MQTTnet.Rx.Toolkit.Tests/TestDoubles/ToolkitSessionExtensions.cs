@@ -21,7 +21,7 @@ internal static class ToolkitSessionExtensions
         /// <param name="port">The TCP port.</param>
         /// <param name="cancellationToken">Cancels the start.</param>
         /// <returns>The asynchronous start.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal Task StartEmbeddedServerAsync(int port, CancellationToken cancellationToken) =>
             session.StartEmbeddedServerAsync(new(port, BrokerBindScope.Loopback, null), cancellationToken);
 
@@ -29,7 +29,7 @@ internal static class ToolkitSessionExtensions
         /// <param name="options">The client options.</param>
         /// <param name="cancellationToken">Cancels the attempt.</param>
         /// <returns>The asynchronous attempt.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal Task ConnectAsync(MqttClientOptions options, CancellationToken cancellationToken) =>
             session.ConnectAsync(new(options, null), cancellationToken);
 
@@ -37,7 +37,7 @@ internal static class ToolkitSessionExtensions
         /// <param name="subscription">The editor.</param>
         /// <param name="cancellationToken">Cancels the request.</param>
         /// <returns>The listed subscription.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal Task<SubscriptionEntry> SubscribeAsync(SubscriptionViewModel subscription, CancellationToken cancellationToken) =>
             session.SubscribeAsync(subscription.ToRequest(), cancellationToken);
 
@@ -45,21 +45,21 @@ internal static class ToolkitSessionExtensions
         /// <param name="topicFilter">The topic filter.</param>
         /// <param name="cancellationToken">Cancels the request.</param>
         /// <returns>The listed subscription.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal Task<SubscriptionEntry> SubscribeAsync(string topicFilter, CancellationToken cancellationToken) =>
             session.SubscribeAsync(new SubscriptionViewModel { TopicFilter = topicFilter }, cancellationToken);
 
         /// <summary>Observes the received messages without their origin.</summary>
         /// <param name="onMessage">Receives each message.</param>
         /// <returns>The subscription.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal IDisposable ObserveMessages(Action<ReceivedMqttMessage> onMessage) =>
             session.Messages.SubscribePrimitives(message => onMessage(message.Message));
 
         /// <summary>Observes when the client connects and disconnects.</summary>
         /// <param name="onChange">Receives whether the client is connected. Planned attempts are omitted.</param>
         /// <returns>The subscription.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal IDisposable ObserveConnected(Action<bool> onChange) => session.Connection.SubscribePrimitives(change =>
         {
             if (change.State is ConnectionState.Connected or ConnectionState.Disconnected)

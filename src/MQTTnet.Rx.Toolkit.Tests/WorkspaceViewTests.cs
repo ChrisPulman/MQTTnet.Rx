@@ -22,6 +22,9 @@ public sealed class WorkspaceViewTests
     /// <summary>The topic used by the tests.</summary>
     private const string Topic = "plant/value";
 
+    /// <summary>The text of the buttons that add a property.</summary>
+    private const string AddText = "Add property";
+
     /// <summary>The text of the buttons that remove a row.</summary>
     private const string RemoveText = "Remove";
 
@@ -77,12 +80,14 @@ public sealed class WorkspaceViewTests
         window.ExpandAll();
         foreach (var editor in window.FindAll<UserPropertiesEditor>())
         {
-            Press(editor, "Add property");
+            Press(editor, AddText);
             Press(editor, RemoveText);
-            Press(editor, "Add property");
+            Press(editor, AddText);
             await Assert.That(editor.ItemsSource!).Count().IsEqualTo(1);
             Press(editor, RemoveText);
             await Assert.That(editor.ItemsSource!).IsEmpty();
+            await Assert.That(editor.AddCommand).IsNotNull();
+            await Assert.That(editor.RemoveCommand).IsNotNull();
         }
 
         Press(window, "Add response step");
@@ -94,6 +99,30 @@ public sealed class WorkspaceViewTests
         Press(window.FindNamed<ItemsControl>("SubscriptionsItemsControl"), RemoveText);
         await Assert.That(host.Session.Calls.Last).IsEqualTo($"Unsubscribe {Topic}");
         await Assert.That(model.SubscriptionList.Rows).IsEmpty();
+        window.Close();
+    }
+
+    /// <summary>Checks that the property editor can be used without a markup binding.</summary>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    public async Task PropertyEditorAcceptsAssignedCommandsAsync()
+    {
+        await using var host = new ToolkitModelHost();
+        var connection = host.Model.Connection;
+        var editor = new UserPropertiesEditor
+        {
+            ItemsSource = connection.UserProperties,
+            AddCommand = host.Model.AddConnectionUserPropertyCommand,
+            RemoveCommand = host.Model.RemoveConnectionUserPropertyCommand,
+        };
+        var window = new Window { Content = editor };
+        window.Show();
+        window.ExpandAll();
+        Press(editor, AddText);
+        await Assert.That(connection.UserProperties).Count().IsEqualTo(1);
+        Dispatcher.UIThread.RunJobs();
+        Press(editor, RemoveText);
+        await Assert.That(connection.UserProperties).IsEmpty();
         window.Close();
     }
 

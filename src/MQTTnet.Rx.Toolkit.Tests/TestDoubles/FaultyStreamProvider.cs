@@ -8,9 +8,15 @@ using MQTTnet.Channel;
 
 namespace MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 
-/// <summary>Connects over TCP and fails writes on request.</summary>
+/// <summary>Opens TCP streams that can fail like a broken network connection.</summary>
 internal sealed class FaultyStreamProvider : IMqttClientStreamProvider
 {
+    /// <summary>The message of every artificial fault.</summary>
+    internal const string FaultMessage = "Broken pipe";
+
+    /// <summary>Fails the pending read when the connection breaks.</summary>
+    private readonly TaskCompletionSource<int> _broken = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     /// <summary>Tracks whether writes fail.</summary>
     private volatile bool _failWrites;
 
@@ -22,6 +28,13 @@ internal sealed class FaultyStreamProvider : IMqttClientStreamProvider
         return new FaultyStream(this, socket);
     }
 
+    /// <summary>Makes the pending read and every later write fail.</summary>
+    internal void Break()
+    {
+        FailWrites();
+        _ = _broken.TrySetException(new IOException(FaultMessage));
+    }
+
     /// <summary>Makes every later write fail.</summary>
     internal void FailWrites() => _failWrites = true;
 
@@ -31,11 +44,19 @@ internal sealed class FaultyStreamProvider : IMqttClientStreamProvider
     private sealed class FaultyStream(FaultyStreamProvider owner, Socket socket) : NetworkStream(socket, true)
     {
         /// <inheritdoc/>
+        public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            await await Task.WhenAny(base.ReadAsync(buffer, offset, count, cancellationToken), owner._broken.Task);
+
+        /// <inheritdoc/>
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            await await Task.WhenAny(base.ReadAsync(buffer, cancellationToken).AsTask(), owner._broken.Task);
+
+        /// <inheritdoc/>
         public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
-            owner._failWrites ? throw new IOException("Broken pipe") : base.WriteAsync(buffer, offset, count, cancellationToken);
+            owner._failWrites ? throw new IOException(FaultMessage) : base.WriteAsync(buffer, offset, count, cancellationToken);
 
         /// <inheritdoc/>
         public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default) =>
-            owner._failWrites ? throw new IOException("Broken pipe") : base.WriteAsync(buffer, cancellationToken);
+            owner._failWrites ? throw new IOException(FaultMessage) : base.WriteAsync(buffer, cancellationToken);
     }
 }

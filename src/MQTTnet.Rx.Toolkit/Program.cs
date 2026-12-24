@@ -2,27 +2,26 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using Avalonia;
 using ReactiveUI.Avalonia;
 
 namespace MQTTnet.Rx.Toolkit;
 
-/// <summary>The desktop entry point.</summary>
+/// <summary>Starts the MQTT Toolkit desktop application.</summary>
 internal static class Program
 {
-    /// <summary>Starts the desktop application.</summary>
-    /// <param name="args">The desktop command-line arguments.</param>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    [STAThread]
-    private static void Main(string[] args) => BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+    /// <summary>Gets or sets the step that selects the window system. Tests select one without a display.</summary>
+    internal static Func<AppBuilder, AppBuilder> SelectPlatform { get; set; } = AppBuilderDesktopExtensions.UsePlatformDetect;
 
-    /// <summary>Configures Avalonia and ReactiveUI.</summary>
-    /// <returns>The configured application builder.</returns>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    private static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder
-            .Configure<App>()
-            .UsePlatformDetect()
+    /// <summary>Runs the application until its window closes.</summary>
+    /// <param name="args">The desktop command-line arguments.</param>
+    /// <returns>The exit code.</returns>
+    [STAThread]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Main(string[] args) =>
+        SelectPlatform(AppBuilder.Configure<App>())
             .UseReactiveUI(static _ => { })
-            .LogToTrace();
+            .LogToTrace()
+            .StartWithClassicDesktopLifetime(args);
 }

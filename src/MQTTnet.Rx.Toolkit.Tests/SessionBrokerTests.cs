@@ -187,6 +187,8 @@ public sealed class SessionBrokerTests
         await Assert.That(host.Serves(CreateOptions(new UnixDomainSocketEndPoint("broker.sock")))).IsFalse();
         var webSocket = new MqttClientOptionsBuilder().WithWebSocketServer(builder => builder.WithUri($"ws://localhost:{port}/mqtt")).Build();
         await Assert.That(host.Serves(webSocket)).IsFalse();
+        var departure = await host.WatchDepartureAsync("unknown");
+        await Assert.That(departure.IsCompletedSuccessfully).IsTrue();
         await host.StopAsync(cancellationToken);
     }
 

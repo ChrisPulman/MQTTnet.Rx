@@ -226,7 +226,12 @@ public sealed class SessionReconnectTests
     public async Task DisconnectCancelsScheduledReconnectAsync(CancellationToken cancellationToken)
     {
         var clock = new ManualTimeProvider();
-        await using var broker = await LoopbackBroker.StartAsync(static _ => { });
+        var accepted = 0;
+        await using var broker = await LoopbackBroker.StartAsync(server => server.ClientConnectedAsync += args =>
+        {
+            _ = Interlocked.Add(ref accepted, args.ClientId == LoopbackBroker.ClientId ? 1 : 0);
+            return Task.CompletedTask;
+        });
         await using var session = new MqttToolkitSessionService(clock);
         using var changes = new Recording<ConnectionEvent>(session.Connection);
         await session.ConnectAsync(CreateRequest(broker.CreateOptions()), cancellationToken);
@@ -236,7 +241,7 @@ public sealed class SessionReconnectTests
         clock.Advance(LongestDelay);
         await Assert.That(changes.Last.State).IsEqualTo(ConnectionState.Disconnected);
         await Assert.That(changes.Last.Reason).IsEqualTo("NormalDisconnection");
-        await Assert.That(await broker.Server.GetClientsAsync()).IsEmpty();
+        await Assert.That(Volatile.Read(ref accepted)).IsEqualTo(1);
     }
 
     /// <summary>Checks that a disconnect ends a running reconnect attempt and a running restoration.</summary>

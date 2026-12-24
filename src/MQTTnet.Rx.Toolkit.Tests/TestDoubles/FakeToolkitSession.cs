@@ -60,6 +60,9 @@ internal sealed class FakeToolkitSession : IToolkitSession
     /// <summary>Gets the number of disposals.</summary>
     internal int DisposeCount => Volatile.Read(ref _disposeCount);
 
+    /// <summary>Gets or sets the error of an asynchronous disposal.</summary>
+    internal Exception? DisposeError { get; set; }
+
     /// <summary>Gets the sequences observed by the tested code.</summary>
     internal SessionOutputs Outputs { get; } = new(TimeProvider.System);
 
@@ -102,7 +105,7 @@ internal sealed class FakeToolkitSession : IToolkitSession
     public ValueTask DisposeAsync()
     {
         Dispose();
-        return ValueTask.CompletedTask;
+        return DisposeError is null ? ValueTask.CompletedTask : ValueTask.FromException(DisposeError);
     }
 
     /// <inheritdoc/>
