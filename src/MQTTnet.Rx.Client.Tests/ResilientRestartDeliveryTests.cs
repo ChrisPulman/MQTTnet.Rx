@@ -28,6 +28,10 @@ public sealed class ResilientRestartDeliveryTests
     /// <summary>The topic filter of the client.</summary>
     private const string SubscribedFilter = "restart/commands";
 
+    /// <summary>The time after which the client repeats a request without an answer.</summary>
+    /// <remarks>A broker that stops can accept a connection without ever answering or closing it.</remarks>
+    private static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(5);
+
     /// <summary>Acknowledged messages arrive completely and in order when the broker restarts.</summary>
     /// <param name="qualityOfService">The quality of service.</param>
     /// <returns>The test task.</returns>
@@ -45,7 +49,8 @@ public sealed class ResilientRestartDeliveryTests
             return Task.CompletedTask;
         };
         using var client = Support.CreateClient(new MqttClientFactory().CreateMqttClient());
-        var failedAttempts = RecordFailedAttempts(client);
+        var failedAttempts = new ConcurrentQueue<int>();
+        RecordFailedAttempts(client, failedAttempts);
         await client.SubscribeAsync([new() { Topic = SubscribedFilter }]);
         await client.StartAsync(CreateOptions(broker, null));
 
@@ -111,11 +116,13 @@ public sealed class ResilientRestartDeliveryTests
         var arrivals = RecordArrivals(broker.Server);
         using var directory = new TemporaryDirectory();
         var storage = new FileResilientMqttClientStorage(directory.GetPath("queue.json"));
+        var failedAttempts = new ConcurrentQueue<int>();
 
         const int batchSize = MessageCount / RestartCount;
         for (var restart = 0; restart < RestartCount; restart++)
         {
             using var client = Support.CreateClient(new MqttClientFactory().CreateMqttClient());
+            RecordFailedAttempts(client, failedAttempts);
             await client.StartAsync(CreateOptions(broker, storage));
             await ProduceAsync(client, restart * batchSize, batchSize, MqttQualityOfServiceLevel.AtLeastOnce);
             var expectedCount = restart * batchSize;
@@ -124,12 +131,13 @@ public sealed class ResilientRestartDeliveryTests
         }
 
         using var lastClient = Support.CreateClient(new MqttClientFactory().CreateMqttClient());
+        RecordFailedAttempts(lastClient, failedAttempts);
         await lastClient.StartAsync(CreateOptions(broker, storage));
         await Support.WaitUntilAsync(() => lastClient.PendingApplicationMessagesCount == 0);
         await lastClient.StopAsync();
 
         var repetitions = await VerifyCompleteSequenceAsync(arrivals);
-        await Assert.That(repetitions.Count).IsLessThanOrEqualTo(RestartCount);
+        await Assert.That(repetitions.IsSubsetOf(failedAttempts)).IsTrue();
         await Assert.That((await storage.LoadQueuedMessagesAsync()).Count).IsEqualTo(0);
     }
 
@@ -149,10 +157,8 @@ public sealed class ResilientRestartDeliveryTests
 
     /// <summary>Records the numbers of the messages whose publication failed at least once.</summary>
     /// <param name="client">The client.</param>
-    /// <returns>The numbers.</returns>
-    private static ConcurrentQueue<int> RecordFailedAttempts(IResilientMqttClient client)
-    {
-        var failedAttempts = new ConcurrentQueue<int>();
+    /// <param name="failedAttempts">Receives the numbers.</param>
+    private static void RecordFailedAttempts(IResilientMqttClient client, ConcurrentQueue<int> failedAttempts) =>
         client.ApplicationMessageProcessedEvent += (_, args) =>
         {
             if (!args.IsSuccess)
@@ -160,8 +166,6 @@ public sealed class ResilientRestartDeliveryTests
                 failedAttempts.Enqueue(GetNumber(args.ApplicationMessage.ApplicationMessage!));
             }
         };
-        return failedAttempts;
-    }
 
     /// <summary>Gets the number of a message.</summary>
     /// <param name="message">The message.</param>
@@ -176,7 +180,7 @@ public sealed class ResilientRestartDeliveryTests
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ResilientMqttClientOptions CreateOptions(LiveMqttBroker broker, IResilientMqttClientStorage? storage) => Support.CreateOptions(options =>
     {
-        options.ClientOptions = new MqttClientOptionsBuilder().WithTcpServer("127.0.0.1", broker.Port).Build();
+        options.ClientOptions = new MqttClientOptionsBuilder().WithTcpServer("127.0.0.1", broker.Port).WithTimeout(AnswerTimeout).Build();
         options.PublishRetryDelay = options.AutoReconnectDelay;
         options.Storage = storage;
     });
