@@ -8,12 +8,12 @@ namespace MQTTnet.Rx.Server.Reactive;
 namespace MQTTnet.Rx.Server;
 #endif
 
-/// <summary>Follows the events of one broker from its creation to its disposal.</summary>
-/// <typeparam name="T">The snapshot type.</typeparam>
+/// <summary>Follows one broker from its creation to its disposal.</summary>
+/// <typeparam name="T">The value type.</typeparam>
 internal interface IServerTracker<out T> : IDisposable
 {
-    /// <summary>Reads the current snapshot and then one snapshot after every change.</summary>
+    /// <summary>Reads the values of the tracker.</summary>
     /// <param name="cancellationToken">Ends the sequence.</param>
-    /// <returns>The snapshots.</returns>
+    /// <returns>The values.</returns>
     IAsyncEnumerable<T> ReadAsync(CancellationToken cancellationToken);
 }

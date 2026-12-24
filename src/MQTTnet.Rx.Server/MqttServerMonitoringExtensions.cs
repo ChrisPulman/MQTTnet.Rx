@@ -28,7 +28,7 @@ public static class MqttServerMonitoringExtensions
         /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IReadOnlyList<MqttClientStatusProperties>> ClientsChanges() =>
-            Track(server, static value => new ConnectedClientTracker(value));
+            ServerTracking.Track(() => new ConnectedClientTracker(server));
 
         /// <summary>Observes the connected clients asynchronously.</summary>
         /// <returns>
@@ -40,7 +40,7 @@ public static class MqttServerMonitoringExtensions
         /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<IReadOnlyList<MqttClientStatusProperties>> ObserveClientsChanges() =>
-            TrackAsync(server, static value => new ConnectedClientTracker(value));
+            ServerTracking.TrackAsync(() => new ConnectedClientTracker(server));
 
         /// <summary>Observes the topic filters of every session.</summary>
         /// <returns>
@@ -54,7 +54,7 @@ public static class MqttServerMonitoringExtensions
         /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IReadOnlyDictionary<string, IReadOnlyList<MqttTopicFilter>>> SubscriptionsChanges() =>
-            Track(server, static value => new SubscriptionTracker(value));
+            ServerTracking.Track(() => new SubscriptionTracker(server));
 
         /// <summary>Observes the topic filters of every session asynchronously.</summary>
         /// <returns>
@@ -67,7 +67,7 @@ public static class MqttServerMonitoringExtensions
         /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<IReadOnlyDictionary<string, IReadOnlyList<MqttTopicFilter>>> ObserveSubscriptionsChanges() =>
-            TrackAsync(server, static value => new SubscriptionTracker(value));
+            ServerTracking.TrackAsync(() => new SubscriptionTracker(server));
 
         /// <summary>Observes the load of the broker.</summary>
         /// <param name="interval">The time between two reads.</param>
@@ -126,46 +126,6 @@ public static class MqttServerMonitoringExtensions
             yield return await BrokerStatusReader.ReadStatisticsAsync(server).ConfigureAwait(false);
             _ = await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false);
         }
-    }
-
-    /// <summary>Creates a tracker for every subscription.</summary>
-    /// <typeparam name="T">The snapshot type.</typeparam>
-    /// <param name="server">The broker.</param>
-    /// <param name="createTracker">Creates the tracker.</param>
-    /// <returns>A cold sequence of snapshots.</returns>
-    private static IObservable<T> Track<T>(MqttServer server, Func<MqttServer, IServerTracker<T>> createTracker)
-    {
-        ArgumentNullException.ThrowIfNull(server);
-        return SignalFactory.Create<T>(observer =>
-        {
-            var tracker = createTracker(server);
-            var reading = SignalFactory.FromAsyncEnumerable(tracker.ReadAsync(CancellationToken.None)).Subscribe(observer);
-            return new MultipleDisposable(reading, tracker);
-        });
-    }
-
-    /// <summary>Creates a tracker for every asynchronous subscription.</summary>
-    /// <typeparam name="T">The snapshot type.</typeparam>
-    /// <param name="server">The broker.</param>
-    /// <param name="createTracker">Creates the tracker.</param>
-    /// <returns>A cold asynchronous sequence of snapshots.</returns>
-    private static IObservableAsync<T> TrackAsync<T>(MqttServer server, Func<MqttServer, IServerTracker<T>> createTracker)
-    {
-        ArgumentNullException.ThrowIfNull(server);
-        return SignalAsync.Create<T>(async (observer, cancellationToken) =>
-        {
-            var tracker = createTracker(server);
-            var reading = await SignalAsync.FromAsyncEnumerable(tracker.ReadAsync(CancellationToken.None))
-                .SubscribeAsync(observer, cancellationToken)
-                .ConfigureAwait(false);
-            return DisposableAsync.Create(
-                (reading, tracker),
-                static state =>
-                {
-                    state.tracker.Dispose();
-                    return state.reading.DisposeAsync();
-                });
-        });
     }
 
     /// <summary>Checks the arguments of a polling sequence.</summary>

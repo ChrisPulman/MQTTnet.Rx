@@ -21,14 +21,28 @@ internal static class BrokerStatusReader
     internal static Task<IList<MqttClientStatus>> ReadClientsAsync(MqttServer server) =>
         ReadAsync(server, static value => value.GetClientsAsync());
 
+    /// <summary>Reads the sessions, including the sessions of disconnected clients.</summary>
+    /// <param name="server">The broker.</param>
+    /// <returns>The sessions, or an empty list when the broker is stopped.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static Task<IList<MqttSessionStatus>> ReadSessionsAsync(MqttServer server) =>
+        ReadAsync(server, static value => value.GetSessionsAsync());
+
+    /// <summary>Reads the retained messages.</summary>
+    /// <param name="server">The broker.</param>
+    /// <returns>The retained messages, or an empty list when the broker is stopped.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static Task<IList<MqttApplicationMessage>> ReadRetainedMessagesAsync(MqttServer server) =>
+        ReadAsync(server, static value => value.GetRetainedMessagesAsync());
+
     /// <summary>Reads the load of the broker.</summary>
     /// <param name="server">The broker.</param>
     /// <returns>The load. Every count is zero when the broker is stopped.</returns>
     internal static async Task<MqttServerStatistics> ReadStatisticsAsync(MqttServer server)
     {
         var clients = await ReadClientsAsync(server).ConfigureAwait(false);
-        var sessions = await ReadAsync(server, static value => value.GetSessionsAsync()).ConfigureAwait(false);
-        var retained = await ReadAsync(server, static value => value.GetRetainedMessagesAsync()).ConfigureAwait(false);
+        var sessions = await ReadSessionsAsync(server).ConfigureAwait(false);
+        var retained = await ReadRetainedMessagesAsync(server).ConfigureAwait(false);
         var statistics = new MqttServerStatistics(
             server.IsStarted,
             clients.Count,
