@@ -26,7 +26,7 @@ public static class MqttServerCapabilityExtensions
         /// Use <see cref="MqttServerLifetimeOptions.ConfigureBeforeStart"/> to reach the first client as well. MQTT 3.1.1
         /// clients do not receive the limits, because their protocol cannot carry them.
         /// </remarks>
-        public IDisposable AdvertiseCapabilities(MqttServerCapabilities capabilities)
+        public IDisposable AdvertiseCapabilities(MqttAdvertisedCapabilities capabilities)
         {
             ArgumentNullException.ThrowIfNull(server);
             ArgumentNullException.ThrowIfNull(capabilities);

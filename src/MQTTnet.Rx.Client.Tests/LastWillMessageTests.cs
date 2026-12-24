@@ -47,27 +47,12 @@ public sealed class LastWillMessageTests
     /// <summary>A message without a topic.</summary>
     private static readonly MqttApplicationMessage NamelessMessage = new();
 
-    /// <summary>Gets a message with a value in each property.</summary>
-    private static MqttApplicationMessage Message => new()
-    {
-        Topic = Topic,
-        Payload = new("offline"u8.ToArray()),
-        QualityOfServiceLevel = MqttQualityOfServiceLevel.AtLeastOnce,
-        Retain = true,
-        ContentType = ContentType,
-        ResponseTopic = ResponseTopic,
-        CorrelationData = [1],
-        MessageExpiryInterval = Seconds,
-        PayloadFormatIndicator = MqttPayloadFormatIndicator.CharacterData,
-        UserProperties = [new("site", "north"u8.ToArray())],
-    };
-
     /// <summary>Verifies all message properties become Last Will options.</summary>
     /// <returns>The test task.</returns>
     [Test]
     public async Task WithLastWillCopiesMessageAsync()
     {
-        var options = CreateBuilder().WithLastWill(Message).Build();
+        var options = CreateBuilder().WithLastWill(CreateMessage()).Build();
 
         await Assert.That(options.WillTopic).IsEqualTo(Topic);
         await Assert.That(Encoding.UTF8.GetString(options.WillPayload)).IsEqualTo(Payload);
@@ -110,7 +95,7 @@ public sealed class LastWillMessageTests
         _ = await broker.ProbeClient.SubscribeAsync(Topic, MqttQualityOfServiceLevel.AtLeastOnce);
         using (var client = new MqttClientFactory().CreateMqttClient())
         {
-            _ = await client.ConnectAsync(new MqttClientOptionsBuilder().WithTcpServer(Host, broker.Port).WithLastWill(Message).Build());
+            _ = await client.ConnectAsync(new MqttClientOptionsBuilder().WithTcpServer(Host, broker.Port).WithLastWill(CreateMessage()).Build());
         }
 
         var message = (await received).ApplicationMessage;
@@ -127,11 +112,11 @@ public sealed class LastWillMessageTests
     public async Task IntervalsRoundUpAsync()
     {
         var delay = TimeSpan.FromSeconds(Seconds) + TimeSpan.FromTicks(1);
-        var options = CreateBuilder().WithLastWill(Message, delay).WithLastWillExpiry(TimeSpan.FromTicks(1)).Build();
+        var options = CreateBuilder().WithLastWill(CreateMessage(), delay).WithLastWillExpiry(TimeSpan.FromTicks(1)).Build();
 
         await Assert.That(options.WillDelayInterval).IsEqualTo(Seconds + 1);
         await Assert.That(options.WillMessageExpiryInterval).IsEqualTo(1U);
-        await Assert.That(CreateBuilder().WithLastWill(Message, TimeSpan.Zero).Build().WillDelayInterval).IsEqualTo(0U);
+        await Assert.That(CreateBuilder().WithLastWill(CreateMessage(), TimeSpan.Zero).Build().WillDelayInterval).IsEqualTo(0U);
     }
 
     /// <summary>Verifies single properties can be added to an existing Last Will.</summary>
@@ -187,15 +172,31 @@ public sealed class LastWillMessageTests
         MqttClientOptionsBuilder missing = null!;
         var tooLong = TimeSpan.FromSeconds(uint.MaxValue) + TimeSpan.FromTicks(1);
 
-        await Assert.That(() => missing.WithLastWill(Message)).Throws<ArgumentNullException>();
+        await Assert.That(() => missing.WithLastWill(CreateMessage())).Throws<ArgumentNullException>();
         await Assert.That(static () => CreateBuilder().WithLastWill(null!)).Throws<ArgumentNullException>();
         await Assert.That(static () => CreateBuilder().WithLastWill(NamelessMessage)).Throws<ArgumentNullException>();
-        await Assert.That(static () => CreateBuilder().WithLastWill(Message, TimeSpan.FromTicks(-1))).Throws<ArgumentOutOfRangeException>();
+        await Assert.That(static () => CreateBuilder().WithLastWill(CreateMessage(), TimeSpan.FromTicks(-1))).Throws<ArgumentOutOfRangeException>();
         await Assert.That(static () => CreateBuilder().WithLastWillExpiry(TimeSpan.Zero)).Throws<ArgumentOutOfRangeException>();
         await Assert.That(() => CreateBuilder().WithLastWillExpiry(tooLong)).Throws<ArgumentOutOfRangeException>();
         await Assert.That(static () => CreateBuilder().WithLastWillResponseTopic(string.Empty)).Throws<ArgumentException>();
         await Assert.That(static () => CreateBuilder().WithLastWillJson(Topic, Number, (JsonTypeInfo<int>)null!)).Throws<ArgumentNullException>();
     }
+
+    /// <summary>Creates a message with a value in each property.</summary>
+    /// <returns>The message.</returns>
+    private static MqttApplicationMessage CreateMessage() => new()
+    {
+        Topic = Topic,
+        Payload = new("offline"u8.ToArray()),
+        QualityOfServiceLevel = MqttQualityOfServiceLevel.AtLeastOnce,
+        Retain = true,
+        ContentType = ContentType,
+        ResponseTopic = ResponseTopic,
+        CorrelationData = [1],
+        MessageExpiryInterval = Seconds,
+        PayloadFormatIndicator = MqttPayloadFormatIndicator.CharacterData,
+        UserProperties = [new("site", "north"u8.ToArray())],
+    };
 
     /// <summary>Creates an options builder with an endpoint.</summary>
     /// <returns>The options builder.</returns>

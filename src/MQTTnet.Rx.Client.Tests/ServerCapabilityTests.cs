@@ -22,7 +22,7 @@ namespace MQTTnet.Rx.Client.Tests;
 public sealed class ServerCapabilityTests
 {
     /// <summary>The advertised limits.</summary>
-    private static readonly MqttServerCapabilities Capabilities = new()
+    private static readonly MqttAdvertisedCapabilities Capabilities = new()
     {
         ServerKeepAlive = 7,
         ReceiveMaximum = 5,

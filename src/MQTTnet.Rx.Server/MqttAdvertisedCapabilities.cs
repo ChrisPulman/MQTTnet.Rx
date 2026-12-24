@@ -16,8 +16,8 @@ namespace MQTTnet.Rx.Server;
 /// A property without a value keeps what MQTTnet sends. Clients are expected to respect the limits, but MQTTnet does not
 /// reject a client that ignores them.
 /// </remarks>
-[System.Diagnostics.DebuggerDisplay("MqttServerCapabilities: {ToString(),nq}")]
-public sealed record MqttServerCapabilities
+[System.Diagnostics.DebuggerDisplay("MqttAdvertisedCapabilities: {ToString(),nq}")]
+public sealed record MqttAdvertisedCapabilities
 {
     /// <summary>Gets the keep-alive period in seconds that replaces the period of the client.</summary>
     /// <remarks>

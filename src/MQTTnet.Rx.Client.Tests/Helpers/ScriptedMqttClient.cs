@@ -250,10 +250,6 @@ internal sealed class ScriptedMqttClient : IMqttClient
     internal Task RaiseApplicationMessageReceivedAsync(MqttApplicationMessageReceivedEventArgs eventArgs) =>
         ApplicationMessageReceivedAsync?.Invoke(eventArgs) ?? Task.CompletedTask;
 
-    /// <summary>Raises the connecting event when handlers are registered.</summary>
-    /// <returns>A task representing the asynchronous event invocation.</returns>
-    internal Task RaiseConnectionAttemptAsync() => _connectingAsync?.Invoke(new(new())) ?? Task.CompletedTask;
-
     /// <summary>Raises the packet-inspection event when handlers are registered.</summary>
     /// <param name="eventArgs">The inspected packet.</param>
     /// <returns>A task representing the asynchronous event invocation.</returns>

@@ -20,7 +20,7 @@ internal sealed class ResilientTopicSubscriptionClient(IResilientMqttClient clie
     /// <inheritdoc/>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public Task SubscribeAsync(TopicSubscriptionRequest request, TimeProvider timeProvider, CancellationToken cancellationToken) =>
-        client.SubscribeAsync([request.Filter]);
+        client.SubscribeAsync([request.Filter], cancellationToken);
 
     /// <inheritdoc/>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
