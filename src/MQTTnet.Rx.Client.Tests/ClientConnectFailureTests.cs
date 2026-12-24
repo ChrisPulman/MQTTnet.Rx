@@ -4,6 +4,7 @@
 
 using System.Net;
 using System.Net.Sockets;
+using MQTTnet.Diagnostics.Logger;
 using MQTTnet.Exceptions;
 using MQTTnet.Protocol;
 using MQTTnet.Rx.Client.Tests.Helpers;
@@ -15,8 +16,10 @@ using ReactiveUI.Primitives.Reactive;
 using ReactiveUI.Primitives;
 #endif
 #if REACTIVE_SHIM
+using ClientImplementation = MQTTnet.Rx.Client.Reactive.ResilientClient.Internal.ResilientMqttClient;
 using Signal = ReactiveUI.Primitives.Reactive.Signals.Signal;
 #else
+using ClientImplementation = MQTTnet.Rx.Client.ResilientClient.Internal.ResilientMqttClient;
 using Signal = ReactiveUI.Primitives.Signals.Signal;
 #endif
 
@@ -241,6 +244,38 @@ public sealed class ClientConnectFailureTests
             .WithResilientClientOptions(ConfigureResilient).CollectAsync(OperationTimeout);
 
         await Assert.That(started).Count().IsEqualTo(1);
+    }
+
+    /// <summary>Verifies that sequences which share a resilient client wait for its start instead of failing.</summary>
+    /// <param name="asynchronous">Whether to use the asynchronous sequence.</param>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task SharedResilientClientIsStartedOnceAsync(bool asynchronous)
+    {
+        using IResilientMqttClient client = new ClientImplementation(new ScriptedMqttClient(), new MqttNetEventLogger());
+        var stored = new TaskCompletionSource<IList<ResilientMqttApplicationMessage>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var storage = Substitute.For<IResilientMqttClientStorage>();
+        _ = storage.LoadQueuedMessagesAsync().Returns(stored.Task);
+        var clients = Signal.Emit(client);
+        var started = asynchronous
+            ? clients.ToAsyncSource().WithResilientClientOptions(Configure).ToObservable()
+            : clients.WithResilientClientOptions(Configure);
+
+        var first = started.FirstAsync(OperationTimeout);
+        var second = started.FirstAsync(OperationTimeout);
+        stored.SetResult([]);
+
+        await Assert.That(await first).IsSameReferenceAs(client);
+        await Assert.That(await second).IsSameReferenceAs(client);
+        _ = await storage.Received(1).LoadQueuedMessagesAsync();
+
+        void Configure(ResilientMqttClientOptionsBuilder options)
+        {
+            ConfigureResilient(options);
+            _ = options.WithStorage(storage);
+        }
     }
 
     /// <summary>Connects a client through the synchronous or asynchronous sequence.</summary>

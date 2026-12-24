@@ -82,11 +82,10 @@ public static class CreateExtensions
                     .SelectMany(c =>
                         c.IsStarted
                             ? Signal.Emit(c)
-                            : Signal.FromAsync(async () =>
-                            {
-                                await c.StartAsync(options.Build()).ConfigureAwait(false);
-                                return c;
-                            }))
+                            : Signal.FromAsync(() => ResilientClientStarter.EnsureStartedAsync(
+                                c,
+                                () => c.StartAsync(options.Build()),
+                                CancellationToken.None)))
                     .Subscribe(observer);
             });
     }
@@ -147,15 +146,10 @@ public static class CreateExtensions
             optionsBuilder(options);
 
             return client.Select(
-                async (c, cancellationToken) =>
-                {
-                    if (!c.IsStarted)
-                    {
-                        await c.StartAsync(options.Build(), cancellationToken).ConfigureAwait(false);
-                    }
-
-                    return c;
-                });
+                async (c, cancellationToken) => await ResilientClientStarter.EnsureStartedAsync(
+                    c,
+                    () => c.StartAsync(options.Build(), cancellationToken),
+                    cancellationToken).ConfigureAwait(false));
         }
     }
 
