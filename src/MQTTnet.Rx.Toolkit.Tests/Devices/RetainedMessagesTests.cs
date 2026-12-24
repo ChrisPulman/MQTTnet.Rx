@@ -40,7 +40,7 @@ public sealed class RetainedMessagesTests
         await retained.ScanCommand.Execute().FirstAsync(cancellationToken);
         await Assert.That(retained.Job.Status).IsEqualTo("Finished. Retained messages: 2.");
         await Assert.That(retained.Messages).Count().IsEqualTo(1 + 1);
-        await Assert.That(retained.Messages[0]).IsEqualTo(new("b/value", 1, MqttQualityOfServiceLevel.AtMostOnce, "2"));
+        await Assert.That(retained.Messages[0]).IsEqualTo(new("b/value", 1, "2"));
         await Assert.That(host.Session.Calls.Items).IsEmpty();
         await found.Task.WaitAsync(cancellationToken);
         await Assert.That(host.Model.Devices.Devices[0].Item.EntityCount).IsEqualTo(1);

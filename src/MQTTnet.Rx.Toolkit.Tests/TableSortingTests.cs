@@ -8,7 +8,6 @@ using System.Text;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using MQTTnet.Protocol;
 using MQTTnet.Rx.Client;
 using MQTTnet.Rx.Toolkit.Configuration;
 using MQTTnet.Rx.Toolkit.Discovery;
@@ -77,7 +76,7 @@ public sealed class TableSortingTests
             }
         }
 
-        const int columns = 34;
+        const int columns = 33;
         await Assert.That(sorted).Count().IsEqualTo(columns);
         window.Close();
     }
@@ -129,8 +128,8 @@ public sealed class TableSortingTests
         clock.Advance(DevicesViewModel.UpdateInterval);
         model.RetainedMessages.Messages =
         [
-            new(High, 1, MqttQualityOfServiceLevel.AtLeastOnce, High),
-            new(Low, 0, MqttQualityOfServiceLevel.AtMostOnce, Low),
+            new(High, 1, High),
+            new(Low, 0, Low),
         ];
     }
 

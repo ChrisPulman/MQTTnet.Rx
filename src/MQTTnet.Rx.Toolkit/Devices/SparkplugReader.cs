@@ -58,6 +58,17 @@ internal sealed class SparkplugReader(DeviceStore store)
         }
     }
 
+    /// <summary>Creates the topic on which an edge node or a device sends new values.</summary>
+    /// <param name="levels">The levels of the topic of any message.</param>
+    /// <returns>The topic.</returns>
+    private static string GetDataTopic(string[] levels)
+    {
+        const int typeLevel = 2;
+        string[] data = [.. levels];
+        data[typeLevel] = data[typeLevel].StartsWith('N') ? "NDATA" : "DDATA";
+        return string.Join('/', data);
+    }
+
     /// <summary>Creates the key of an edge node or a device.</summary>
     /// <param name="name">The group, the edge node and the device.</param>
     /// <returns>The key.</returns>
@@ -119,7 +130,7 @@ internal sealed class SparkplugReader(DeviceStore store)
             }
             else
             {
-                Apply(message.Topic, type, payload, item, GetKey(node));
+                Apply(GetDataTopic(message.Levels), type, payload, item, GetKey(node));
             }
         }
         catch (FormatException exception)
@@ -129,7 +140,7 @@ internal sealed class SparkplugReader(DeviceStore store)
     }
 
     /// <summary>Applies a payload.</summary>
-    /// <param name="topic">The topic.</param>
+    /// <param name="topic">The topic of new values.</param>
     /// <param name="type">The message type.</param>
     /// <param name="payload">The payload.</param>
     /// <param name="device">The edge node or the device.</param>
@@ -198,7 +209,7 @@ internal sealed class SparkplugReader(DeviceStore store)
             return;
         }
 
-        node.Note = string.Create(CultureInfo.InvariantCulture, $"Messages lost according to the sequence numbers: {count}");
+        node.Note = string.Create(CultureInfo.InvariantCulture, $"Lost messages: {count} (gaps in the sequence)");
         store.Touch(node);
     }
 

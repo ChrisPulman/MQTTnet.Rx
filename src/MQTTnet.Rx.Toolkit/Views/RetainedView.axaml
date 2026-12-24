@@ -21,7 +21,6 @@
         <DataGrid.Columns>
           <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.RetainedTopic}" Header="Topic" Binding="{Binding Topic}" Width="2*" />
           <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.RetainedSize}" Header="Bytes" Binding="{Binding Size}" Width="80" />
-          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.RetainedQualityOfService}" Header="QoS" Binding="{Binding QualityOfService}" Width="120" />
           <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.RetainedPayload}" Header="Payload" Binding="{Binding Payload}" Width="3*" />
         </DataGrid.Columns>
       </DataGrid>

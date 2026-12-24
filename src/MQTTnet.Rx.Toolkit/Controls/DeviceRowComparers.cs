@@ -50,9 +50,6 @@ internal static class DeviceRowComparers
     /// <summary>Gets the order of retained messages by payload.</summary>
     public static IComparer RetainedPayload { get; } = new RowComparer<RetainedMessage>(static (x, y) => DiscoveryRowComparers.CompareText(x.Payload, y.Payload));
 
-    /// <summary>Gets the order of retained messages by quality of service.</summary>
-    public static IComparer RetainedQualityOfService { get; } = new RowComparer<RetainedMessage>(static (x, y) => x.QualityOfService.CompareTo(y.QualityOfService));
-
     /// <summary>Gets the order of retained messages by size.</summary>
     public static IComparer RetainedSize { get; } = new RowComparer<RetainedMessage>(static (x, y) => x.Size.CompareTo(y.Size));
 

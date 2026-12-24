@@ -93,7 +93,7 @@ internal sealed partial class RetainedMessagesViewModel : ViewModelBase, IDispos
                 return;
             }
 
-            rows.Add(new(item.Topic, item.Payload.Length, message.QualityOfServiceLevel, DeviceMessage.Shorten(item.Text)));
+            rows.Add(new(item.Topic, item.Payload.Length, DeviceMessage.Shorten(item.Text)));
             count = rows.Count;
         }
 

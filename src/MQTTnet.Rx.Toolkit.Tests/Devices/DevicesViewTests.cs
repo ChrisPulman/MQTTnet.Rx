@@ -4,7 +4,6 @@
 
 using Avalonia.Controls;
 using Avalonia.Threading;
-using MQTTnet.Protocol;
 using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
 using MQTTnet.Rx.Toolkit.Views;
@@ -70,7 +69,7 @@ public sealed class DevicesViewTests
         await Assert.That(add.IsEffectivelyEnabled).IsFalse();
         add.Command!.Execute(add.CommandParameter);
         await Assert.That(host.Model.DashboardTiles).IsEmpty();
-        retained.Messages = [new(topic, 1, MqttQualityOfServiceLevel.AtMostOnce, "1")];
+        retained.Messages = [new(topic, 1, "1")];
         retained.SelectedMessage = retained.Messages[0];
         Dispatcher.UIThread.RunJobs();
         add.Command.Execute(add.CommandParameter);

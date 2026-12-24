@@ -60,7 +60,7 @@ internal sealed class RetainedMessageScanner(Action<MqttApplicationMessage> repo
             Receive(args.ApplicationMessage, timer);
             return Task.CompletedTask;
         };
-        var subscribe = await client.SubscribeAsync(topicFilter, MqttQualityOfServiceLevel.AtMostOnce, cancellationToken).ConfigureAwait(false);
+        var subscribe = await client.SubscribeAsync(topicFilter, MqttQualityOfServiceLevel.AtLeastOnce, cancellationToken).ConfigureAwait(false);
         foreach (var item in subscribe.Items)
         {
             if ((int)item.ResultCode >= FirstRefusal)

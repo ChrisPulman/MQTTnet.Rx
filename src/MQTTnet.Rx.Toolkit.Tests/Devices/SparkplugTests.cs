@@ -53,6 +53,8 @@ public sealed class SparkplugTests
         Send(feed, "DBIRTH 1 1", static payload => payload.Metric(Speed, 1, Int32, static metric => metric.Number(IntField, 1)));
         await Assert.That(feed.Devices[NodeKey]).IsEqualTo(new("plant/line1", "Sparkplug B", DeviceStatus.Online, "Edge node", 1, DateTimeOffset.UnixEpoch, string.Empty));
         await Assert.That(feed.Devices[DeviceKey].Model).IsEqualTo("Device");
+        await Assert.That(feed.Find(DeviceKey, Speed)!.Topic).IsEqualTo("spBv1.0/plant/DDATA/line1/pump");
+        await Assert.That(feed.Find(NodeKey, "bdSeq")!.Topic).IsEqualTo("spBv1.0/plant/NDATA/line1");
         Send(feed, "DDATA 2 2", static payload => payload.Metric(string.Empty, 1, 0, static metric => metric.Number(IntField, minusFive)));
         await Assert.That(feed.Find(DeviceKey, Speed)).IsEqualTo(new(Speed, Speed, "Int32", string.Empty, "spBv1.0/plant/DDATA/line1/pump", "-5"));
         Send(feed, "DDEATH 3 3", static _ => { });
@@ -85,7 +87,7 @@ public sealed class SparkplugTests
         await Assert.That(feed.Devices[NodeKey].Note).IsEmpty();
         await Assert.That(feed.Devices[DeviceKey].Note).StartsWith("The birth was not received.");
         Send(feed, "DDATA 3 3", static _ => { });
-        const string lost = "Messages lost according to the sequence numbers: 2";
+        const string lost = "Lost messages: 2 (gaps in the sequence)";
         await Assert.That(feed.Devices[NodeKey].Note).IsEqualTo(lost);
         Send(feed, "NDATA 2 2", static payload => payload.Metric(Speed, null, Int32, static metric => metric.Number(IntField, IntField)));
         Send(feed, "NBIRTH 1 255", static _ => { });
