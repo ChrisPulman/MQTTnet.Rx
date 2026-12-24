@@ -826,6 +826,9 @@ public static class S7PlcBulkMqttExtensions
         {
             ArgumentNullException.ThrowIfNull(value);
             var payload = value.ApplicationMessage.ConvertPayloadToString();
+            var written = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task previous;
+            CancellationToken stopping;
             lock (_gate)
             {
                 if (_disposed)
@@ -833,8 +836,13 @@ public static class S7PlcBulkMqttExtensions
                     return;
                 }
 
-                _pendingWrite = WriteAfterAsync(_pendingWrite, payload, _stopping.Token);
+                previous = _pendingWrite;
+                _pendingWrite = written.Task;
+                stopping = _stopping.Token;
             }
+
+            // The write runs outside the lock, because the parser, the driver and the error callback may dispose this observer on another thread.
+            _ = WriteAfterAsync(previous, written, payload, stopping);
         }
 
         /// <summary>Attaches the MQTT subscription.</summary>
@@ -895,10 +903,11 @@ public static class S7PlcBulkMqttExtensions
 
         /// <summary>Runs one write after the previous queued write completes.</summary>
         /// <param name="previous">The previous queued write.</param>
+        /// <param name="written">Completes when this write has ended.</param>
         /// <param name="payload">The MQTT payload.</param>
         /// <param name="cancellationToken">The cancellation token.</param>
         /// <returns>A task representing the queued write.</returns>
-        private async Task WriteAfterAsync(Task previous, string payload, CancellationToken cancellationToken)
+        private async Task WriteAfterAsync(Task previous, TaskCompletionSource written, string payload, CancellationToken cancellationToken)
         {
             try
             {
@@ -912,6 +921,10 @@ public static class S7PlcBulkMqttExtensions
             catch (Exception error)
             {
                 Errors.Report(error);
+            }
+            finally
+            {
+                written.SetResult();
             }
         }
     }
