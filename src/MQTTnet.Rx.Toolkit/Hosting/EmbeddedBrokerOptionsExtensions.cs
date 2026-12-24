@@ -4,6 +4,8 @@
 
 using System.Net;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using MQTTnet.Rx.Server;
 using MQTTnet.Rx.Toolkit.Models;
 using MQTTnet.Rx.Toolkit.Monitoring;
@@ -27,6 +29,7 @@ internal static class EmbeddedBrokerOptionsExtensions
         /// <param name="certificates">Receives the server certificate, which must stay valid while the broker runs.</param>
         /// <param name="isIPv6Supported">Whether the host supports IPv6.</param>
         /// <returns>The server options.</returns>
+        /// <exception cref="InvalidOperationException">The server certificate cannot be used.</exception>
         internal MqttServerOptions Build(MqttServerOptionsBuilder builder, CertificateSet certificates, bool isIPv6Supported)
         {
             var settings = options.Settings;
@@ -45,7 +48,7 @@ internal static class EmbeddedBrokerOptionsExtensions
                 : builder.WithoutDefaultEndpoint();
             if (settings.Tls is { } tls)
             {
-                var certificate = certificates.LoadPkcs12(tls.CertificatePath, tls.CertificatePassword)[0];
+                var certificate = LoadCertificate(tls, certificates);
                 _ = builder
                     .WithEncryptedEndpoint()
                     .WithEncryptedEndpointPort(tls.Port)
@@ -86,5 +89,30 @@ internal static class EmbeddedBrokerOptionsExtensions
         /// <returns><see langword="true"/> for the unencrypted and the encrypted endpoint.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal bool Uses(int port) => (options.HasPlainEndpoint && port == options.Port) || port == options.Settings.Tls?.Port;
+    }
+
+    /// <summary>Loads the server certificate and explains a failure, because the messages of the cryptographic library omit the cause.</summary>
+    /// <param name="tls">The encrypted endpoint.</param>
+    /// <param name="certificates">Receives the certificate.</param>
+    /// <returns>The certificate with its private key.</returns>
+    /// <exception cref="InvalidOperationException">The certificate file is missing, cannot be read or contains no private key.</exception>
+    private static X509Certificate2 LoadCertificate(BrokerTls tls, CertificateSet certificates)
+    {
+        if (tls.CertificatePath.Length == 0)
+        {
+            throw new InvalidOperationException("The encrypted endpoint needs a certificate file.");
+        }
+
+        try
+        {
+            var certificate = certificates.LoadPkcs12(tls.CertificatePath, tls.CertificatePassword)[0];
+            return certificate.HasPrivateKey
+                ? certificate
+                : throw new InvalidOperationException($"The certificate file has no private key: {tls.CertificatePath}");
+        }
+        catch (CryptographicException exception)
+        {
+            throw new InvalidOperationException($"The certificate file cannot be opened: {exception.GetBaseException().Message}", exception);
+        }
     }
 }

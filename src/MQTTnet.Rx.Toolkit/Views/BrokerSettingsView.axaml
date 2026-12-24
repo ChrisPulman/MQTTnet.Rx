@@ -9,6 +9,7 @@
     </Style>
     <Style Selector="StackPanel.field">
       <Setter Property="Spacing" Value="3" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
     </Style>
     <Style Selector="TextBlock.heading">
       <Setter Property="FontSize" Value="16" />
@@ -73,19 +74,17 @@
             <CheckBox x:Name="BrokerPersistentSessionsCheckBox" IsChecked="{Binding EmbeddedBroker.Settings.PersistentSessions}">
               <TextBlock Text="Keep sessions and their waiting messages while a client is offline" />
             </CheckBox>
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-              <StackPanel Classes="field">
-                <TextBlock Classes="caption" Text="Waiting messages per client" />
-                <NumericUpDown x:Name="BrokerPendingEditor" Value="{Binding EmbeddedBroker.Settings.MaxPendingMessages}" Minimum="1" Maximum="1000000" FormatString="0" />
-              </StackPanel>
-              <StackPanel Classes="field" Grid.Column="1">
-                <TextBlock Classes="caption" Text="When the queue is full" />
-                <ComboBox x:Name="BrokerOverflowSelector" HorizontalAlignment="Stretch" ItemsSource="{Binding EmbeddedBroker.Settings.OverflowStrategies}" SelectedItem="{Binding EmbeddedBroker.Settings.OverflowStrategy, Mode=TwoWay}" />
-              </StackPanel>
-            </Grid>
+            <StackPanel Classes="field">
+              <TextBlock Classes="caption" Text="Waiting messages per client" />
+              <NumericUpDown x:Name="BrokerPendingEditor" Value="{Binding EmbeddedBroker.Settings.MaxPendingMessages}" Minimum="1" Maximum="1000000" FormatString="0" />
+            </StackPanel>
+            <StackPanel Classes="field">
+              <TextBlock Classes="caption" Text="When the queue is full" />
+              <ComboBox x:Name="BrokerOverflowSelector" HorizontalAlignment="Stretch" ItemsSource="{Binding EmbeddedBroker.Settings.OverflowStrategies}" SelectedItem="{Binding EmbeddedBroker.Settings.OverflowStrategy, Mode=TwoWay}" />
+            </StackPanel>
             <StackPanel Classes="field">
               <TextBlock Classes="caption" Text="File for retained messages (JSON)" />
-              <TextBox x:Name="BrokerRetainedFileTextBox" PlaceholderText="Empty: retained messages are lost at the stop" Text="{Binding EmbeddedBroker.Settings.RetainedMessageFile}" />
+              <TextBox x:Name="BrokerRetainedFileTextBox" PlaceholderText="Empty: in memory only" Text="{Binding EmbeddedBroker.Settings.RetainedMessageFile}" />
             </StackPanel>
           </StackPanel>
         </Border>

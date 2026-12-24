@@ -115,6 +115,25 @@ public sealed class BrokerSettingsTests
         await Assert.That(built.PendingMessagesOverflowStrategy).IsEqualTo(MqttPendingMessagesOverflowStrategy.DropNewMessage);
     }
 
+    /// <summary>Checks that an unusable certificate file is explained.</summary>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    public async Task UnusableCertificateIsExplainedAsync()
+    {
+        using var directory = new TemporaryDirectory();
+        using var certificates = new CertificateSet();
+        using var certificate = TestCertificates.CreateServer(null);
+        using var publicPart = X509CertificateLoader.LoadCertificate(certificate.Export(X509ContentType.Cert));
+        var path = directory.CreateFilePath(CertificateFile);
+        await Assert.That(() => Build(string.Empty)).Throws<InvalidOperationException>().WithMessageContaining("needs a certificate file");
+        await Assert.That(() => Build(path)).Throws<InvalidOperationException>().WithMessageContaining(path);
+        await File.WriteAllBytesAsync(path, publicPart.Export(X509ContentType.Pkcs12));
+        await Assert.That(() => Build(path)).Throws<InvalidOperationException>().WithMessageContaining("no private key");
+
+        MqttServerOptions Build(string file) =>
+            CreateOptions(BrokerBindScope.Loopback, null, new(TlsPort, file, string.Empty, false)).Build(new(), certificates, false);
+    }
+
     /// <summary>Checks the description of the endpoints and the ports that belong to the broker.</summary>
     /// <param name="hasTls">Whether the broker has an encrypted endpoint.</param>
     /// <param name="isRequired">Whether the broker accepts only encrypted connections.</param>

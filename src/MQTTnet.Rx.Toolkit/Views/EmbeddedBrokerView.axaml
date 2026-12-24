@@ -136,7 +136,7 @@
               <cc:Button Grid.Column="1" x:Name="ClearProblemsButton" Content="Clear list" IsEnabled="{Binding EmbeddedBroker.Monitor.IsRunning}" Command="{Binding EmbeddedBroker.Monitor.ClearProblemsCommand}" />
             </Grid>
             <TextBlock Grid.Row="1" x:Name="ProblemSummaryTextBlock" Classes="caption" Text="{Binding EmbeddedBroker.Monitor.ProblemSummary}" />
-            <TextBlock Grid.Row="2" Classes="caption" Text="Failed TLS handshakes and broken connections have no client ID. The Log tab shows them as warnings of the source Broker." />
+            <TextBlock Grid.Row="2" Classes="caption" Text="Failed TLS handshakes and broken connections have no client ID. The Log tab shows them with the source Broker." />
             <DataGrid Grid.Row="3" x:Name="BrokerProblemsDataGrid" ItemsSource="{Binding EmbeddedBroker.Monitor.Problems.Rows}" SelectedItem="{Binding EmbeddedBroker.Monitor.Problems.Selected, Mode=TwoWay}">
               <DataGrid.Columns>
                 <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.ProblemTime}" Header="Last seen" Binding="{Binding Data.LastSeen, StringFormat='{}{0:HH:mm:ss}'}" Width="100" />
