@@ -200,6 +200,16 @@ public class ResilientMqttClientOptionsBuilder
         return this;
     }
 
+    /// <summary>Sets the decision to follow a server redirect.</summary>
+    /// <param name="value">Gets the redirect and the current client options. It returns the options for the other server, or
+    /// <see langword="null"/> to stay with the current one.</param>
+    /// <returns>The current builder.</returns>
+    public ResilientMqttClientOptionsBuilder WithServerRedirect(Func<MqttServerRedirect, MqttClientOptions, MqttClientOptions?> value)
+    {
+        _options.ServerRedirectHandler = value;
+        return this;
+    }
+
     /// <summary>Stores the queue in a file that survives a restart of the process.</summary>
     /// <param name="filePath">The path of the file. Give each client its own file.</param>
     /// <returns>The current builder.</returns>

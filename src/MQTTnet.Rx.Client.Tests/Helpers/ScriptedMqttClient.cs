@@ -45,6 +45,9 @@ internal sealed class ScriptedMqttClient : IMqttClient
     /// <inheritdoc/>
     public MqttClientOptions? Options { get; private set; }
 
+    /// <summary>Gets or sets the callback that runs before an attempt starts. Its exception rejects the attempt.</summary>
+    internal Action? BeforeConnect { get; set; }
+
     /// <summary>Gets or sets the function used by <see cref="ConnectAsync"/>.</summary>
     internal Func<MqttClientOptions, CancellationToken, Task<MqttClientConnectResult>>? ConnectHandler { get; set; }
 
@@ -101,6 +104,7 @@ internal sealed class ScriptedMqttClient : IMqttClient
         MqttClientOptions options,
         CancellationToken cancellationToken = default)
     {
+        BeforeConnect?.Invoke();
         Options = options;
         ConnectCount++;
 
@@ -245,6 +249,23 @@ internal sealed class ScriptedMqttClient : IMqttClient
     /// <returns>A task representing the asynchronous event invocation.</returns>
     internal Task RaiseApplicationMessageReceivedAsync(MqttApplicationMessageReceivedEventArgs eventArgs) =>
         ApplicationMessageReceivedAsync?.Invoke(eventArgs) ?? Task.CompletedTask;
+
+    /// <summary>Raises the packet-inspection event when handlers are registered.</summary>
+    /// <param name="eventArgs">The inspected packet.</param>
+    /// <returns>A task representing the asynchronous event invocation.</returns>
+    internal Task RaiseInspectPacketAsync(InspectMqttPacketEventArgs eventArgs) =>
+        _inspectPacketAsync?.Invoke(eventArgs) ?? Task.CompletedTask;
+
+    /// <summary>Raises the disconnected event of a refused connection.</summary>
+    /// <param name="connectResult">The answer of the server.</param>
+    /// <returns>A task representing the asynchronous event invocation.</returns>
+    internal Task RaiseRefusedAsync(MqttClientConnectResult connectResult) => DisconnectedAsync?.Invoke(new(
+        false,
+        connectResult,
+        MqttClientDisconnectReason.NormalDisconnection,
+        null,
+        null,
+        null)) ?? Task.CompletedTask;
 
     /// <summary>Touches otherwise unused interface events so their generated accessors are exercised.</summary>
     internal void TouchAuxiliaryEvents()

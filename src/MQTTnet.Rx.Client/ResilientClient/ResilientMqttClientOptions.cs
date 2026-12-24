@@ -75,6 +75,12 @@ public sealed class ResilientMqttClientOptions
     /// error, an exceeded quota or a used packet identifier. It drops messages that were refused for other reasons.</remarks>
     public Func<MqttClientPublishResult, bool>? ShouldRetryPublish { get; set; }
 
+    /// <summary>Gets or sets the decision to follow a server redirect, or <see langword="null"/> to ignore redirects.</summary>
+    /// <remarks>The handler gets the redirect and the current client options. It returns the options for the other server, or
+    /// <see langword="null"/> to stay with the current one. Check the server reference before you send credentials to it.
+    /// The client uses a temporary redirect for the next attempt and a permanent one until it is stopped.</remarks>
+    public Func<MqttServerRedirect, MqttClientOptions, MqttClientOptions?>? ServerRedirectHandler { get; set; }
+
     /// <summary>Gets or sets the clock for reconnect delays, retry delays and message expiry.</summary>
     public TimeProvider TimeProvider { get; set; } = TimeProvider.System;
 }

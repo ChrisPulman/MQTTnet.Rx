@@ -191,6 +191,8 @@ internal sealed partial class ResilientMqttClient
     {
         // The run must not belong to the callback that started it.
         _callback.Value = null;
+        _failedConnectAttempts = 0;
+        _redirects.Begin(Options!);
         try
         {
             await MaintainConnectionAsync(run.StopToken).ConfigureAwait(false);
@@ -204,6 +206,7 @@ internal sealed partial class ResilientMqttClient
         }
         finally
         {
+            _redirects.End();
             _isStarted = false;
             run.Dispose();
         }

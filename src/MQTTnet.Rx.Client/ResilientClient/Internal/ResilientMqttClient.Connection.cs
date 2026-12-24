@@ -124,13 +124,21 @@ internal sealed partial class ResilientMqttClient
     /// <returns>The answer of the server.</returns>
     private async Task<MqttClientConnectResult> ConnectAsync(CancellationToken cancellationToken)
     {
+        var options = Options!;
         using var connectTimeout = NewTimeoutToken(cancellationToken);
 
         // Handlers of the underlying client run inside this call.
         using var scope = EnterCallback();
-        var connecting = InternalClient.ConnectAsync(Options!.ClientOptions, connectTimeout.Token);
-        scope.MarkAwaited();
-        return await connecting.ConfigureAwait(false);
+        try
+        {
+            var connecting = InternalClient.ConnectAsync(_redirects.GetClientOptions(options), connectTimeout.Token);
+            scope.MarkAwaited();
+            return await connecting.ConfigureAwait(false);
+        }
+        finally
+        {
+            _redirects.CompleteAttempt();
+        }
     }
 
     /// <summary>Gets the delay before the next connection attempt.</summary>
@@ -141,6 +149,11 @@ internal sealed partial class ResilientMqttClient
     {
         var options = Options!;
         _failedConnectAttempts++;
+        if (_redirects.TryApplyRefusal(connectResult, options) && _failedConnectAttempts == 1)
+        {
+            return TimeSpan.Zero;
+        }
+
         if (options.ReconnectPolicy is not { } policy)
         {
             return options.AutoReconnectDelay;

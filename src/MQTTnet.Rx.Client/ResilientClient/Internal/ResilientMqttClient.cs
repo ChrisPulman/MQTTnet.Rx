@@ -62,6 +62,9 @@ internal sealed partial class ResilientMqttClient : Disposable, IResilientMqttCl
     /// <summary>Identifies the callback that the current code runs in.</summary>
     private readonly AsyncLocal<CallbackScope?> _callback = new();
 
+    /// <summary>Remembers the servers that redirects named.</summary>
+    private readonly ServerRedirectState _redirects;
+
     /// <summary>Guards the run and publisher references. It is never held during a wait or a cancellation.</summary>
     private readonly Lock _lifecycleLock = new();
 
@@ -91,6 +94,7 @@ internal sealed partial class ResilientMqttClient : Disposable, IResilientMqttCl
         ArgumentNullException.ThrowIfNull(logger);
 
         _logger = logger.WithSource(nameof(ResilientMqttClient));
+        _redirects = new(InternalClient, _logger);
 
         InternalClient.ApplicationMessageReceivedAsync += HandleApplicationMessageReceivedAsync;
         InternalClient.ConnectedAsync += HandleConnectedAsync;
