@@ -142,8 +142,8 @@ public sealed class MqttServerCapabilitiesTests
     {
         var message = new MqttApplicationMessage { Topic = Topic, Dup = true, Payload = new(new byte[Limit]), QualityOfServiceLevel = qualityOfServiceLevel };
         await using var broker = await LiveMqttBroker.StartAsync();
-        _ = await broker.ConnectClientsAsync();
         var published = broker.BridgeClient.TracePackets().WherePacketType(MqttControlPacketType.Publish).FirstAsync(Timeout);
+        _ = await broker.ConnectClientsAsync();
         message.Dup = false;
         _ = await broker.BridgeClient.PublishAsync(message);
         message.Dup = true;

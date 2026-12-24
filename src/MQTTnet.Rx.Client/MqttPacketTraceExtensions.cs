@@ -21,6 +21,10 @@ namespace MQTTnet.Rx.Client;
 #endif
 
 /// <summary>Decodes inspected MQTT traffic into typed packets.</summary>
+/// <remarks>
+/// Subscribe before the client connects. MQTTnet closes the connection when the first inspection starts while the client
+/// already waits for a packet.
+/// </remarks>
 public static class MqttPacketTraceExtensions
 {
     /// <summary>Provides packet tracing for MQTT clients.</summary>
