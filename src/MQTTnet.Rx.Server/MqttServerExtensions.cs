@@ -243,16 +243,18 @@ public static class MqttServerExtensions
                 handler => server.LoadingRetainedMessageAsync += handler,
                 handler => server.LoadingRetainedMessageAsync -= handler);
 
-        /// <summary>Observes the associated MQTT server event.</summary>
+        /// <summary>Observes that the broker creates a session for a client.</summary>
         /// <returns>An observable event sequence.</returns>
+        /// <remarks>MQTTnet does not say which session it creates, so the event data is empty.</remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<EventArgs> PreparingSession() =>
             CreateObservable.FromAsyncEvent<EventArgs>(
                 handler => server.PreparingSessionAsync += handler,
                 handler => server.PreparingSessionAsync -= handler);
 
-        /// <summary>Observes the associated MQTT server event.</summary>
+        /// <summary>Observes that the broker creates a session for a client.</summary>
         /// <returns>An observable event sequence.</returns>
+        /// <remarks>MQTTnet does not say which session it creates, so the event data is empty.</remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<EventArgs> ObservePreparingSession() =>
             CreateObservable.FromAsyncEventSignal<EventArgs>(

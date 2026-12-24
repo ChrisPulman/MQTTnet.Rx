@@ -153,6 +153,7 @@ public static class MqttServerOperationExtensions
         /// <summary>Gets one retained message when subscribed.</summary>
         /// <param name="topic">The retained-message topic.</param>
         /// <returns>A cold retained-message query.</returns>
+        /// <remarks>The sequence emits <see langword="null"/> when the topic has no retained message.</remarks>
         public IObservable<MqttApplicationMessage> GetRetainedMessage(string topic)
         {
             ArgumentNullException.ThrowIfNull(topic);
@@ -166,6 +167,7 @@ public static class MqttServerOperationExtensions
         /// <summary>Gets one retained message asynchronously.</summary>
         /// <param name="topic">The retained-message topic.</param>
         /// <returns>A cold asynchronous retained-message query.</returns>
+        /// <remarks>The sequence emits <see langword="null"/> when the topic has no retained message.</remarks>
         public IObservableAsync<MqttApplicationMessage> ObserveRetainedMessage(string topic)
         {
             ArgumentNullException.ThrowIfNull(topic);
@@ -199,6 +201,7 @@ public static class MqttServerOperationExtensions
         /// <summary>Gets a session status when subscribed.</summary>
         /// <param name="clientId">The client identifier.</param>
         /// <returns>A cold session query.</returns>
+        /// <remarks>The sequence fails with an <see cref="InvalidOperationException"/> when the client has no session.</remarks>
         public IObservable<MqttSessionStatus> GetSession(string clientId)
         {
             ArgumentNullException.ThrowIfNull(clientId);
@@ -212,6 +215,7 @@ public static class MqttServerOperationExtensions
         /// <summary>Gets a session status asynchronously.</summary>
         /// <param name="clientId">The client identifier.</param>
         /// <returns>A cold asynchronous session query.</returns>
+        /// <remarks>The sequence fails with an <see cref="InvalidOperationException"/> when the client has no session.</remarks>
         public IObservableAsync<MqttSessionStatus> ObserveSession(string clientId)
         {
             ArgumentNullException.ThrowIfNull(clientId);
