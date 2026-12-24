@@ -200,6 +200,13 @@ public class ResilientMqttClientOptionsBuilder
         return this;
     }
 
+    /// <summary>Stores the queue in a file that survives a restart of the process.</summary>
+    /// <param name="filePath">The path of the file. Give each client its own file.</param>
+    /// <returns>The current builder.</returns>
+    /// <exception cref="ArgumentException"><paramref name="filePath"/> is empty.</exception>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public ResilientMqttClientOptionsBuilder WithFileStorage(string filePath) => WithStorage(new FileResilientMqttClientStorage(filePath));
+
     /// <summary>Builds and returns a configured instance of the resilient MQTT client options.</summary>
     /// <returns>A <see cref="ResilientMqttClientOptions"/> instance containing the configured client options.</returns>
     /// <exception cref="InvalidOperationException">Thrown if the client options are not set or are null.</exception>
