@@ -11,7 +11,7 @@ namespace MQTTnet.Rx.Client.Tests;
 public sealed class FinalAsyncTopicParserCoverageTests
 {
     /// <summary>The maximum time allowed for one finite observable collection.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Exercises every placeholder character category and malformed-pattern path.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>

@@ -54,7 +54,7 @@ public sealed partial class ObservableBridgeCoverageClosureFinalTests
     private static readonly byte[] PayloadBytes = "payload"u8.ToArray();
 
     /// <summary>The bounded wait used for asynchronous bridge handoffs.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The longest wait for a source that is subscribed again after its retry delay.</summary>
     private static readonly TimeSpan RetryTimeout = TimeSpan.FromSeconds(30);

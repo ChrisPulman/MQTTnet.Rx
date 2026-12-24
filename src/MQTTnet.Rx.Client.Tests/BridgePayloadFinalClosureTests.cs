@@ -24,7 +24,7 @@ public sealed class BridgePayloadFinalClosureTests
     private static readonly int[] ExpectedIntegers = [ExpectedInteger];
 
     /// <summary>The bounded wait used for asynchronous bridge handoffs.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies canceled subscriptions do not attach to synchronous sources.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>

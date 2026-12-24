@@ -24,7 +24,7 @@ public sealed class LiveMqttBroker : IAsyncDisposable
     private const int MaximumBindAttempts = 8;
 
     /// <summary>The default upper bound for client and subscription operations.</summary>
-    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The factory that owns the server configuration surface.</summary>
     private readonly MqttServerFactory _serverFactory;

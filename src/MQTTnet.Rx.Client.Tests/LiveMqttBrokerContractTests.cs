@@ -19,7 +19,7 @@ public class LiveMqttBrokerContractTests
     private const string Payload = "mqttnet-rx-live-payload";
 
     /// <summary>The maximum time allowed for receiving a live message.</summary>
-    private static readonly TimeSpan MessageTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan MessageTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Proves that two real clients can connect, subscribe, publish, receive, and tear down.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>

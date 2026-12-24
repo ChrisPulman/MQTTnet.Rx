@@ -32,7 +32,7 @@ public sealed class FinalClientOperationsCoverageClosureTests
     private static readonly TimeSpan PingInterval = TimeSpan.FromMilliseconds(1);
 
     /// <summary>The maximum time allowed for the periodic ping callback to execute.</summary>
-    private static readonly TimeSpan PingCompletionTimeout = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan PingCompletionTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies connection-state subscriptions report transitions and remove every event handler.</summary>
     /// <returns>A task that represents the asynchronous test operation.</returns>

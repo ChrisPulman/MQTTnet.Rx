@@ -40,9 +40,6 @@ public sealed partial class MqttdSubscribeCoverageClosureFinalTests
     /// <summary>Defines the discovery expiry period used by the cleanup test.</summary>
     private static readonly TimeSpan DiscoveryExpiry = TimeSpan.FromSeconds(1);
 
-    /// <summary>Defines the bounded delay required for the discovery cleanup tick.</summary>
-    private static readonly TimeSpan DiscoveryCleanupDelay = TimeSpan.FromMilliseconds(2200);
-
     /// <summary>Tests metadata conversion, its failure path, and object string conversion.</summary>
     /// <returns>A task that completes after the converted values have been observed.</returns>
     [Test]
@@ -103,22 +100,23 @@ public sealed partial class MqttdSubscribeCoverageClosureFinalTests
         const string firstTopic = "coverage/discovery/first";
         const string secondTopic = "coverage/discovery/second";
         var client = new MockMqttClient();
+        var time = new SubscriptionTestTimeProvider();
         var updates = new List<IEnumerable<(string Topic, DateTime LastSeen)>>();
         using var subscription = Signal
             .Emit<IMqttClient>(client)
-            .DiscoverTopics(DiscoveryExpiry, TimeProvider.System)
+            .DiscoverTopics(DiscoveryExpiry, time)
             .Subscribe(updates.Add);
         using var defaultExpirySubscription = Signal
             .Emit<IMqttClient>(client)
             .DiscoverTopics((TimeSpan?)null)
             .Subscribe();
-        await Task.Delay(ReleaseDelay);
 
         // Act
         await client.SimulateMessageReceivedAsync(firstTopic, Payload);
         await client.SimulateMessageReceivedAsync(secondTopic, Payload);
         await client.SimulateMessageReceivedAsync(secondTopic, Payload);
-        await Task.Delay(DiscoveryCleanupDelay);
+        time.Advance(DiscoveryExpiry);
+        time.Advance(DiscoveryExpiry);
 
         // Assert
         await Assert.That(updates).Count().IsGreaterThan(1);

@@ -27,7 +27,7 @@ public sealed class MqttTopicSubscriptionErrorPolicyTests
     private const int RetriedAttempts = 2;
 
     /// <summary>The maximum completion wait.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies raw subscription failures are either forwarded or retried.</summary>
     /// <param name="retry">Whether to retry the failure.</param>

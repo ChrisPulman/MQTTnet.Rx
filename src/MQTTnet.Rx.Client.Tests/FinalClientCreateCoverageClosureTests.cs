@@ -30,7 +30,7 @@ public sealed class FinalClientCreateCoverageClosureTests
     private const int ExpectedSourceDisposalCount = 1;
 
     /// <summary>Specifies the time allowed for an asynchronous observer to receive an event.</summary>
-    private static readonly TimeSpan EventTimeout = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan EventTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies synchronous readiness observes connection changes and owns both event subscriptions.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>

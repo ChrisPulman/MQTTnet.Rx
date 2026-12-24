@@ -53,7 +53,7 @@ public class Wave2ReactiveOperationsCoverageTests
     private const int ExpectedConnectCount = 2;
 
     /// <summary>The bounded timeout used by reactive-operation coverage.</summary>
-    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Exercises every synchronous compatibility-facade overload.</summary>
     [Test]

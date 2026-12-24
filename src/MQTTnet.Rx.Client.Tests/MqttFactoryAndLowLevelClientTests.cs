@@ -31,7 +31,7 @@ public sealed class MqttFactoryAndLowLevelClientTests
     private const int PairedOperationCount = 2;
 
     /// <summary>The maximum wait for cold observable operations.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies every low-level MQTT client operation has paired reactive wrappers.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>

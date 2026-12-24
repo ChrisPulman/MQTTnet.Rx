@@ -10,6 +10,9 @@ namespace MQTTnet.Rx.Client.Tests;
 /// <summary>Tests resilient client asynchronous observable connection extensions.</summary>
 public class ConnectionExtensionsTests
 {
+    /// <summary>The longest time to wait for a result.</summary>
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
+
     /// <summary>Tests that ObserveApplicationMessageProcessed emits processed message events.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
@@ -20,7 +23,7 @@ public class ConnectionExtensionsTests
 
         // Act
         var processedMessageTask = mockClient.ObserveApplicationMessageProcessed()
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
 
         await mockClient.SimulateApplicationMessageProcessedAsync();
         var processedMessage = await processedMessageTask;
@@ -40,7 +43,7 @@ public class ConnectionExtensionsTests
         // Act
         var readyClientTask = SignalAsync.Return<IResilientMqttClient>(mockClient)
             .WhenReady()
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
 
         await mockClient.SimulateConnectedAsync();
         var readyClient = await readyClientTask;

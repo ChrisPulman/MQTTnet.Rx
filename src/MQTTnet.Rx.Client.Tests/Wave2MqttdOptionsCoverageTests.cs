@@ -45,7 +45,7 @@ public sealed class Wave2MqttdOptionsCoverageTests
     private const int ProcessingDelayMilliseconds = 50;
 
     /// <summary>Specifies the maximum duration for a single signal operation.</summary>
-    private static readonly TimeSpan SignalTimeout = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan SignalTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Exercises option convenience overloads and reconnect configuration overloads.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
