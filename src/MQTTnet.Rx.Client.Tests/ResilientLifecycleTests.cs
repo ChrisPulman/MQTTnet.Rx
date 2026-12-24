@@ -20,6 +20,9 @@ namespace MQTTnet.Rx.Client.Tests;
 [NotInParallel]
 public sealed class ResilientLifecycleTests
 {
+    /// <summary>The number of connections of a client that was started twice.</summary>
+    private const int RestoredConnectCount = 2;
+
     /// <summary>The topic of the tests.</summary>
     private const string Topic = "lifecycle/topic";
 
@@ -277,6 +280,36 @@ public sealed class ResilientLifecycleTests
 
         await Assert.That(client.IsConnected).IsFalse();
         await Assert.That(transport.DisconnectCount).IsEqualTo(1);
+    }
+
+    /// <summary>A start during a stop waits until the client has stopped and then starts it again.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task StartAsync_WaitsForARunningStopAsync()
+    {
+        using var transport = new ScriptedMqttClient();
+        using var client = Support.CreateClient(transport);
+        var disconnecting = Support.CreateSignal();
+        var release = Support.CreateSignal();
+        transport.DisconnectHandler = async (_, _) =>
+        {
+            _ = disconnecting.TrySetResult();
+            await release.Task;
+        };
+        await client.StartAsync(Support.CreateOptions());
+        await Support.WaitUntilAsync(() => client.IsConnected);
+
+        var stopping = client.StopAsync();
+        await disconnecting.Task.WaitAsync(Support.OperationTimeout);
+        var starting = client.StartAsync(Support.CreateOptions());
+        var hasWaited = !starting.IsCompleted;
+        release.SetResult();
+        await Task.WhenAll(stopping, starting).WaitAsync(Support.OperationTimeout);
+        await Support.WaitUntilAsync(() => client.IsConnected);
+
+        await Assert.That(hasWaited).IsTrue();
+        await Assert.That(client.IsStarted).IsTrue();
+        await Assert.That(transport.ConnectCount).IsEqualTo(RestoredConnectCount);
     }
 
     /// <summary>A failed load keeps the messages that were queued before and allows another start.</summary>

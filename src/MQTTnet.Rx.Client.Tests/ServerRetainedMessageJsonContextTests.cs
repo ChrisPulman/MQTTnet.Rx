@@ -83,6 +83,13 @@ public sealed class ServerRetainedMessageJsonContextTests
         {
             values[property.Name] = property.Get!(Message);
             await Assert.That(property.AttributeProvider).IsNotNull();
+#if !NET11_0_OR_GREATER
+            if (property.Name is nameof(Message.CorrelationData) or nameof(Message.Payload) or nameof(Message.UserProperties))
+            {
+                // The generator of .NET 10 sets init-only members only while it creates an object.
+                await Assert.That(() => property.Set!(new MqttRetainedMessageModel(), null)).Throws<InvalidOperationException>();
+            }
+#endif
         }
 
         await Assert.That(values).IsEquivalentTo(new Dictionary<string, object?>(StringComparer.Ordinal)
