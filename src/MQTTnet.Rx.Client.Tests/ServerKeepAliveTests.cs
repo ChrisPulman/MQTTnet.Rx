@@ -95,7 +95,7 @@ public sealed class ServerKeepAliveTests
         }
 
         await Assert.That(options.KeepAlivePeriod).IsEqualTo(TimeSpan.FromSeconds(Demanded));
-        await client.DisconnectAsync();
+        await ServerTestSupport.DisconnectAsync(broker.Server, client);
         _ = await client.ConnectAsync(options);
 
         await Assert.That(options.KeepAlivePeriod).IsEqualTo(LongPeriod);
@@ -117,7 +117,7 @@ public sealed class ServerKeepAliveTests
         }
 
         options.KeepAlivePeriod = LongPeriod;
-        await client.DisconnectAsync();
+        await ServerTestSupport.DisconnectAsync(broker.Server, client);
         _ = await client.ConnectAsync(options);
 
         await Assert.That(options.KeepAlivePeriod).IsEqualTo(LongPeriod);

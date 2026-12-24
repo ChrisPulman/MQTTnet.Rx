@@ -54,7 +54,7 @@ public sealed class ClientCredentialsTests
         for (var connection = 0; connection < Connections; connection++)
         {
             _ = await client.ConnectAsync(options);
-            await client.DisconnectAsync();
+            await ServerTestSupport.DisconnectAsync(broker.Server, client);
         }
 
         await Assert.That(credentials).IsEquivalentTo(["user-1:token-1", "user-2:token-2"]);

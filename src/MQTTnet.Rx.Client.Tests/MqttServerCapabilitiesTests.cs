@@ -143,7 +143,7 @@ public sealed class MqttServerCapabilitiesTests
             : clients.WithClientOptions(options).ServerCapabilities()).Subscribe(recorder);
 
         _ = await recorder.WaitForCountAsync(1);
-        await client.DisconnectAsync();
+        await ServerTestSupport.DisconnectAsync(broker.Server, client);
         _ = await client.ConnectAsync(options);
         var capabilities = await recorder.WaitForCountAsync(Two);
 

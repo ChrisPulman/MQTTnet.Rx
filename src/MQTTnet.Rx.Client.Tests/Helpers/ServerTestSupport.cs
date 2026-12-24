@@ -127,6 +127,30 @@ internal static class ServerTestSupport
         return (await started.Task.WaitAsync(Timeout).ConfigureAwait(false), subscription);
     }
 
+    /// <summary>Disconnects a client and waits until the broker has released its session.</summary>
+    /// <param name="server">The broker.</param>
+    /// <param name="client">The client.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    /// The broker releases sessions by client identifier. A client that connects again before the release would lose its new
+    /// session.
+    /// </remarks>
+    internal static async Task DisconnectAsync(MqttServer server, IMqttClient client)
+    {
+        var released = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        server.ClientDisconnectedAsync += eventArgs =>
+        {
+            if (eventArgs.ClientId == client.Options.ClientId)
+            {
+                _ = released.TrySetResult();
+            }
+
+            return Task.CompletedTask;
+        };
+        await client.DisconnectAsync().ConfigureAwait(false);
+        await released.Task.WaitAsync(Timeout).ConfigureAwait(false);
+    }
+
     /// <summary>Waits until a condition holds.</summary>
     /// <param name="condition">The condition.</param>
     /// <returns>A task that completes when the condition holds.</returns>
