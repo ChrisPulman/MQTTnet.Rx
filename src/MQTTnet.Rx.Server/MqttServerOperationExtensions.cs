@@ -4,6 +4,7 @@
 
 using System.Runtime.CompilerServices;
 using MQTTnet.Packets;
+using MQTTnet.Protocol;
 using MQTTnet.Server;
 
 #if REACTIVE_SHIM
@@ -38,6 +39,36 @@ public static class MqttServerOperationExtensions
                 var operation = server.DeleteRetainedMessagesAsync();
                 return operation.WaitAsync(cancellationToken);
             });
+
+        /// <summary>Disconnects a client with a normal reason code when subscribed.</summary>
+        /// <param name="clientId">The client identifier.</param>
+        /// <returns>A cold disconnect operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservable<RxVoid> DisconnectClient(string clientId) =>
+            server.DisconnectClient(clientId, MqttDisconnectReasonCode.NormalDisconnection);
+
+        /// <summary>Disconnects a client when subscribed.</summary>
+        /// <param name="clientId">The client identifier.</param>
+        /// <param name="reasonCode">The reason that an MQTT 5 client receives.</param>
+        /// <returns>A cold disconnect operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservable<RxVoid> DisconnectClient(string clientId, MqttDisconnectReasonCode reasonCode) =>
+            server.DisconnectClient(clientId, new MqttServerClientDisconnectOptions { ReasonCode = reasonCode });
+
+        /// <summary>Disconnects a client with a normal reason code through an asynchronous observable.</summary>
+        /// <param name="clientId">The client identifier.</param>
+        /// <returns>A cold asynchronous disconnect operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<RxVoid> ObserveDisconnectClient(string clientId) =>
+            server.ObserveDisconnectClient(clientId, MqttDisconnectReasonCode.NormalDisconnection);
+
+        /// <summary>Disconnects a client through an asynchronous observable.</summary>
+        /// <param name="clientId">The client identifier.</param>
+        /// <param name="reasonCode">The reason that an MQTT 5 client receives.</param>
+        /// <returns>A cold asynchronous disconnect operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<RxVoid> ObserveDisconnectClient(string clientId, MqttDisconnectReasonCode reasonCode) =>
+            server.ObserveDisconnectClient(clientId, new MqttServerClientDisconnectOptions { ReasonCode = reasonCode });
 
         /// <summary>Disconnects a client when subscribed.</summary>
         /// <param name="clientId">The client identifier.</param>
@@ -311,6 +342,26 @@ public static class MqttServerOperationExtensions
             var builder = new MqttServerStopOptionsBuilder();
             configure(builder);
             return server.ObserveStop(builder.Build());
+        }
+
+        /// <summary>Subscribes a client to one topic with quality of service level 0 when subscribed.</summary>
+        /// <param name="clientId">The client identifier.</param>
+        /// <param name="topic">The topic, which can contain wildcards.</param>
+        /// <returns>A cold subscribe operation.</returns>
+        public IObservable<RxVoid> SubscribeClient(string clientId, string topic)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(topic);
+            return server.SubscribeClient(clientId, [new MqttTopicFilter { Topic = topic }]);
+        }
+
+        /// <summary>Subscribes a client to one topic with quality of service level 0 asynchronously.</summary>
+        /// <param name="clientId">The client identifier.</param>
+        /// <param name="topic">The topic, which can contain wildcards.</param>
+        /// <returns>A cold asynchronous subscribe operation.</returns>
+        public IObservableAsync<RxVoid> ObserveSubscribeClient(string clientId, string topic)
+        {
+            ArgumentException.ThrowIfNullOrEmpty(topic);
+            return server.ObserveSubscribeClient(clientId, [new MqttTopicFilter { Topic = topic }]);
         }
 
         /// <summary>Subscribes a client to topic filters when subscribed.</summary>
