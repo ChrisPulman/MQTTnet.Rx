@@ -101,7 +101,7 @@ public static class MqttServerRedirectExtensions
         public bool TryGetServerRedirect([NotNullWhen(true)] out MqttServerRedirect? redirect)
         {
             ArgumentNullException.ThrowIfNull(exception);
-            return ServerRedirectReader.TryRead((int?)exception.ReasonCode ?? 0, exception.ServerReference, out redirect);
+            return ServerRedirectReader.TryRead((int)exception.ReasonCode.GetValueOrDefault(), exception.ServerReference, out redirect);
         }
     }
 }

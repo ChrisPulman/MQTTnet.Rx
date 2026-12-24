@@ -24,7 +24,7 @@ internal sealed class StoredMessage
     public DateTimeOffset? EnqueuedAt { get; init; }
 
     /// <summary>Gets the payload.</summary>
-    public byte[]? Payload { get; init; }
+    public required byte[] Payload { get; init; }
 
     /// <summary>Gets the quality of service.</summary>
     public MqttQualityOfServiceLevel QualityOfServiceLevel { get; init; }
@@ -86,7 +86,7 @@ internal sealed class StoredMessage
         ApplicationMessage = new()
         {
             Topic = Topic,
-            Payload = new(Payload ?? []),
+            Payload = new(Payload),
             QualityOfServiceLevel = QualityOfServiceLevel,
             Retain = Retain,
             PayloadFormatIndicator = PayloadFormatIndicator,

@@ -67,19 +67,15 @@ internal sealed class ResilientMessageQueue
         }
     }
 
-    /// <summary>Removes the oldest message.</summary>
-    /// <returns>The removed message, or <see langword="null"/> when the queue is empty.</returns>
-    internal ResilientMqttApplicationMessage? RemoveOldest()
+    /// <summary>Removes the oldest message of a queue that is not empty.</summary>
+    /// <returns>The removed message.</returns>
+    internal ResilientMqttApplicationMessage RemoveOldest()
     {
         lock (_gate)
         {
-            if (_messages.First is not { } oldest)
-            {
-                return null;
-            }
-
+            var oldest = _messages.First!.Value;
             _messages.RemoveFirst();
-            return oldest.Value;
+            return oldest;
         }
     }
 

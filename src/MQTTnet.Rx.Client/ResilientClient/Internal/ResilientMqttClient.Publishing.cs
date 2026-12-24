@@ -184,7 +184,7 @@ internal sealed partial class ResilientMqttClient
         }
 
         _failedPublishAttempts++;
-        var limit = Options?.MaxPublishAttempts ?? 0;
+        var limit = Options!.MaxPublishAttempts;
         return limit > 0 && _failedPublishAttempts >= limit;
     }
 
@@ -198,7 +198,7 @@ internal sealed partial class ResilientMqttClient
             return;
         }
 
-        var minimumSize = message.Payload.Length + Encoding.UTF8.GetByteCount(message.Topic ?? string.Empty);
+        var minimumSize = message.Payload.Length + Encoding.UTF8.GetByteCount(message.Topic);
         if (minimumSize > _maximumPacketSize)
         {
             throw new MqttProtocolViolationException(

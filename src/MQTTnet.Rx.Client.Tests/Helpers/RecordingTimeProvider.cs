@@ -13,6 +13,9 @@ internal sealed class RecordingTimeProvider : TimeProvider
     /// <summary>The requested delays.</summary>
     private readonly ConcurrentQueue<TimeSpan> _delays = new();
 
+    /// <summary>Indicates whether the next timer fails.</summary>
+    private bool _failsNextTimer;
+
     /// <summary>Gets or sets the current time.</summary>
     internal DateTimeOffset UtcNow { get; set; } = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
 
@@ -23,8 +26,17 @@ internal sealed class RecordingTimeProvider : TimeProvider
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
         _delays.Enqueue(dueTime);
+        if (Interlocked.Exchange(ref _failsNextTimer, false))
+        {
+            throw new InvalidOperationException("scripted timer failure");
+        }
+
         return System.CreateTimer(callback, state, TimeSpan.Zero, period);
     }
+
+    /// <summary>Lets the next timer fail.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void FailNextTimer() => Volatile.Write(ref _failsNextTimer, true);
 
     /// <summary>Gets the requested delays.</summary>
     /// <returns>The delays in request order.</returns>

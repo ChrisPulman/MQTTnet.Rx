@@ -118,7 +118,7 @@ public sealed class ResilientClientExtensionTests
         using var observedPackets = client.ObserveInspectPacket().ToObservable().Subscribe(_ => events.Enqueue("packet"));
         var data = new MqttEnhancedAuthenticationExchangeData();
 
-        await transport.RaiseConnectingAsync();
+        await transport.RaiseConnectionAttemptAsync();
         await Support.WaitUntilAsync(() => events.Count == Forms / QueuedMessages);
         await transport.RaiseInspectPacketAsync(new(MqttPacketFlowDirection.Inbound, []));
         await Support.WaitUntilAsync(() => events.Count == Forms);

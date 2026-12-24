@@ -210,6 +210,37 @@ public sealed class ResilientQueueDeliveryTests
         await Assert.That(storage.GetTopics()).IsEqualTo(string.Empty);
     }
 
+    /// <summary>A message that the queue drops while it is sent does not remove another message.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task OverflowDuringAPublication_KeepsTheNewMessageAsync()
+    {
+        using var transport = new ScriptedMqttClient();
+        using var client = Support.CreateClient(transport);
+        var publishing = Support.CreateSignal();
+        var release = Support.CreateSignal();
+        transport.PublishHandler = async (_, _) =>
+        {
+            _ = publishing.TrySetResult();
+            await release.Task;
+            return Support.CreatePublishResult(MqttClientPublishReasonCode.Success);
+        };
+
+        await client.StartAsync(Support.CreateOptions(static options =>
+        {
+            options.MaxPendingMessages = 1;
+            options.PendingMessagesOverflowStrategy = MqttPendingMessagesOverflowStrategy.DropOldestQueuedMessage;
+        }));
+        await client.EnqueueAsync(Support.CreateMessage(First));
+        await publishing.Task.WaitAsync(Support.OperationTimeout);
+        await client.EnqueueAsync(Support.CreateMessage(Second));
+        release.SetResult();
+        await Support.WaitUntilAsync(() => client.PendingApplicationMessagesCount == 0);
+        await client.StopAsync();
+
+        await Assert.That(Support.GetPublishedTopics(transport)).IsEqualTo($"{First},{Second}");
+    }
+
     /// <summary>A storage that cannot remove a published message does not end the publisher.</summary>
     /// <returns>The test task.</returns>
     [Test]

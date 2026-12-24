@@ -109,10 +109,10 @@ internal sealed partial class ResilientMqttClient
         }
 
         List<ResilientMqttApplicationMessage> skippedMessages = [];
-        while (_messageQueue.Count >= options.MaxPendingMessages && _messageQueue.RemoveOldest() is { } oldest)
+        while (_messageQueue.Count >= options.MaxPendingMessages)
         {
             _logger.Verbose("Removed oldest application message from internal queue because it is full.");
-            skippedMessages.Add(oldest);
+            skippedMessages.Add(_messageQueue.RemoveOldest());
         }
 
         _messageQueue.Enqueue(message);

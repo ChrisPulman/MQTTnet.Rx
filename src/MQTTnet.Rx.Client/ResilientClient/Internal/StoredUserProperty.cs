@@ -18,7 +18,7 @@ internal sealed class StoredUserProperty
     public required string Name { get; init; }
 
     /// <summary>Gets the UTF-8 bytes of the value.</summary>
-    public byte[]? Value { get; init; }
+    public required byte[] Value { get; init; }
 
     /// <summary>Describes a user property.</summary>
     /// <param name="property">The user property.</param>
@@ -30,5 +30,5 @@ internal sealed class StoredUserProperty
     /// <summary>Restores the user property.</summary>
     /// <returns>The user property.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal MqttUserProperty ToProperty() => new(Name, Value ?? ReadOnlyMemory<byte>.Empty);
+    internal MqttUserProperty ToProperty() => new(Name, Value);
 }

@@ -74,6 +74,7 @@ public sealed class ResilientClientContractTests
         await Assert.That(options.ShouldRetryPublish).IsSameReferenceAs(shouldRetry);
         await Assert.That(options.ServerRedirectHandler).IsSameReferenceAs(follow);
         await Assert.That(options.TimeProvider).IsSameReferenceAs(timeProvider);
+        await Assert.That(static () => new ResilientMqttClientOptionsBuilder().WithTimeProvider(null!)).Throws<ArgumentNullException>();
     }
 
     /// <summary>An implementation without the newer members keeps working through the default ones.</summary>
@@ -88,6 +89,7 @@ public sealed class ResilientClientContractTests
 
         await client.StartAsync(Support.CreateOptions(), token);
         await Assert.That(client.IsStarted).IsTrue();
+        await client.PingAsync();
         await client.EnqueueAsync(message, token);
         await client.EnqueueAsync(new ResilientMqttApplicationMessage { ApplicationMessage = message }, token);
         await client.SubscribeAsync([new() { Topic = Topic }], token);

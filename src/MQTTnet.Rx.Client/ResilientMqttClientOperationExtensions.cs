@@ -26,38 +26,38 @@ public static class ResilientMqttClientOperationExtensions
     {
         /// <summary>Enqueues an application message when subscribed.</summary>
         /// <param name="message">The application message.</param>
-        /// <returns>A cold enqueue operation.</returns>
+        /// <returns>A cold enqueue operation. Disposing the subscription does not withdraw the message.</returns>
         public IObservable<RxUnit> Enqueue(MqttApplicationMessage message)
         {
             ArgumentNullException.ThrowIfNull(message);
-            return FromTask(cancellationToken => client.EnqueueAsync(message, cancellationToken));
+            return FromUncancelableTask(() => client.EnqueueAsync(message));
         }
 
         /// <summary>Enqueues a resilient application message when subscribed.</summary>
         /// <param name="message">The resilient application message.</param>
-        /// <returns>A cold enqueue operation.</returns>
+        /// <returns>A cold enqueue operation. Disposing the subscription does not withdraw the message.</returns>
         public IObservable<RxUnit> Enqueue(ResilientMqttApplicationMessage message)
         {
             ArgumentNullException.ThrowIfNull(message);
-            return FromTask(cancellationToken => client.EnqueueAsync(message, cancellationToken));
+            return FromUncancelableTask(() => client.EnqueueAsync(message));
         }
 
         /// <summary>Enqueues an application message through an asynchronous observable.</summary>
         /// <param name="message">The application message.</param>
-        /// <returns>A cold asynchronous enqueue operation.</returns>
+        /// <returns>A cold asynchronous enqueue operation. Disposing the subscription does not withdraw the message.</returns>
         public IObservableAsync<RxUnit> ObserveEnqueue(MqttApplicationMessage message)
         {
             ArgumentNullException.ThrowIfNull(message);
-            return FromTaskSignal(cancellationToken => client.EnqueueAsync(message, cancellationToken));
+            return FromUncancelableTaskSignal(() => client.EnqueueAsync(message));
         }
 
         /// <summary>Enqueues a resilient application message through an asynchronous observable.</summary>
         /// <param name="message">The resilient application message.</param>
-        /// <returns>A cold asynchronous enqueue operation.</returns>
+        /// <returns>A cold asynchronous enqueue operation. Disposing the subscription does not withdraw the message.</returns>
         public IObservableAsync<RxUnit> ObserveEnqueue(ResilientMqttApplicationMessage message)
         {
             ArgumentNullException.ThrowIfNull(message);
-            return FromTaskSignal(cancellationToken => client.EnqueueAsync(message, cancellationToken));
+            return FromUncancelableTaskSignal(() => client.EnqueueAsync(message));
         }
 
         /// <summary>Sends a ping when subscribed.</summary>
@@ -294,6 +294,12 @@ public static class ResilientMqttClientOperationExtensions
         return builder.Build();
     }
 
+    /// <summary>Wraps a task that cannot be canceled as a cold observable operation.</summary>
+    /// <param name="operation">The task factory.</param>
+    /// <returns>A cold observable operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<RxUnit> FromUncancelableTask(Func<Task> operation) => FromTask(_ => operation());
+
     /// <summary>Wraps a task as a cold observable operation.</summary>
     /// <param name="operation">The task factory.</param>
     /// <returns>A cold observable operation.</returns>
@@ -303,6 +309,12 @@ public static class ResilientMqttClientOperationExtensions
         await operation(cancellationToken).ConfigureAwait(false);
         return RxUnit.Default;
     });
+
+    /// <summary>Wraps a task that cannot be canceled as a cold asynchronous observable operation.</summary>
+    /// <param name="operation">The task factory.</param>
+    /// <returns>A cold asynchronous observable operation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservableAsync<RxUnit> FromUncancelableTaskSignal(Func<Task> operation) => FromTaskSignal(_ => operation());
 
     /// <summary>Wraps a task as a cold asynchronous observable operation.</summary>
     /// <param name="operation">The task factory.</param>

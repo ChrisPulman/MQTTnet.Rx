@@ -33,8 +33,14 @@ public sealed class ResilientPublishPolicyTests
     /// <summary>The largest packet that the scripted server accepts.</summary>
     private const uint MaximumPacketSize = 64;
 
+    /// <summary>A reason code that MQTT does not define for publications.</summary>
+    private const int UnknownReasonCode = 130;
+
     /// <summary>The delay between two attempts.</summary>
     private static readonly TimeSpan RetryDelay = TimeSpan.FromHours(1);
+
+    /// <summary>The scripted connection loss.</summary>
+    private static readonly MqttCommunicationException ConnectionLoss = new("scripted loss");
 
     /// <summary>A refusal that repeats with each attempt drops the message at once.</summary>
     /// <param name="reasonCode">The refusal.</param>
@@ -43,6 +49,7 @@ public sealed class ResilientPublishPolicyTests
     [Arguments(MqttClientPublishReasonCode.NotAuthorized)]
     [Arguments(MqttClientPublishReasonCode.TopicNameInvalid)]
     [Arguments(MqttClientPublishReasonCode.PayloadFormatInvalid)]
+    [Arguments((MqttClientPublishReasonCode)UnknownReasonCode)]
     public async Task PermanentRefusal_DropsTheMessageAsync(MqttClientPublishReasonCode reasonCode)
     {
         using var run = new ScriptedRun();
@@ -111,7 +118,7 @@ public sealed class ResilientPublishPolicyTests
     {
         using var run = new ScriptedRun();
         run.Transport.PublishHandler = static (message, _) => message.Topic == Failing
-            ? Task.FromException<MqttClientPublishResult>(new MqttCommunicationException("scripted failure"))
+            ? Task.FromException<MqttClientPublishResult>(ConnectionLoss)
             : Task.FromResult(Support.CreatePublishResult(MqttClientPublishReasonCode.Success));
 
         await run.PublishBothAsync(Support.CreateOptions(static options =>
@@ -132,7 +139,7 @@ public sealed class ResilientPublishPolicyTests
         using var run = new ScriptedRun();
         run.Transport.PublishHandler = (_, _) => run.Transport.PublishedMessages.Count % AttemptLimit == 0
             ? Task.FromResult(Support.CreatePublishResult(MqttClientPublishReasonCode.Success))
-            : Task.FromException<MqttClientPublishResult>(new MqttCommunicationException("scripted failure"));
+            : Task.FromException<MqttClientPublishResult>(ConnectionLoss);
 
         await run.PublishBothAsync(Support.CreateOptions(static options =>
         {
@@ -245,7 +252,7 @@ public sealed class ResilientPublishPolicyTests
     {
         using var run = new ScriptedRun();
         run.Transport.PublishHandler = static (message, _) => message.Topic == Failing
-            ? Task.FromException<MqttClientPublishResult>(new MqttCommunicationException("scripted loss"))
+            ? Task.FromException<MqttClientPublishResult>(ConnectionLoss)
             : Task.FromResult(Support.CreatePublishResult(MqttClientPublishReasonCode.Success));
         var message = new ResilientMqttApplicationMessage { ApplicationMessage = new() { Topic = Failing, QualityOfServiceLevel = MqttQualityOfServiceLevel.AtMostOnce } };
 
@@ -253,6 +260,54 @@ public sealed class ResilientPublishPolicyTests
 
         await Assert.That(run.GetPublishedTopics()).IsEqualTo($"{Failing},{Following}");
         await Assert.That(run.GetSkipped()).IsEqualTo($"{Failing}:{ApplicationMessageSkipReason.Undeliverable}");
+    }
+
+    /// <summary>A failing clock does not end the publications.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task FailingRetryDelay_DoesNotEndThePublicationsAsync()
+    {
+        var timeProvider = new RecordingTimeProvider();
+        timeProvider.FailNextTimer();
+        using var run = new ScriptedRun();
+        run.Transport.PublishHandler = (_, _) => run.Transport.PublishedMessages.Count == 1
+            ? Task.FromException<MqttClientPublishResult>(ConnectionLoss)
+            : Task.FromResult(Support.CreatePublishResult(MqttClientPublishReasonCode.Success));
+
+        await run.PublishBothAsync(Support.CreateOptions(options => options.TimeProvider = timeProvider));
+
+        await Assert.That(run.GetPublishedTopics()).IsEqualTo($"{Failing},{Failing},{Following}");
+    }
+
+    /// <summary>The details of a processed message show whether the server accepted it.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task ProcessedMessage_IsSuccessfulOnlyWithAnAcceptedAnswerAsync()
+    {
+        var message = Support.CreateMessage(Failing);
+        var accepted = Support.CreatePublishResult(MqttClientPublishReasonCode.NoMatchingSubscribers);
+        var refused = Support.CreatePublishResult(MqttClientPublishReasonCode.QuotaExceeded);
+
+        await Assert.That(new ApplicationMessageProcessedEventArgs(message, null, accepted).IsSuccess).IsTrue();
+        await Assert.That(new ApplicationMessageProcessedEventArgs(message, null, refused).IsSuccess).IsFalse();
+        await Assert.That(new ApplicationMessageProcessedEventArgs(message, null).IsSuccess).IsFalse();
+        await Assert.That(new ApplicationMessageProcessedEventArgs(message, new InvalidOperationException(), accepted).IsSuccess).IsFalse();
+    }
+
+    /// <summary>The refusal describes the answer of the server.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task PublishRejectedException_DescribesTheRefusalAsync()
+    {
+        var cause = new InvalidOperationException("cause");
+        var described = new MqttPublishRejectedException(Support.CreatePublishResult(MqttClientPublishReasonCode.NotAuthorized));
+        var undescribed = new MqttPublishRejectedException(new MqttClientPublishResult(1, MqttClientPublishReasonCode.NotAuthorized, null, []));
+
+        await Assert.That(described.Message).IsEqualTo("The broker refused the message: NotAuthorized (scripted reason).");
+        await Assert.That(undescribed.Message).IsEqualTo("The broker refused the message: NotAuthorized.");
+        await Assert.That(new MqttPublishRejectedException().PublishResult).IsNull();
+        await Assert.That(new MqttPublishRejectedException("text").Message).IsEqualTo("text");
+        await Assert.That(new MqttPublishRejectedException("text", cause).InnerException).IsSameReferenceAs(cause);
     }
 
     /// <summary>Fails for the first topic.</summary>

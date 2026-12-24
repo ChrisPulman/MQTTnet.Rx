@@ -11,6 +11,9 @@ namespace MQTTnet.Rx.Client.ResilientClient.Internal;
 #endif
 
 /// <summary>Provides the JSON metadata of the queue file, which works without reflection.</summary>
-[JsonSourceGenerationOptions(DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault, RespectNullableAnnotations = true)]
+[JsonSourceGenerationOptions(
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingDefault,
+    GenerationMode = JsonSourceGenerationMode.Metadata,
+    RespectNullableAnnotations = true)]
 [JsonSerializable(typeof(StoredMessageQueue))]
 internal sealed partial class QueueStorageJsonContext : JsonSerializerContext;

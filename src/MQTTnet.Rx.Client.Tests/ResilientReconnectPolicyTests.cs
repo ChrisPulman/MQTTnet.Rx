@@ -145,6 +145,38 @@ public sealed class ResilientReconnectPolicyTests
         await Assert.That(timeProvider.GetDelays()).IsEqualTo("01:00:00");
     }
 
+    /// <summary>A failing clock does not end the attempts.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task FailingClock_DoesNotEndTheAttemptsAsync()
+    {
+        var timeProvider = new RecordingTimeProvider();
+        timeProvider.FailNextTimer();
+        using var transport = new ScriptedMqttClient();
+        transport.ConnectHandler = (_, _) => transport.ConnectCount == 1
+            ? Task.FromException<MqttClientConnectResult>(Outage)
+            : Task.FromResult(new MqttClientConnectResult());
+        using var client = Support.CreateClient(transport);
+
+        await client.StartAsync(CreateOptions(null, timeProvider));
+        await Support.WaitUntilAsync(() => client.IsConnected);
+        await client.StopAsync();
+
+        await Assert.That(transport.ConnectCount).IsEqualTo(1 + 1);
+    }
+
+    /// <summary>The details of a failure without retry information use neutral values.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task FailureWithoutRetryDetails_UsesNeutralValuesAsync()
+    {
+        var args = new ConnectingFailedEventArgs(null, Outage);
+
+        await Assert.That(args.Exception).IsSameReferenceAs(Outage);
+        await Assert.That(args.Attempt).IsEqualTo(0);
+        await Assert.That(args.RetryDelay).IsNull();
+    }
+
     /// <summary>Creates options with a policy.</summary>
     /// <param name="policy">The policy.</param>
     /// <param name="timeProvider">The clock.</param>
