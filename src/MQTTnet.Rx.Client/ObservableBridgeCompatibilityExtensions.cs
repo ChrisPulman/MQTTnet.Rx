@@ -24,7 +24,14 @@ public static class ObservableBridgeCompatibilityExtensions
     {
         /// <summary>Converts a System.Reactive observable to an asynchronous observable.</summary>
         /// <returns>An asynchronous observable that mirrors the source.</returns>
-        public IObservableAsync<T> ToSignal()
+        /// <remarks>Values wait in memory without a limit while the asynchronous observer is busy.</remarks>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<T> ToSignal() => source.ToSignal(null);
+
+        /// <summary>Converts a System.Reactive observable to an asynchronous observable that limits waiting values.</summary>
+        /// <param name="limit">Limits the waiting values, or <see langword="null"/> for no limit.</param>
+        /// <returns>An asynchronous observable that mirrors the accepted values of the source.</returns>
+        internal IObservableAsync<T> ToSignal(BridgeLimit<T>? limit)
         {
             ArgumentNullException.ThrowIfNull(source);
 
@@ -37,7 +44,7 @@ public static class ObservableBridgeCompatibilityExtensions
                     }
 
                     var subscription = source.Subscribe(
-                        new SynchronousBridgeObserver<T>(observer, cancellationToken));
+                        new SynchronousBridgeObserver<T>(observer, limit, cancellationToken));
                     return new ValueTask<IAsyncDisposable>(
                         new SynchronousSubscription(subscription));
                 });
@@ -81,9 +88,11 @@ public static class ObservableBridgeCompatibilityExtensions
     /// <summary>Serializes synchronous source notifications before forwarding them asynchronously.</summary>
     /// <typeparam name="T">The notification element type.</typeparam>
     /// <param name="observer">The asynchronous observer that receives notifications.</param>
+    /// <param name="limit">Limits the waiting values, or <see langword="null"/> for no limit.</param>
     /// <param name="cancellationToken">The token that cancels the bridge subscription.</param>
     private sealed class SynchronousBridgeObserver<T>(
         IObserverAsync<T> observer,
+        BridgeLimit<T>? limit,
         CancellationToken cancellationToken) : IObserver<T>
     {
         /// <summary>Guards queued notifications and the drain state.</summary>
@@ -100,36 +109,70 @@ public static class ObservableBridgeCompatibilityExtensions
         private bool _isDraining;
 
         /// <inheritdoc/>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void OnCompleted() => Enqueue(new(default, null, true));
+        public void OnCompleted() => _ = TryEnqueue(new(default, null, true), null);
 
         /// <inheritdoc/>
         public void OnError(Exception error)
         {
             ArgumentNullException.ThrowIfNull(error);
-            Enqueue(new(default, error, true));
+            _ = TryEnqueue(new(default, error, true), null);
         }
 
         /// <inheritdoc/>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void OnNext(T value) => Enqueue(new(value, null, false));
+        public void OnNext(T value)
+        {
+            if (!TryEnqueue(new(value, null, false), limit))
+            {
+                limit?.OnRejected?.Invoke(value);
+            }
+        }
 
         /// <summary>Queues a notification and starts delivery when necessary.</summary>
         /// <param name="notification">The notification to deliver.</param>
-        private void Enqueue(Notification<T> notification)
+        /// <param name="applied">The limit that applies to the notification.</param>
+        /// <returns><see langword="false"/> when the limit rejects the notification.</returns>
+        private bool TryEnqueue(Notification<T> notification, BridgeLimit<T>? applied)
         {
             lock (_gate)
             {
+                if (applied is not null && (applied.Capacity is { } capacity ? _queue.Count >= capacity : _isDraining))
+                {
+                    return false;
+                }
+
                 _queue.Enqueue(notification);
                 if (_isDraining)
                 {
-                    return;
+                    return true;
                 }
 
                 _isDraining = true;
             }
 
             _ = DrainAsync();
+            return true;
+        }
+
+        /// <summary>Takes the next notification or ends the drain.</summary>
+        /// <param name="notification">The next notification.</param>
+        /// <returns><see langword="false"/> when the drain ended because nothing is left.</returns>
+        private bool TryDequeue(out Notification<T> notification)
+        {
+            lock (_gate)
+            {
+                _isDraining = _queue.TryDequeue(out notification);
+                return _isDraining;
+            }
+        }
+
+        /// <summary>Discards the queued notifications and ends the drain.</summary>
+        private void Abandon()
+        {
+            lock (_gate)
+            {
+                _queue.Clear();
+                _isDraining = false;
+            }
         }
 
         /// <summary>Delivers queued notifications in source order.</summary>
@@ -138,20 +181,8 @@ public static class ObservableBridgeCompatibilityExtensions
         {
             try
             {
-                while (true)
+                while (TryDequeue(out var notification))
                 {
-                    Notification<T> notification;
-                    lock (_gate)
-                    {
-                        if (_queue.Count == 0)
-                        {
-                            _isDraining = false;
-                            return;
-                        }
-
-                        notification = _queue.Dequeue();
-                    }
-
                     if (notification.IsTerminal)
                     {
                         await observer
@@ -172,18 +203,12 @@ public static class ObservableBridgeCompatibilityExtensions
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 // Subscription cancellation ends pending asynchronous delivery.
+                Abandon();
             }
             catch (Exception exception)
             {
                 Trace.TraceError("Async observable notification delivery failed: {0}", exception);
-            }
-            finally
-            {
-                lock (_gate)
-                {
-                    _queue.Clear();
-                    _isDraining = false;
-                }
+                Abandon();
             }
         }
     }

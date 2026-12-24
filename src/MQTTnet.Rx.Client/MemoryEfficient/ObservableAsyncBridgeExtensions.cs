@@ -253,9 +253,7 @@ public static class ObservableAsyncBridgeExtensions
             Action<MqttApplicationMessageReceivedEventArgs>? onDrop)
         {
             ArgumentNullException.ThrowIfNull(source);
-            return LowAllocExtensions
-                .WithBackPressureDrop(source.ToObservable(), onDrop)
-                .ToSignal();
+            return source.ToObservable().ToSignal(new(null, onDrop));
         }
 
         /// <summary>Applies queue-based backpressure with the default queue size and no overflow action.</summary>
@@ -288,9 +286,7 @@ public static class ObservableAsyncBridgeExtensions
             Action<MqttApplicationMessageReceivedEventArgs>? onOverflow)
         {
             ArgumentNullException.ThrowIfNull(source);
-            return LowAllocExtensions
-                .WithBackPressureQueue(source.ToObservable(), maxQueueSize, onOverflow)
-                .ToSignal();
+            return source.ToObservable().ToSignal(new(maxQueueSize, onOverflow));
         }
     }
 }

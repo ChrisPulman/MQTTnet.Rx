@@ -56,7 +56,7 @@ internal static class PrimitivesObservableCompatibilityExtensions
             return Signal.Create<T>(observer => new TaskPoolObserver<T>(source, observer).Start());
         }
 
-        /// <summary>Groups source elements by key while retaining the compatibility grouped-observable type.</summary>
+        /// <summary>Groups source elements by key. A group with subscribers outlives the outer subscription.</summary>
         /// <typeparam name="TKey">The group key type.</typeparam>
         /// <param name="keySelector">The function that selects a key for each source element.</param>
         /// <returns>A sequence that emits one live group for each distinct key.</returns>
@@ -68,10 +68,7 @@ internal static class PrimitivesObservableCompatibilityExtensions
             ArgumentNullException.ThrowIfNull(keySelector);
 
             return Signal.Create<RxLinq.IGroupedObservable<TKey, T>>(observer =>
-            {
-                var groupState = new GroupState<TKey, T>(observer, keySelector);
-                return new MultipleDisposable(source.Subscribe(groupState), groupState);
-            });
+                new GroupBySubscription<TKey, T>(observer, keySelector).Start(source));
         }
     }
 
@@ -125,135 +122,6 @@ internal static class PrimitivesObservableCompatibilityExtensions
         /// <param name="value">The next value.</param>
         /// <returns>The next-value notification.</returns>
         public static TaskPoolNotification<T> Next(T value) => new(value, null, false);
-    }
-
-    /// <summary>Represents one live grouped sequence.</summary>
-    /// <typeparam name="TKey">The group key type.</typeparam>
-    /// <typeparam name="T">The group element type.</typeparam>
-    /// <param name="key">The group key.</param>
-    private sealed class GroupedSignal<TKey, T>(TKey key)
-        : RxLinq.IGroupedObservable<TKey, T>,
-            IDisposable
-    {
-        /// <summary>Distributes elements to group subscribers.</summary>
-#if REACTIVE_SHIM
-        private readonly ReactiveUI.Primitives.Signals.Signal<T> _signal = new();
-#else
-        private readonly Signal<T> _signal = new();
-#endif
-
-        /// <inheritdoc/>
-        public TKey Key { get; } = key;
-
-        /// <inheritdoc/>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public IDisposable Subscribe(IObserver<T> observer) => _signal.Subscribe(observer);
-
-        /// <inheritdoc/>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void Dispose() => _signal.Dispose();
-
-        /// <summary>Completes the group.</summary>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void OnCompleted() => _signal.OnCompleted();
-
-        /// <summary>Terminates the group with an error.</summary>
-        /// <param name="error">The terminal error.</param>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void OnError(Exception error) => _signal.OnError(error);
-
-        /// <summary>Publishes an element to the group.</summary>
-        /// <param name="value">The element to publish.</param>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void OnNext(T value) => _signal.OnNext(value);
-    }
-
-    /// <summary>Owns and serializes the live groups created for one grouped subscription.</summary>
-    /// <typeparam name="TKey">The group key type.</typeparam>
-    /// <typeparam name="T">The group element type.</typeparam>
-    /// <param name="observer">The observer receiving newly created groups.</param>
-    /// <param name="keySelector">The function that selects a key for each element.</param>
-    private sealed class GroupState<TKey, T>(
-        IObserver<RxLinq.IGroupedObservable<TKey, T>> observer,
-        Func<T, TKey> keySelector) : IObserver<T>, IDisposable
-        where TKey : notnull
-    {
-        /// <summary>Guards the group dictionary.</summary>
-#if NET9_0_OR_GREATER
-        private readonly Lock _gate = new();
-#else
-        private readonly object _gate = new();
-#endif
-
-        /// <summary>Stores live groups by key.</summary>
-        private readonly Dictionary<TKey, GroupedSignal<TKey, T>> _groups = [];
-
-        /// <inheritdoc/>
-        public void Dispose()
-        {
-            lock (_gate)
-            {
-                DisposeGroups();
-            }
-        }
-
-        /// <inheritdoc/>
-        public void OnCompleted()
-        {
-            lock (_gate)
-            {
-                foreach (var group in _groups.Values)
-                {
-                    group.OnCompleted();
-                }
-
-                DisposeGroups();
-                observer.OnCompleted();
-            }
-        }
-
-        /// <inheritdoc/>
-        public void OnError(Exception error)
-        {
-            lock (_gate)
-            {
-                foreach (var group in _groups.Values)
-                {
-                    group.OnError(error);
-                }
-
-                DisposeGroups();
-                observer.OnError(error);
-            }
-        }
-
-        /// <inheritdoc/>
-        public void OnNext(T value)
-        {
-            lock (_gate)
-            {
-                var key = keySelector(value);
-                if (!_groups.TryGetValue(key, out var group))
-                {
-                    group = new(key);
-                    _groups.Add(key, group);
-                    observer.OnNext(group);
-                }
-
-                group.OnNext(value);
-            }
-        }
-
-        /// <summary>Disposes and removes every live group.</summary>
-        private void DisposeGroups()
-        {
-            foreach (var group in _groups.Values)
-            {
-                group.Dispose();
-            }
-
-            _groups.Clear();
-        }
     }
 
     /// <summary>Coordinates an unbounded, stack-safe retry subscription.</summary>
@@ -453,8 +321,7 @@ internal static class PrimitivesObservableCompatibilityExtensions
                         return;
                     }
 
-                    observer.OnNext(notification.Value!);
-                    if (Volatile.Read(ref _disposed) != 0)
+                    if (!TryDeliver(notification.Value!))
                     {
                         return;
                     }
@@ -462,6 +329,24 @@ internal static class PrimitivesObservableCompatibilityExtensions
 
                 missed = Interlocked.Add(ref _work, -missed);
             } while (missed != 0);
+        }
+
+        /// <summary>Delivers a value and ends the sequence with an error when the observer throws.</summary>
+        /// <param name="value">The value to deliver.</param>
+        /// <returns><see langword="true"/> while the sequence is active.</returns>
+        private bool TryDeliver(T value)
+        {
+            try
+            {
+                observer.OnNext(value);
+                return Volatile.Read(ref _disposed) == 0;
+            }
+            catch (Exception exception)
+            {
+                Dispose();
+                observer.OnError(exception);
+                return false;
+            }
         }
 
         /// <summary>Schedules a drain if no drain is already active.</summary>

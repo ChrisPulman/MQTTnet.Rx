@@ -18,6 +18,9 @@ internal sealed class TestSignal<T> : IObservable<T>, IObserver<T>, IDisposable
     private readonly ReactiveUI.Primitives.Signals.Signal<T> _inner = new();
 #endif
 
+    /// <summary>Gets a value indicating whether an observer is subscribed.</summary>
+    public bool IsObserved => _inner.HasObservers;
+
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => _inner.Dispose();
