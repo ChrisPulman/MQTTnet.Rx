@@ -15,6 +15,25 @@ internal static class ControlExtensions
     /// <param name="root">The control to search.</param>
     extension(Control root)
     {
+        /// <summary>Selects every tab that contains the control, so that it is part of the window.</summary>
+        internal void Reveal()
+        {
+            List<TabItem> tabs = [];
+            foreach (var ancestor in root.GetLogicalAncestors())
+            {
+                if (ancestor is TabItem tab)
+                {
+                    tabs.Insert(0, tab);
+                }
+            }
+
+            foreach (var tab in tabs)
+            {
+                ((TabControl)tab.Parent!).SelectedItem = tab;
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
+
         /// <summary>Opens every expander, including nested ones.</summary>
         internal void ExpandAll()
         {

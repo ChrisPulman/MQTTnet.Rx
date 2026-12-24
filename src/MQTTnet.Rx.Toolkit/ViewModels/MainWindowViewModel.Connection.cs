@@ -61,7 +61,7 @@ internal sealed partial class MainWindowViewModel
         {
             if (broker is not null)
             {
-                await _context.Session.StartEmbeddedServerAsync(broker, cancellationToken).ConfigureAwait(false);
+                await EmbeddedBroker.StartAsync(broker, cancellationToken).ConfigureAwait(false);
             }
         }
         catch
@@ -82,7 +82,8 @@ internal sealed partial class MainWindowViewModel
 
     /// <summary>Creates the embedded broker options represented by the editors.</summary>
     /// <returns>The broker options.</returns>
-    private EmbeddedBrokerOptions CreateBrokerOptions() => new(Connection.EmbeddedServerPort, BrokerBindScope.Loopback, null);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private EmbeddedBrokerOptions CreateBrokerOptions() => EmbeddedBroker.Settings.CreateOptions(Connection.EmbeddedServerPort);
 
     /// <summary>Creates the enhanced-authentication step represented by the current editor fields.</summary>
     /// <returns>The enhanced-authentication step.</returns>
@@ -154,7 +155,7 @@ internal sealed partial class MainWindowViewModel
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private Task StartBrokerAsync() => Operations.RunAsync(
         "Start broker",
-        cancellationToken => _context.Session.StartEmbeddedServerAsync(CreateBrokerOptions(), cancellationToken));
+        cancellationToken => EmbeddedBroker.StartAsync(CreateBrokerOptions(), cancellationToken));
 
     /// <summary>Stops the embedded broker without changing the client connection to another broker.</summary>
     /// <returns>A task that completes when the command has finished.</returns>

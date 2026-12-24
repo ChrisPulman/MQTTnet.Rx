@@ -3,66 +3,52 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.ObjectModel;
+using ReactiveUI.SourceGenerators;
 
 namespace MQTTnet.Rx.Toolkit.ViewModels;
 
-/// <summary>Contains the rows of a table by key. Its members belong to the UI thread.</summary>
-/// <typeparam name="T">The content type of a row.</typeparam>
-internal sealed class LiveTable<T>
+/// <summary>Shows a list that is read again and again. Rows stay in the table while their entry exists, so that the selection remains.</summary>
+/// <typeparam name="T">The entry type, which must compare by value.</typeparam>
+/// <param name="getKey">Selects the text that identifies an entry.</param>
+internal sealed partial class LiveTable<T>(Func<T, string> getKey) : ViewModelBase
+    where T : class
 {
-    /// <summary>Stores the rows by key.</summary>
-    private readonly Dictionary<string, LiveRow<T>> _byKey = [with(StringComparer.Ordinal)];
+    /// <summary>Stores the rows by the key of their entry.</summary>
+    private readonly KeyedRows<T> _rows = new();
+
+    /// <summary>Stores the number of all entries, for the title of the table.</summary>
+    [Reactive]
+    private int _count;
+
+    /// <summary>Stores an explanation of missing entries.</summary>
+    [Reactive]
+    private string _note = string.Empty;
+
+    /// <summary>Stores the selected row.</summary>
+    [Reactive]
+    private LiveRow<T>? _selected;
 
     /// <summary>Gets the rows.</summary>
-    internal ObservableCollection<LiveRow<T>> Rows { get; } = [];
+    public ObservableCollection<LiveRow<T>> Rows => _rows.Rows;
 
-    /// <summary>Removes every row.</summary>
-    internal void Clear()
+    /// <summary>Shows the current entries.</summary>
+    /// <param name="items">The entries. Each key occurs once.</param>
+    /// <param name="count">The number of all entries, including the ones that are not shown.</param>
+    /// <param name="note">An explanation of the missing entries, or an empty string.</param>
+    internal void Show(IReadOnlyList<T> items, int count, string note)
     {
-        _byKey.Clear();
-        Rows.Clear();
-    }
-
-    /// <summary>Removes a row.</summary>
-    /// <param name="key">The key.</param>
-    internal void Remove(string key)
-    {
-        if (_byKey.Remove(key, out var row))
+        Count = count;
+        Note = note;
+        var keys = new string[items.Count];
+        for (var index = 0; index < keys.Length; index++)
         {
-            _ = Rows.Remove(row);
-        }
-    }
-
-    /// <summary>Removes the rows that a new list does not contain.</summary>
-    /// <param name="keys">The keys of the new list.</param>
-    internal void RemoveOthers(HashSet<string> keys)
-    {
-        for (var index = Rows.Count - 1; index >= 0; index--)
-        {
-            var key = Rows[index].Key;
-            if (keys.Contains(key))
-            {
-                continue;
-            }
-
-            _ = _byKey.Remove(key);
-            Rows.RemoveAt(index);
-        }
-    }
-
-    /// <summary>Adds a row, or replaces the content of the row with the same key.</summary>
-    /// <param name="key">The key.</param>
-    /// <param name="item">The content.</param>
-    internal void Set(string key, T item)
-    {
-        if (_byKey.TryGetValue(key, out var row))
-        {
-            row.Item = item;
-            return;
+            keys[index] = getKey(items[index]);
         }
 
-        row = new(key, item);
-        _byKey.Add(key, row);
-        Rows.Add(row);
+        _rows.RemoveOthers([with(StringComparer.Ordinal), .. keys]);
+        for (var index = 0; index < keys.Length; index++)
+        {
+            _rows.Place(index, keys[index], items[index]);
+        }
     }
 }

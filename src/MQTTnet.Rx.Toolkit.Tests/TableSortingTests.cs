@@ -7,7 +7,6 @@ using System.ComponentModel;
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 using MQTTnet.Rx.Client;
 using MQTTnet.Rx.Toolkit.Configuration;
 using MQTTnet.Rx.Toolkit.Discovery;
@@ -49,6 +48,8 @@ public sealed class TableSortingTests
         model.Discovery.Brokers.Add(new(High, 1 + 1, ProbeTransport.Tls, High, High, High));
         model.Discovery.Brokers.Add(new(Low, 1, ProbeTransport.Tcp, Low, Low, Low));
         AddDevices(model, clock);
+        model.EmbeddedBroker.Monitor.Show(BrokerSamples.CreateSnapshot());
+        model.SystemTopics.Metrics.Show(BrokerSamples.CreateMetrics(), 1 + 1, string.Empty);
         var window = new MainWindow { ViewModel = model };
         window.Show();
         window.ExpandAll();
@@ -56,11 +57,7 @@ public sealed class TableSortingTests
         HashSet<string> sorted = [];
         foreach (var grid in tabs.FindAll<DataGrid>())
         {
-            for (var index = 0; index < tabs.ItemCount && !grid.IsAttachedToVisualTree(); index++)
-            {
-                tabs.SelectedIndex = index;
-                Dispatcher.UIThread.RunJobs();
-            }
+            grid.Reveal();
 
             foreach (var column in grid.Columns)
             {
@@ -76,7 +73,7 @@ public sealed class TableSortingTests
             }
         }
 
-        const int columns = 33;
+        const int columns = 68;
         await Assert.That(sorted).Count().IsEqualTo(columns);
         window.Close();
     }

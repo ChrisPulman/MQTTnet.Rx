@@ -18,10 +18,10 @@ internal sealed partial class DevicesViewModel : ViewModelBase, IDisposable
     internal static readonly TimeSpan UpdateInterval = TimeSpan.FromMilliseconds(250);
 
     /// <summary>Stores the rows of the devices.</summary>
-    private readonly LiveTable<DeviceInfo> _devices = new();
+    private readonly KeyedRows<DeviceInfo> _devices = new();
 
     /// <summary>Stores the rows of the values of the selected device.</summary>
-    private readonly LiveTable<DeviceEntity> _entities = new();
+    private readonly KeyedRows<DeviceEntity> _entities = new();
 
     /// <summary>Recognizes devices.</summary>
     private readonly DeviceRegistry _registry = new();

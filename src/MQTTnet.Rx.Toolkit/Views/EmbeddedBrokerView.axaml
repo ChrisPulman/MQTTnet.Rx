@@ -1,0 +1,158 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:cc="clr-namespace:CrissCross.Avalonia.UI.Controls;assembly=CrissCross.Avalonia.UI" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" xmlns:controls="clr-namespace:MQTTnet.Rx.Toolkit.Controls" xmlns:views="clr-namespace:MQTTnet.Rx.Toolkit.Views" x:Class="MQTTnet.Rx.Toolkit.Views.EmbeddedBrokerView" x:DataType="vm:MainWindowViewModel">
+  <UserControl.Styles>
+    <Style Selector="TabItem">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="TextBlock.caption">
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="DataGrid">
+      <Setter Property="AutoGenerateColumns" Value="False" />
+      <Setter Property="GridLinesVisibility" Value="Horizontal" />
+      <Setter Property="IsReadOnly" Value="True" />
+      <Setter Property="SelectionMode" Value="Single" />
+    </Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,*" RowSpacing="4">
+    <Border Classes="panel">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" RowDefinitions="Auto,Auto,Auto" RowSpacing="4">
+        <TextBlock x:Name="BrokerMonitorStateTextBlock" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding EmbeddedBroker.Monitor.State}" />
+        <cc:Button Grid.Column="1" x:Name="BrokerStartButton" Content="Start" IsVisible="{Binding !EmbeddedBroker.Monitor.IsRunning}" Command="{Binding StartBrokerCommand}" />
+        <cc:Button Grid.Column="1" x:Name="BrokerApplyButton" Content="Apply changed settings" ToolTip.Tip="Restarts the broker when a setting has changed. This disconnects all clients." IsVisible="{Binding EmbeddedBroker.Monitor.IsRunning}" Command="{Binding StartBrokerCommand}" />
+        <cc:Button Grid.Column="2" x:Name="BrokerStopButton" Content="Stop" IsEnabled="{Binding EmbeddedBroker.Monitor.IsRunning}" Command="{Binding StopBrokerCommand}" />
+        <TextBlock Grid.Row="1" Grid.ColumnSpan="3" x:Name="BrokerLoadTextBlock" Classes="caption" Text="{Binding EmbeddedBroker.Monitor.Load}" />
+        <StackPanel Grid.Row="2" Grid.ColumnSpan="3" Spacing="4">
+          <TextBlock x:Name="BrokerFailureTextBlock" Foreground="#FF7B72" TextWrapping="Wrap" IsVisible="{Binding EmbeddedBroker.Failure, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding EmbeddedBroker.Failure}" />
+          <TextBlock x:Name="BrokerWarningTextBlock" Foreground="#F2B84B" TextWrapping="Wrap" IsVisible="{Binding EmbeddedBroker.Settings.Warning, Converter={x:Static ObjectConverters.IsNotNull}}" Text="{Binding EmbeddedBroker.Settings.Warning, StringFormat=Warning: {0}}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+    <TabControl Grid.Row="1" x:Name="BrokerTabs" Padding="0,8,0,0">
+      <TabItem Header="Settings">
+        <views:BrokerSettingsView />
+      </TabItem>
+      <TabItem Header="{Binding EmbeddedBroker.Monitor.Clients.Count, StringFormat=Clients ({0})}">
+        <Border Classes="panel">
+          <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox PlaceholderText="Filter by client, user or address" Text="{Binding EmbeddedBroker.Monitor.Filter}" />
+              <cc:Button Grid.Column="1" x:Name="DisconnectClientButton" Content="Disconnect selected" IsEnabled="{Binding EmbeddedBroker.Monitor.Clients.Selected, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding EmbeddedBroker.Monitor.DisconnectClientCommand}" />
+            </Grid>
+            <TextBlock Grid.Row="1" Classes="caption" IsVisible="{Binding EmbeddedBroker.Monitor.Clients.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding EmbeddedBroker.Monitor.Clients.Note}" />
+            <DataGrid Grid.Row="2" x:Name="BrokerClientsDataGrid" FrozenColumnCount="1" ItemsSource="{Binding EmbeddedBroker.Monitor.Clients.Rows}" SelectedItem="{Binding EmbeddedBroker.Monitor.Clients.Selected, Mode=TwoWay}">
+              <DataGrid.Columns>
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.ClientId}" Header="Client ID" Binding="{Binding Data.ClientId}" Width="*" MinWidth="180" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.ClientUser}" Header="User" Binding="{Binding Data.UserName}" Width="85" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.ClientAddress}" Header="Address" Binding="{Binding Data.Address}" Width="140" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.ClientProtocol}" Header="MQTT" Binding="{Binding Data.Protocol}" Width="82" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.ClientConnected}" Header="Since" Binding="{Binding Data.ConnectedAt, StringFormat='{}{0:HH:mm:ss}'}" Width="90" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.ClientLastPacket}" Header="Last packet" Binding="{Binding Data.LastPacketAt, StringFormat='{}{0:HH:mm:ss}'}" Width="110" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.ClientMessagesReceived}" Header="Published" Binding="{Binding Data.MessagesReceived, StringFormat='{}{0:N0}'}" Width="103" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.ClientMessagesSent}" Header="Delivered" Binding="{Binding Data.MessagesSent, StringFormat='{}{0:N0}'}" Width="100" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.ClientBytesReceived}" Header="Bytes in" Binding="{Binding Data.BytesReceived, StringFormat='{}{0:N0}'}" Width="93" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.ClientBytesSent}" Header="Bytes out" Binding="{Binding Data.BytesSent, StringFormat='{}{0:N0}'}" Width="101" />
+              </DataGrid.Columns>
+            </DataGrid>
+          </Grid>
+        </Border>
+      </TabItem>
+      <TabItem Header="{Binding EmbeddedBroker.Monitor.Sessions.Count, StringFormat=Sessions ({0})}">
+        <Border Classes="panel">
+          <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox PlaceholderText="Filter by client" Text="{Binding EmbeddedBroker.Monitor.Filter}" />
+              <cc:Button Grid.Column="1" x:Name="DeleteSessionButton" Content="Delete selected" ToolTip.Tip="Removes the subscriptions and the waiting messages of the client, and disconnects it." IsEnabled="{Binding EmbeddedBroker.Monitor.Sessions.Selected, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding EmbeddedBroker.Monitor.DeleteSessionCommand}" />
+            </Grid>
+            <TextBlock Grid.Row="1" Classes="caption" IsVisible="{Binding EmbeddedBroker.Monitor.Sessions.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding EmbeddedBroker.Monitor.Sessions.Note}" />
+            <DataGrid Grid.Row="2" x:Name="BrokerSessionsDataGrid" ItemsSource="{Binding EmbeddedBroker.Monitor.Sessions.Rows}" SelectedItem="{Binding EmbeddedBroker.Monitor.Sessions.Selected, Mode=TwoWay}">
+              <DataGrid.Columns>
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.SessionClient}" Header="Client ID" Binding="{Binding Data.ClientId}" Width="*" MinWidth="180" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.SessionState}" Header="State" Binding="{Binding Data.State}" Width="185" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.SessionCreated}" Header="Created" Binding="{Binding Data.CreatedAt, StringFormat='{}{0:HH:mm:ss}'}" Width="95" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.SessionExpiry}" Header="Expiry" Binding="{Binding Data.Expiry}" Width="150" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.SessionPending}" Header="Waiting messages" Binding="{Binding Data.PendingMessages, StringFormat='{}{0:N0}'}" Width="150" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.SessionSubscriptions}" Header="Subscriptions" Binding="{Binding Data.Subscriptions, StringFormat='{}{0:N0}'}" Width="125" />
+              </DataGrid.Columns>
+            </DataGrid>
+          </Grid>
+        </Border>
+      </TabItem>
+      <TabItem Header="{Binding EmbeddedBroker.Monitor.Subscriptions.Count, StringFormat=Subscriptions ({0})}">
+        <Border Classes="panel">
+          <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+            <TextBox PlaceholderText="Filter by client or topic filter" Text="{Binding EmbeddedBroker.Monitor.Filter}" />
+            <TextBlock Grid.Row="1" Classes="caption" IsVisible="{Binding EmbeddedBroker.Monitor.Subscriptions.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding EmbeddedBroker.Monitor.Subscriptions.Note}" />
+            <DataGrid Grid.Row="2" x:Name="BrokerSubscriptionsDataGrid" ItemsSource="{Binding EmbeddedBroker.Monitor.Subscriptions.Rows}" SelectedItem="{Binding EmbeddedBroker.Monitor.Subscriptions.Selected, Mode=TwoWay}">
+              <DataGrid.Columns>
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.SubscriptionClient}" Header="Client ID" Binding="{Binding Data.ClientId}" Width="*" MinWidth="180" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.SubscriptionFilter}" Header="Topic filter" Binding="{Binding Data.TopicFilter}" Width="*" MinWidth="140" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.SubscriptionQualityOfService}" Header="QoS" Binding="{Binding Data.QualityOfService}" Width="70" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.SubscriptionOptions}" Header="Options" Binding="{Binding Data.Options}" Width="260" />
+              </DataGrid.Columns>
+            </DataGrid>
+          </Grid>
+        </Border>
+      </TabItem>
+      <TabItem Header="{Binding EmbeddedBroker.Monitor.RetainedMessages.Count, StringFormat=Retained ({0})}">
+        <Border Classes="panel">
+          <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+              <TextBox PlaceholderText="Filter by topic" Text="{Binding EmbeddedBroker.Monitor.Filter}" />
+              <cc:Button Grid.Column="1" x:Name="DeleteRetainedButton" Content="Delete selected" IsEnabled="{Binding EmbeddedBroker.Monitor.RetainedMessages.Selected, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding EmbeddedBroker.Monitor.DeleteRetainedMessageCommand}" />
+              <cc:Button Grid.Column="2" x:Name="ClearRetainedButton" Content="Delete all" IsEnabled="{Binding EmbeddedBroker.Monitor.IsRunning}">
+                <cc:Button.Flyout>
+                  <Flyout>
+                    <StackPanel Spacing="8">
+                      <TextBlock Text="{Binding EmbeddedBroker.Monitor.RetainedMessages.Count, StringFormat=Delete all {0} retained messages? The filter is ignored.}" />
+                      <cc:Button x:Name="ConfirmClearRetainedButton" Content="Delete all retained messages" Command="{Binding EmbeddedBroker.Monitor.ClearRetainedMessagesCommand}" />
+                    </StackPanel>
+                  </Flyout>
+                </cc:Button.Flyout>
+              </cc:Button>
+            </Grid>
+            <TextBlock Grid.Row="1" Classes="caption" IsVisible="{Binding EmbeddedBroker.Monitor.RetainedMessages.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding EmbeddedBroker.Monitor.RetainedMessages.Note}" />
+            <DataGrid Grid.Row="2" x:Name="BrokerRetainedDataGrid" ItemsSource="{Binding EmbeddedBroker.Monitor.RetainedMessages.Rows}" SelectedItem="{Binding EmbeddedBroker.Monitor.RetainedMessages.Selected, Mode=TwoWay}">
+              <DataGrid.Columns>
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.RetainedTopic}" Header="Topic" Binding="{Binding Data.Topic}" Width="*" MinWidth="160" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.RetainedPayload}" Header="Payload" Binding="{Binding Data.Payload}" Width="*" MinWidth="160" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.RetainedSize}" Header="Size (bytes)" Binding="{Binding Data.Size, StringFormat='{}{0:N0}'}" Width="115" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.RetainedQualityOfService}" Header="QoS" Binding="{Binding Data.QualityOfService}" Width="70" />
+              </DataGrid.Columns>
+            </DataGrid>
+            <StackPanel Grid.Row="3" Spacing="3" IsVisible="{Binding EmbeddedBroker.Monitor.RetainedMessages.Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Classes="caption" Text="Payload of the selected message (at most 200 bytes)" />
+              <SelectableTextBlock x:Name="RetainedPayloadTextBlock" MaxHeight="120" TextWrapping="Wrap" Text="{Binding EmbeddedBroker.Monitor.RetainedMessages.Selected?.Data.Payload}" />
+            </StackPanel>
+          </Grid>
+        </Border>
+      </TabItem>
+      <TabItem Header="{Binding EmbeddedBroker.Monitor.Problems.Count, StringFormat=Problems ({0})}">
+        <Border Classes="panel">
+          <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox PlaceholderText="Filter by client, topic or reason" Text="{Binding EmbeddedBroker.Monitor.Filter}" />
+              <cc:Button Grid.Column="1" x:Name="ClearProblemsButton" Content="Clear list" IsEnabled="{Binding EmbeddedBroker.Monitor.IsRunning}" Command="{Binding EmbeddedBroker.Monitor.ClearProblemsCommand}" />
+            </Grid>
+            <TextBlock Grid.Row="1" x:Name="ProblemSummaryTextBlock" Classes="caption" Text="{Binding EmbeddedBroker.Monitor.ProblemSummary}" />
+            <TextBlock Grid.Row="2" Classes="caption" Text="Failed TLS handshakes and broken connections have no client ID. The Log tab shows them as warnings of the source Broker." />
+            <DataGrid Grid.Row="3" x:Name="BrokerProblemsDataGrid" ItemsSource="{Binding EmbeddedBroker.Monitor.Problems.Rows}" SelectedItem="{Binding EmbeddedBroker.Monitor.Problems.Selected, Mode=TwoWay}">
+              <DataGrid.Columns>
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.ProblemTime}" Header="Last seen" Binding="{Binding Data.LastSeen, StringFormat='{}{0:HH:mm:ss}'}" Width="100" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.ProblemCount}" Header="Count" Binding="{Binding Data.Count, StringFormat='{}{0:N0}'}" Width="85" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.ProblemKind}" Header="Problem" Binding="{Binding Data.Problem}" Width="200" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.ProblemClient}" Header="Client ID" Binding="{Binding Data.ClientId}" Width="160" />
+                <DataGridTextColumn CustomSortComparer="{x:Static controls:BrokerRowComparers.ProblemDetail}" Header="Topic or reason" Binding="{Binding Data.Detail}" Width="*" MinWidth="300" />
+              </DataGrid.Columns>
+            </DataGrid>
+            <StackPanel Grid.Row="4" Spacing="3" IsVisible="{Binding EmbeddedBroker.Monitor.Problems.Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Classes="caption" Text="Selected problem" />
+              <SelectableTextBlock x:Name="ProblemDetailTextBlock" MaxHeight="120" TextWrapping="Wrap" Text="{Binding EmbeddedBroker.Monitor.Problems.Selected?.Data.Detail}" />
+            </StackPanel>
+          </Grid>
+        </Border>
+      </TabItem>
+    </TabControl>
+  </Grid>
+</UserControl>

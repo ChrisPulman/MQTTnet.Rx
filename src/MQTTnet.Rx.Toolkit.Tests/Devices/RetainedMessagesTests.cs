@@ -43,7 +43,7 @@ public sealed class RetainedMessagesTests
         await Assert.That(retained.Messages[0]).IsEqualTo(new("b/value", 1, "2"));
         await Assert.That(host.Session.Calls.Items).IsEmpty();
         await found.Task.WaitAsync(cancellationToken);
-        await Assert.That(host.Model.Devices.Devices[0].Item.EntityCount).IsEqualTo(1);
+        await Assert.That(host.Model.Devices.Devices[0].Data.EntityCount).IsEqualTo(1);
     }
 
     /// <summary>Checks that a wrong topic filter is explained before a connection is opened.</summary>

@@ -59,10 +59,10 @@ internal static class DeviceRowComparers
     /// <summary>Creates an order of devices.</summary>
     /// <param name="comparison">Compares the descriptions.</param>
     /// <returns>The order.</returns>
-    private static RowComparer<LiveRow<DeviceInfo>> OfDevices(Comparison<DeviceInfo> comparison) => new((x, y) => comparison(x.Item, y.Item));
+    private static RowComparer<LiveRow<DeviceInfo>> OfDevices(Comparison<DeviceInfo> comparison) => new((x, y) => comparison(x.Data, y.Data));
 
     /// <summary>Creates an order of values.</summary>
     /// <param name="comparison">Compares the values.</param>
     /// <returns>The order.</returns>
-    private static RowComparer<LiveRow<DeviceEntity>> OfEntities(Comparison<DeviceEntity> comparison) => new((x, y) => comparison(x.Item, y.Item));
+    private static RowComparer<LiveRow<DeviceEntity>> OfEntities(Comparison<DeviceEntity> comparison) => new((x, y) => comparison(x.Data, y.Data));
 }

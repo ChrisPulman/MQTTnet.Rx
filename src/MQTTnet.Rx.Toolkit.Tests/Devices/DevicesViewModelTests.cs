@@ -43,16 +43,16 @@ public sealed class DevicesViewModelTests
         devices.SelectedDevice = car;
         devices.SelectedDevice = car;
         var speed = devices.Entities[0];
-        await Assert.That(speed.Item.Value).IsEqualTo("50");
+        await Assert.That(speed.Data.Value).IsEqualTo("50");
         Send(devices, "homie/car/$name", "Car");
         Send(devices, SpeedTopic, "60");
         Send(devices, SensorTopic, string.Empty);
         clock.Advance(DevicesViewModel.UpdateInterval);
         await Assert.That(devices.Devices).Count().IsEqualTo(1);
         await Assert.That(devices.Devices[0]).IsSameReferenceAs(car);
-        await Assert.That(car.Item.Name).IsEqualTo("Car");
+        await Assert.That(car.Data.Name).IsEqualTo("Car");
         await Assert.That(devices.Entities[0]).IsSameReferenceAs(speed);
-        await Assert.That(speed.Item.Value).IsEqualTo("60");
+        await Assert.That(speed.Data.Value).IsEqualTo("60");
         Send(devices, SensorTopic, "{}");
         clock.Advance(DevicesViewModel.UpdateInterval);
         await Assert.That(devices.Entities).Count().IsEqualTo(1);
@@ -80,7 +80,7 @@ public sealed class DevicesViewModelTests
         Send(devices, topic, """{"cmps":{"b":{"p":"sensor"}}}""");
         clock.Advance(DevicesViewModel.UpdateInterval);
         await Assert.That(devices.Entities).Count().IsEqualTo(1);
-        await Assert.That(devices.Entities[0].Item.Name).IsEqualTo("b");
+        await Assert.That(devices.Entities[0].Data.Name).IsEqualTo("b");
         Send(devices, topic, string.Empty);
         clock.Advance(DevicesViewModel.UpdateInterval);
         await Assert.That(devices.Entities).IsEmpty();
@@ -114,7 +114,7 @@ public sealed class DevicesViewModelTests
         var message = new MqttApplicationMessageBuilder().WithTopic(SpeedTopic).WithPayload("50").Build();
         host.Session.Outputs.ReportMessage(new(host.Session.Outputs.Snapshot(message, "Client received"), default, null, null));
         clock.Advance(DevicesViewModel.UpdateInterval);
-        await Assert.That(devices.Devices[0].Item.Name).IsEqualTo("car");
+        await Assert.That(devices.Devices[0].Data.Name).IsEqualTo("car");
     }
 
     /// <summary>Creates shared services whose UI callbacks run at once.</summary>

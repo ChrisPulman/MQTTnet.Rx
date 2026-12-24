@@ -16,30 +16,30 @@
     <Border Grid.Row="1" Classes="panel">
       <DataGrid AutoGenerateColumns="False" GridLinesVisibility="Horizontal" x:Name="DevicesDataGrid" IsReadOnly="True" ItemsSource="{Binding Devices.Devices}" SelectedItem="{Binding Devices.SelectedDevice, Mode=TwoWay}">
         <DataGrid.Columns>
-          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.DeviceName}" Header="Name" Binding="{Binding Item.Name}" Width="180" />
-          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.DeviceProtocol}" Header="Protocol" Binding="{Binding Item.Protocol}" Width="140" />
-          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.DeviceStatus}" Header="State" Binding="{Binding Item.Status}" Width="80" />
-          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.DeviceEntityCount}" Header="Values" Binding="{Binding Item.EntityCount}" Width="90" />
-          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.DeviceLastSeen}" Header="Last seen" Binding="{Binding Item.LastSeen, StringFormat=\{0:HH:mm:ss\}}" Width="100" />
-          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.DeviceModel}" Header="Model" Binding="{Binding Item.Model}" Width="200" />
-          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.DeviceNote}" Header="Note" Binding="{Binding Item.Note}" Width="*" MinWidth="240" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.DeviceName}" Header="Name" Binding="{Binding Data.Name}" Width="180" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.DeviceProtocol}" Header="Protocol" Binding="{Binding Data.Protocol}" Width="140" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.DeviceStatus}" Header="State" Binding="{Binding Data.Status}" Width="80" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.DeviceEntityCount}" Header="Values" Binding="{Binding Data.EntityCount}" Width="90" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.DeviceLastSeen}" Header="Last seen" Binding="{Binding Data.LastSeen, StringFormat=\{0:HH:mm:ss\}}" Width="100" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.DeviceModel}" Header="Model" Binding="{Binding Data.Model}" Width="200" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.DeviceNote}" Header="Note" Binding="{Binding Data.Note}" Width="*" MinWidth="240" />
         </DataGrid.Columns>
       </DataGrid>
     </Border>
     <Border Grid.Row="2" Classes="panel">
       <Grid RowDefinitions="Auto,*" RowSpacing="8">
         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-          <TextBlock x:Name="SelectedDeviceTextBlock" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{Binding Devices.SelectedDevice?.Item.Name, StringFormat=Values of {0}, TargetNullValue=Select a device to see its values}" />
-          <cc:Button Grid.Column="1" Content="Use topic" x:Name="UseDeviceTopicCommandButton" Command="{Binding UseTopicCommand}" CommandParameter="{Binding Devices.SelectedEntity?.Item.Topic}" IsEnabled="{Binding Devices.SelectedEntity, Converter={x:Static ObjectConverters.IsNotNull}}" />
-          <cc:Button Grid.Column="2" Content="Add to dashboard" x:Name="AddDeviceTileCommandButton" Command="{Binding AddTopicTileCommand}" CommandParameter="{Binding Devices.SelectedEntity?.Item.Topic}" IsEnabled="{Binding Devices.SelectedEntity, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <TextBlock x:Name="SelectedDeviceTextBlock" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{Binding Devices.SelectedDevice?.Data.Name, StringFormat=Values of {0}, TargetNullValue=Select a device to see its values}" />
+          <cc:Button Grid.Column="1" Content="Use topic" x:Name="UseDeviceTopicCommandButton" Command="{Binding UseTopicCommand}" CommandParameter="{Binding Devices.SelectedEntity?.Data.Topic}" IsEnabled="{Binding Devices.SelectedEntity, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <cc:Button Grid.Column="2" Content="Add to dashboard" x:Name="AddDeviceTileCommandButton" Command="{Binding AddTopicTileCommand}" CommandParameter="{Binding Devices.SelectedEntity?.Data.Topic}" IsEnabled="{Binding Devices.SelectedEntity, Converter={x:Static ObjectConverters.IsNotNull}}" />
         </Grid>
         <DataGrid Grid.Row="1" AutoGenerateColumns="False" GridLinesVisibility="Horizontal" x:Name="DeviceEntitiesDataGrid" IsReadOnly="True" ItemsSource="{Binding Devices.Entities}" SelectedItem="{Binding Devices.SelectedEntity, Mode=TwoWay}">
           <DataGrid.Columns>
-            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.EntityName}" Header="Name" Binding="{Binding Item.Name}" Width="170" />
-            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.EntityValue}" Header="Value" Binding="{Binding Item.Value}" Width="2*" MinWidth="100" />
-            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.EntityUnit}" Header="Unit" Binding="{Binding Item.Unit}" Width="75" />
-            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.EntityKind}" Header="Kind" Binding="{Binding Item.Kind}" Width="110" />
-            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.EntityTopic}" Header="Topic" Binding="{Binding Item.Topic}" Width="3*" MinWidth="200" />
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.EntityName}" Header="Name" Binding="{Binding Data.Name}" Width="170" />
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.EntityValue}" Header="Value" Binding="{Binding Data.Value}" Width="2*" MinWidth="100" />
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.EntityUnit}" Header="Unit" Binding="{Binding Data.Unit}" Width="75" />
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.EntityKind}" Header="Kind" Binding="{Binding Data.Kind}" Width="110" />
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DeviceRowComparers.EntityTopic}" Header="Topic" Binding="{Binding Data.Topic}" Width="3*" MinWidth="200" />
           </DataGrid.Columns>
         </DataGrid>
       </Grid>

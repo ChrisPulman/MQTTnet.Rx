@@ -2,23 +2,21 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using ReactiveUI;
+using ReactiveUI.SourceGenerators;
 
 namespace MQTTnet.Rx.Toolkit.ViewModels;
 
-/// <summary>Represents a table row whose content changes while its selection and its position stay.</summary>
-/// <typeparam name="T">The content type.</typeparam>
-/// <param name="key">The unique key.</param>
-/// <param name="item">The content.</param>
-internal sealed class LiveRow<T>(string key, T item) : ViewModelBase
+/// <summary>A table row whose values change while its place and its selection stay.</summary>
+/// <typeparam name="T">The type of the values, which must compare by value.</typeparam>
+/// <param name="key">The text that identifies the row.</param>
+/// <param name="data">The first values.</param>
+internal sealed partial class LiveRow<T>(string key, T data) : ViewModelBase
+    where T : class
 {
-    /// <summary>Gets or sets the content.</summary>
-    public T Item
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    } = item;
+    /// <summary>Stores the current values.</summary>
+    [Reactive]
+    private T _data = data;
 
-    /// <summary>Gets the unique key.</summary>
+    /// <summary>Gets the text that identifies the row.</summary>
     internal string Key { get; } = key;
 }

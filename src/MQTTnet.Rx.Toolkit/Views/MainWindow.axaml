@@ -42,6 +42,12 @@
         <TabItem Header="Dashboard">
           <views:DashboardView />
         </TabItem>
+        <TabItem Header="Embedded broker">
+          <views:EmbeddedBrokerView />
+        </TabItem>
+        <TabItem Header="Broker metrics">
+          <views:SystemTopicsView />
+        </TabItem>
         <TabItem Header="TwinCAT" x:Name="TwinCatTab" IsVisible="{Binding TwinCat.IsSupported}">
           <views:TwinCatView />
         </TabItem>
