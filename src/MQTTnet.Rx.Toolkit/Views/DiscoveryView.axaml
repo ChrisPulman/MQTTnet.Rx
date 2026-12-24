@@ -2,7 +2,12 @@
   <Grid RowDefinitions="Auto,*" RowSpacing="12">
     <Border Classes="panel">
       <StackPanel Spacing="8">
-        <TextBlock Text="Broker Search" FontSize="16" FontWeight="SemiBold" />
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+          <TextBlock Text="Broker Search" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <cc:Button Grid.Column="1" Content="Cancel" x:Name="CancelDiscoveryCommandButton" Command="{Binding Discovery.CancelCommand}" IsEnabled="{Binding Discovery.Job.IsRunning}" />
+          <cc:Button Grid.Column="2" Content="Clear" x:Name="ClearBrokersCommandButton" Command="{Binding Discovery.ClearCommand}" />
+          <cc:Button Grid.Column="3" Content="Use selected broker" x:Name="UseBrokerCommandButton" Command="{Binding Discovery.UseBrokerCommand}" />
+        </Grid>
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
           <TextBlock Text="Ask the local networks for brokers that announce themselves (mDNS)" VerticalAlignment="Center" TextWrapping="Wrap" />
           <cc:Button Grid.Column="1" Content="Find announced brokers" x:Name="FindAnnouncedCommandButton" Command="{Binding Discovery.FindAnnouncedCommand}" IsEnabled="{Binding !Discovery.Job.IsRunning}" />
@@ -18,13 +23,10 @@
           </StackPanel>
           <cc:Button Grid.Column="2" VerticalAlignment="Bottom" Content="Scan hosts" x:Name="ScanHostsCommandButton" Command="{Binding Discovery.ScanHostsCommand}" IsEnabled="{Binding !Discovery.Job.IsRunning}" />
         </Grid>
-        <Grid ColumnDefinitions="Auto,200,Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
+        <Grid ColumnDefinitions="Auto,200,Auto" ColumnSpacing="8">
           <TextBlock Text="Subnet of this computer" VerticalAlignment="Center" />
           <ComboBox Grid.Column="1" x:Name="SubnetsComboBox" HorizontalAlignment="Stretch" PlaceholderText="No private subnet" ItemsSource="{Binding Discovery.Subnets}" SelectedItem="{Binding Discovery.SelectedSubnet, Mode=TwoWay}" />
           <cc:Button Grid.Column="2" Content="Scan subnet" x:Name="ScanSubnetCommandButton" Command="{Binding Discovery.ScanSubnetCommand}" IsEnabled="{Binding !Discovery.Job.IsRunning}" />
-          <cc:Button Grid.Column="4" Content="Cancel" x:Name="CancelDiscoveryCommandButton" Command="{Binding Discovery.CancelCommand}" IsEnabled="{Binding Discovery.Job.IsRunning}" />
-          <cc:Button Grid.Column="5" Content="Clear" x:Name="ClearBrokersCommandButton" Command="{Binding Discovery.ClearCommand}" />
-          <cc:Button Grid.Column="6" Content="Use selected broker" x:Name="UseBrokerCommandButton" Command="{Binding Discovery.UseBrokerCommand}" />
         </Grid>
         <TextBlock x:Name="DiscoveryStatusTextBlock" Text="{Binding Discovery.Job.Status}" TextWrapping="Wrap" />
       </StackPanel>
@@ -32,12 +34,12 @@
     <Border Grid.Row="1" Classes="panel">
       <DataGrid AutoGenerateColumns="False" GridLinesVisibility="Horizontal" x:Name="BrokersDataGrid" IsReadOnly="True" ItemsSource="{Binding Discovery.Brokers}" SelectedItem="{Binding Discovery.SelectedBroker, Mode=TwoWay}">
         <DataGrid.Columns>
-          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DiscoveryRowComparers.BrokerHost}" Header="Host" Binding="{Binding Host}" Width="150" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DiscoveryRowComparers.BrokerHost}" Header="Host" Binding="{Binding Host}" Width="140" />
           <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DiscoveryRowComparers.BrokerPort}" Header="Port" Binding="{Binding Port}" Width="70" />
-          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DiscoveryRowComparers.BrokerTransport}" Header="Transport" Binding="{Binding Transport}" Width="130" />
-          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DiscoveryRowComparers.BrokerName}" Header="Name" Binding="{Binding Name}" Width="140" />
-          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DiscoveryRowComparers.BrokerSource}" Header="Found by" Binding="{Binding Source}" Width="120" />
-          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DiscoveryRowComparers.BrokerDetail}" Header="Detail" Binding="{Binding Detail}" Width="*" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DiscoveryRowComparers.BrokerTransport}" Header="Transport" Binding="{Binding Transport}" Width="120" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DiscoveryRowComparers.BrokerName}" Header="Name" Binding="{Binding Name}" Width="130" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DiscoveryRowComparers.BrokerSource}" Header="Found by" Binding="{Binding Source}" Width="110" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:DiscoveryRowComparers.BrokerDetail}" Header="Detail" Binding="{Binding Detail}" Width="*" MinWidth="280" />
         </DataGrid.Columns>
       </DataGrid>
     </Border>

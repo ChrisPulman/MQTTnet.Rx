@@ -11,6 +11,11 @@
       <Setter Property="Foreground" Value="#AAB3BF" />
       <Setter Property="FontSize" Value="12" />
     </Style>
+    <Style Selector="TabItem">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="Padding" Value="8,0" />
+    </Style>
     <Style Selector="TextBox, ComboBox, NumericUpDown">
       <Setter Property="MinHeight" Value="32" />
     </Style>
