@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using MQTTnet.Exceptions;
 
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.AspNetCore.Reactive;
@@ -88,6 +89,26 @@ public static class MqttConnectionContextExtensions
         public IObservableAsync<MqttPacket> ReceivePacketSignal() => SignalAsync.FromAsync(
             cancellationToken => new ValueTask<MqttPacket>(connection.ReceivePacketAsync(cancellationToken)));
 
+        /// <summary>Receives packets until the connection ends.</summary>
+        /// <returns>A cold sequence of the received packets.</returns>
+        /// <remarks>
+        /// The sequence fails with an <see cref="MqttCommunicationException"/> when the peer closes the
+        /// connection. Disposing the subscription also closes the connection for reading.
+        /// </remarks>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservable<MqttPacket> ReceivePackets() =>
+            SignalFactory.FromAsyncEnumerable(ReadPacketsAsync(connection, CancellationToken.None));
+
+        /// <summary>Receives packets until the connection ends.</summary>
+        /// <returns>A cold asynchronous sequence of the received packets.</returns>
+        /// <remarks>
+        /// The sequence fails with an <see cref="MqttCommunicationException"/> when the peer closes the
+        /// connection. Disposing the subscription also closes the connection for reading.
+        /// </remarks>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<MqttPacket> ObserveReceivePackets() =>
+            SignalAsync.FromAsyncEnumerable(ReadPacketsAsync(connection, CancellationToken.None));
+
         /// <summary>Creates a cold observable that sends a packet when subscribed.</summary>
         /// <param name="packet">The MQTT packet to send.</param>
         /// <returns>A packet send operation sequence.</returns>
@@ -114,6 +135,20 @@ public static class MqttConnectionContextExtensions
                     await connection.SendPacketAsync(packet, cancellationToken).ConfigureAwait(false);
                     return RxVoid.Default;
                 });
+        }
+    }
+
+    /// <summary>Reads packets until the read fails.</summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="cancellationToken">Ends the sequence.</param>
+    /// <returns>The received packets.</returns>
+    private static async IAsyncEnumerable<MqttPacket> ReadPacketsAsync(
+        MqttConnectionContext connection,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            yield return await connection.ReceivePacketAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 }
