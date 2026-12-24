@@ -840,7 +840,7 @@ Subscribing installs the corresponding MQTTnet async event handler; disposing re
 
 ## Resilient client
 
-The resilient client owns an `IMqttClient`, reconnects after failures, restores subscriptions, and queues outbound messages. Create it with the observable factory for reactive composition or directly with `ResilientMqttClientFactory.Create` when an application already owns an `IMqttClient` and `IMqttNetLogger`.
+The resilient client owns an `IMqttClient`, connects again after failures (also after a failed first connection), restores subscriptions, and queues outbound messages. Create it with the observable factory for reactive composition or directly with `ResilientMqttClientFactory.Create` when an application already owns an `IMqttClient` and `IMqttNetLogger`.
 
 ### Configure and use
 
@@ -860,7 +860,7 @@ var clients = Create.ResilientMqttClient()
         .WithClientOptions(client => client
             .WithTcpServer("localhost", 1883)
             .WithClientId("resilient-sample")))
-    .Publish()
+    .Replay(1)
     .RefCount();
 
 using var ready = clients.WhenReady().Subscribe(
@@ -892,54 +892,206 @@ outgoing.OnNext(("telemetry/device-01", "42"));
 
 ### Options and queue storage
 
-`ResilientMqttClientOptions` exposes `ClientOptions`, `AutoReconnectDelay`, `ConnectionCheckInterval`, `Storage`, `MaxPendingMessages`, `PendingMessagesOverflowStrategy`, and `MaxTopicFiltersInSubscribeUnsubscribePackets`. The builder validates the options and requires MQTT client options.
+`ResilientMqttClientOptions` controls the connection, the queue, and the subscriptions. `ResilientMqttClientOptionsBuilder` has a method for each option and requires MQTT client options.
 
-Implement `IResilientMqttClientStorage` to persist the queue. The contract intentionally deals in complete `ResilientMqttApplicationMessage` objects so IDs survive process restarts.
+| Option | Builder method | Default |
+| --- | --- | --- |
+| `ClientOptions` | `WithClientOptions` | required |
+| `AutoReconnectDelay` | `WithAutoReconnectDelay` | 5 seconds |
+| `ReconnectPolicy` | `WithReconnectPolicy` | none, uses `AutoReconnectDelay` |
+| `ConnectionCheckInterval` | `WithConnectionCheckInterval` | 1 second |
+| `Storage` | `WithStorage`, `WithFileStorage` | none |
+| `MaxPendingMessages` | `WithMaxPendingMessages` | `int.MaxValue` |
+| `PendingMessagesOverflowStrategy` | `WithPendingMessagesOverflowStrategy` | `DropNewMessage` |
+| `MaxTopicFiltersInSubscribeUnsubscribePackets` | `WithMaxTopicFiltersInSubscribeUnsubscribePackets` | `int.MaxValue` |
+| `PublishRetryDelay` | `WithPublishRetryDelay` | 1 second |
+| `MaxPublishAttempts` | `WithMaxPublishAttempts` | 0 (no limit) |
+| `ShouldRetryPublish` | `WithPublishRetryPolicy` | see [Failed messages](#failed-messages) |
+| `ServerRedirectHandler` | `WithServerRedirect` | none, ignores redirects |
+| `TimeProvider` | `WithTimeProvider` | `TimeProvider.System` |
+
+`WithFileStorage` keeps the queue in a JSON file, so that queued messages survive a restart of the process:
 
 ```csharp
-using System.Text.Json;
 using MQTTnet.Rx.Client;
+using ReactiveUI.Primitives;
 
-var storage = new JsonQueueStorage("mqtt-outbox.json");
-var clients = Create.ResilientMqttClient()
+using var client = Create.ResilientMqttClient()
     .WithResilientClientOptions(options => options
-        .WithStorage(storage)
-        .WithClientOptions(client => client.WithTcpServer("localhost", 1883)));
+        .WithFileStorage("mqtt-outbox.json")
+        .WithMaxPendingMessages(10_000)
+        .WithClientOptions(mqtt => mqtt.WithTcpServer("localhost", 1883)))
+    .Subscribe(_ => Console.WriteLine("Started"));
 
-public sealed class JsonQueueStorage(string fileName) : IResilientMqttClientStorage
-{
-    public async Task<IList<ResilientMqttApplicationMessage>> LoadQueuedMessagesAsync()
-    {
-        if (!File.Exists(fileName))
-        {
-            return [];
-        }
-
-        await using var stream = File.OpenRead(fileName);
-        return await JsonSerializer.DeserializeAsync<List<ResilientMqttApplicationMessage>>(stream)
-            ?? [];
-    }
-
-    public async Task SaveQueuedMessagesAsync(IList<ResilientMqttApplicationMessage> messages)
-    {
-        await using var stream = File.Create(fileName);
-        await JsonSerializer.SerializeAsync(stream, messages);
-    }
-}
+Console.ReadLine();
 ```
 
-Coordinate file access if more than one process may use the same path. Production storage should also use atomic replacement to avoid a partial file after a crash.
+`FileResilientMqttClientStorage` is the class behind it:
+
+- It writes a temporary file, flushes it to the disk, and then replaces the queue file. A crash leaves either the old or the new queue.
+- It keeps the message ID, the time when the message was queued, and every MQTT property of the message.
+- It renames a file that it cannot read, starts with an empty queue, and gives the new path in `UnreadableFilePath`.
+- It uses source-generated JSON, so it works with trimming and Native AOT.
+- Every change writes the whole queue. Limit the queue with `WithMaxPendingMessages`, and give each client its own file.
+
+`InMemoryResilientMqttClientStorage` keeps the queue across restarts of the client in one process, for example in tests. Implement `IResilientMqttClientStorage` for another target. A message counts as queued only after `SaveQueuedMessagesAsync` completed. When the save fails, `EnqueueAsync` throws and the message is not sent.
+
+`MqttApplicationMessage.Payload` is a `ReadOnlySequence<byte>`, which `System.Text.Json` cannot serialize. A custom storage must copy the message to its own type first.
+
+### Failed messages
+
+The client sends queued messages in order. The oldest message stays in the queue until its outcome is known. `ApplicationMessageProcessed` reports each attempt with `IsSuccess`, `PublishResult`, and `Exception`. `ApplicationMessageSkipped` reports each message that left the queue without delivery, with one of these reasons:
+
+| `ApplicationMessageSkipReason` | Cause |
+| --- | --- |
+| `QueueFull` | The overflow strategy dropped the message. |
+| `Vetoed` | An interceptor rejected the message. |
+| `Expired` | The message waited longer than its MQTT 5 message expiry interval. |
+| `Undeliverable` | The broker refused the message, the client cannot send it, or the attempts are used up. |
+
+By default the client handles a failed message as follows:
+
+- After a connection problem it repeats a QoS 1 or QoS 2 message. It drops a QoS 0 message that was lost with the connection.
+- It repeats a message after the reason codes `UnspecifiedError`, `ImplementationSpecificError`, `PacketIdentifierInUse`, and `QuotaExceeded`.
+- It drops the message after any other refusal, when the message is larger than the broker allows, and when the message uses a feature that the protocol version does not have.
+
+The exception of a refusal is `MqttPublishRejectedException`. Attempts without a connection do not count for `WithMaxPublishAttempts`.
+
+The following examples of this chapter use the `client` of this one:
+
+```csharp
+using MQTTnet;
+using MQTTnet.Formatter;
+using MQTTnet.Protocol;
+using MQTTnet.Rx.Client;
+using ReactiveUI.Primitives;
+
+var factory = new MqttClientFactory();
+using var client = ResilientMqttClientFactory.Create(factory.CreateMqttClient(), factory.DefaultLogger);
+
+using var skipped = client.ApplicationMessageSkipped.Subscribe(args =>
+    Console.WriteLine($"Dropped {args.ApplicationMessage.Id}: {args.Reason}"));
+using var processed = client.ApplicationMessageProcessed.Subscribe(args =>
+    Console.WriteLine($"{args.ApplicationMessage.Id}: {args.PublishResult?.ReasonCode} {args.Exception?.Message}"));
+using var pending = client.PendingApplicationMessagesCountChanges().Subscribe(count =>
+    Console.WriteLine($"{count} messages are pending"));
+
+await client.StartAsync(new ResilientMqttClientOptionsBuilder()
+    .WithClientOptions(mqtt => mqtt.WithTcpServer("localhost", 1883))
+    .WithPublishRetryDelay(TimeSpan.FromSeconds(2))
+    .WithMaxPublishAttempts(5)
+    .WithPublishRetryPolicy(result => result.ReasonCode == MqttClientPublishReasonCode.QuotaExceeded)
+    .Build());
+await client.EnqueueAsync(new MqttApplicationMessageBuilder()
+    .WithTopic("telemetry/device-01")
+    .WithPayload("42")
+    .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce)
+    .Build());
+```
+
+An interceptor can change or reject a message immediately before it is sent:
+
+```csharp
+using var interceptor = client.InterceptingPublishMessage.Subscribe(args =>
+    args.AcceptPublish = args.ApplicationMessage.ApplicationMessage?.Topic.StartsWith("private/", StringComparison.Ordinal) != true);
+```
+
+### Reconnect policy
+
+`WithReconnectPolicy` replaces the fixed reconnect delay with a [`MqttReconnectPolicy`](#raw-client-reconnect-helper). `ConnectingFailed` reports the number of the failed attempt and the delay before the next one. The delay is `null` when the policy ends the attempts. The client is then stopped (`IsStarted` is `false`), but it keeps its queue and its subscriptions for the next `StartAsync`.
+
+```csharp
+using var failures = client.ConnectingFailed.Subscribe(args =>
+    Console.WriteLine($"Attempt {args.Attempt} failed: {args.Exception.Message}. Next attempt in {args.RetryDelay}."));
+
+var options = new ResilientMqttClientOptionsBuilder()
+    .WithClientOptions(mqtt => mqtt.WithTcpServer("localhost", 1883))
+    .WithReconnectPolicy(MqttReconnectPolicy.Exponential(
+        initialDelay: TimeSpan.FromSeconds(1),
+        maximumDelay: TimeSpan.FromMinutes(1),
+        maxAttempts: 0))
+    .Build();
+```
+
+### Server redirects
+
+An MQTT 5 broker can ask a client to use another server, in the CONNACK packet or in a DISCONNECT packet. `ServerRedirects()` and `ObserveServerRedirects()` report these requests for `IMqttClient` and `IResilientMqttClient`. `TryGetServerRedirect` reads a redirect from an `MqttClientConnectResult`, an `MqttClientDisconnectedEventArgs`, or an `MqttClientUnexpectedDisconnectReceivedException`.
+
+The resilient client follows a redirect only when its options contain a handler, because the client sends its credentials to the other server. The handler returns the options for the other server, or `null` to stay with the current one. The client uses a temporary redirect for the next attempt, and a permanent one until it is stopped.
+
+```csharp
+using var redirects = client.ServerRedirects().Subscribe(redirect =>
+    Console.WriteLine($"Use {redirect.ServerReference} (permanent: {redirect.IsPermanent})"));
+
+string[] trustedServers = ["mqtt-1.example.com", "mqtt-2.example.com"];
+var redirectOptions = new ResilientMqttClientOptionsBuilder()
+    .WithClientOptions(mqtt => mqtt.WithProtocolVersion(MqttProtocolVersion.V500).WithTcpServer("mqtt-1.example.com"))
+    .WithServerRedirect((redirect, current) => redirect.ServerReference is { } server && trustedServers.Contains(server)
+        ? new MqttClientOptionsBuilder()
+            .WithProtocolVersion(MqttProtocolVersion.V500)
+            .WithClientId(current.ClientId)
+            .WithTcpServer(server)
+            .Build()
+        : null)
+    .Build();
+```
+
+### Subscriptions with MQTT 5 properties
+
+`SubscribeAsync` and `UnsubscribeAsync` also accept `MqttClientSubscribeOptions` and `MqttClientUnsubscribeOptions`. The client sends the subscription identifier and the user properties again when a new session starts. `WhereSubscriptionIdentifier` selects the messages of one subscription when topic filters overlap.
+
+```csharp
+const uint alarms = 1;
+using var alarmMessages = client.ApplicationMessageReceived
+    .WhereSubscriptionIdentifier(alarms)
+    .Subscribe(args => Console.WriteLine($"Alarm on {args.ApplicationMessage.Topic}"));
+
+await client.SubscribeAsync(new MqttClientSubscribeOptionsBuilder()
+    .WithSubscriptionIdentifier(alarms)
+    .WithTopicFilter("site/+/alarm", MqttQualityOfServiceLevel.AtLeastOnce)
+    .Build());
+```
+
+The client repeats a failed SUBSCRIBE or UNSUBSCRIBE until the broker answers. `SynchronizingSubscriptionsFailed` reports each failure and each refused topic filter. The exception of a refused subscription is `MqttSubscriptionRejectedException`.
+
+### Transport operations of the resilient client
+
+These members use the connection directly and bypass the queue. `Publish` and `SendEnhancedAuthenticationExchangeData` fail when the client is not connected.
+
+| Member | Purpose |
+| --- | --- |
+| `Publish` / `ObservePublish` | Publishes a message and returns the `MqttClientPublishResult` |
+| `Connecting` / `ObserveConnecting` | Reports each connection attempt before it starts |
+| `InspectPacket` / `ObserveInspectPacket` | Reports the bytes of each packet |
+| `SendEnhancedAuthenticationExchangeData` and its `Observe` form | Sends MQTT 5 authentication data |
+
+```csharp
+using var publishing = client
+    .Publish(message => message.WithTopic("status/device-01").WithPayload("online"))
+    .Subscribe(
+        result => Console.WriteLine(result.ReasonCode),
+        exception => Console.Error.WriteLine(exception.Message));
+
+await client.StopAsync(new MqttClientDisconnectOptionsBuilder()
+    .WithReason(MqttClientDisconnectOptionsReason.DisconnectWithWillMessage)
+    .WithReasonString("Maintenance")
+    .Build());
+```
 
 ### Direct resilient API and event surfaces
 
 `IResilientMqttClient` implements `IDisposable` and exposes:
 
-- lifecycle/state: `InternalClient`, `IsConnected`, `IsStarted`, `Options`, `PendingApplicationMessagesCount`, `StartAsync`, `StopAsync`, and `PingAsync`;
+- lifecycle/state: `InternalClient`, `IsConnected`, `IsStarted`, `Options`, `PendingApplicationMessagesCount`, `StartAsync`, `StopAsync` with a clean-disconnect flag or `MqttClientDisconnectOptions`, and `PingAsync`;
 - queueing: `EnqueueAsync(MqttApplicationMessage)` and `EnqueueAsync(ResilientMqttApplicationMessage)`;
-- subscription synchronization: `SubscribeAsync(IEnumerable<MqttTopicFilter>)` and `UnsubscribeAsync(IEnumerable<string>)`;
+- subscription synchronization: `SubscribeAsync` for topic filters or `MqttClientSubscribeOptions`, and `UnsubscribeAsync` for topics or `MqttClientUnsubscribeOptions`;
 - ordinary .NET events, `IObservable<T>` properties, `IObservableAsync<T>` properties, and awaited handler registration methods.
 
-Every direct task operation also has a cold ordinary/async-observable pair: `Enqueue`/`ObserveEnqueue`, `Ping`/`ObservePing`, `Start`/`ObserveStart`, `Stop`/`ObserveStop`, `Subscribe`/`ObserveSubscribe`, and `Unsubscribe`/`ObserveUnsubscribe`. `Start` accepts either `ResilientMqttClientOptions` or an `Action<ResilientMqttClientOptionsBuilder>`; `Stop` accepts an optional clean-disconnect flag. `Properties()` snapshots `InternalClient`, `IsConnected`, `IsStarted`, `Options`, and `PendingApplicationMessagesCount`, while `Property`/`ObserveProperty` select arbitrary state.
+Every direct task operation also has a cold ordinary/async-observable pair: `Enqueue`/`ObserveEnqueue`, `Ping`/`ObservePing`, `Start`/`ObserveStart`, `Stop`/`ObserveStop`, `Subscribe`/`ObserveSubscribe`, and `Unsubscribe`/`ObserveUnsubscribe`. `Start` accepts either `ResilientMqttClientOptions` or an `Action<ResilientMqttClientOptionsBuilder>`; `Stop` accepts an optional clean-disconnect flag or `MqttClientDisconnectOptions`. `Properties()` snapshots `InternalClient`, `IsConnected`, `IsStarted`, `Options`, and `PendingApplicationMessagesCount`, while `Property`/`ObserveProperty` select arbitrary state.
+
+The task operations have overloads with a `CancellationToken`. A canceled `StopAsync` ends only the wait; the client stops nevertheless. Disposing the subscription of `Start`, `Stop`, `Subscribe`, `Unsubscribe`, or `Ping` cancels the operation. A message stays queued when the subscription of `Enqueue` is disposed.
+
+Exceptions of your event handlers are logged and do not stop the client. A callback of the client can call `StopAsync` or `Dispose`. The client then stops after the callback returned.
 
 ```csharp
 using MQTTnet;
@@ -982,17 +1134,20 @@ using var lifetime = start.Subscribe(_ => Console.WriteLine("Resilient client st
 | disconnected | `DisconnectedEvent` | `Disconnected` | `DisconnectedAsyncObservable` / `ObserveDisconnected()` |
 | synchronization failed | `SynchronizingSubscriptionsFailedEvent` | `SynchronizingSubscriptionsFailed` | `SynchronizingSubscriptionsFailedAsyncObservable` / `ObserveSynchronizingSubscriptionsFailed()` |
 | subscriptions changed | `SubscriptionsChangedEvent` | `SubscriptionsChanged()` | `ObserveSubscriptionsChanged()` |
+| publish interception | `InterceptingPublishMessageEvent` | `InterceptingPublishMessage` | `InterceptingPublishMessageAsyncObservable` / `ObserveInterceptingPublishMessage()` |
+| pending count changed | `PendingApplicationMessagesCountChangedEvent` | `PendingApplicationMessagesCountChanges()` | `ObservePendingApplicationMessagesCount()` |
 
-Each `Register...Handler` method accepts `Func<TEventArgs, CancellationToken, ValueTask>` and returns an `IDisposable` registration.
+Each `Register...Handler` method accepts `Func<TEventArgs, CancellationToken, ValueTask>` and returns an `IDisposable` registration. All events except the pending count have one.
 
 The supporting public models are:
 
-- `ResilientMqttApplicationMessage`: queue `Id` and `ApplicationMessage`;
-- `ApplicationMessageProcessedEventArgs`: message and optional exception;
-- `ApplicationMessageSkippedEventArgs`: skipped message;
-- `ConnectingFailedEventArgs`: optional connect result and exception;
+- `ResilientMqttApplicationMessage`: queue `Id`, `ApplicationMessage`, and the time `EnqueuedAt`;
+- `ApplicationMessageProcessedEventArgs`: message, optional `PublishResult` and exception, and `IsSuccess`;
+- `ApplicationMessageSkippedEventArgs`: skipped message and its `ApplicationMessageSkipReason`;
+- `ConnectingFailedEventArgs`: optional connect result, exception, number of the attempt, and delay before the next one;
 - `InterceptingPublishMessageEventArgs`: message and mutable `AcceptPublish` flag;
 - `ResilientProcessFailedEventArgs`: exception plus added/removed topic filters;
+- `MqttPublishRejectedException`, `MqttSubscriptionRejectedException`, and `MqttClientConnectRejectedException`: refusals of the broker;
 - `SubscriptionsChangedEventArgs`: subscribe and unsubscribe results;
 - `MqttPendingMessagesOverflowStrategy`: `DropOldestQueuedMessage` or `DropNewMessage`;
 - `ReconnectionResult`: `StillConnected`, `Reconnected`, `Recovered`, or `NotConnected`.
