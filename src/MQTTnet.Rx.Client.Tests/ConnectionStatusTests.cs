@@ -149,7 +149,7 @@ public sealed class ConnectionStatusTests
             .Subscribe(static _ => { }, error => failed.TrySetResult(error), static () => { });
 
         await Assert.That(await failed.Task.WaitAsync(OperationTimeout)).IsTypeOf<TimeoutException>();
-        await Assert.That(client.ConnectedHandlerCount).IsZero();
+        await Assert.That(() => client.ConnectedHandlerCount).WaitsFor(static count => count.IsEqualTo(0), OperationTimeout);
     }
 
     /// <summary>Waits for the connection of a client.</summary>
