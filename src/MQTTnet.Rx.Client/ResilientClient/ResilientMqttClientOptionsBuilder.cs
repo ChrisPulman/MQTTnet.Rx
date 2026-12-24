@@ -52,10 +52,13 @@ public class ResilientMqttClientOptionsBuilder
     /// <param name="value">The time interval to wait before each automatic reconnection attempt. Must be a non-negative
     /// duration.</param>
     /// <returns>The current <see cref="ResilientMqttClientOptionsBuilder"/> instance for method chaining.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative.</exception>
     /// <remarks>Use this method to configure the reconnection backoff period for the MQTT client. Setting an
-    /// appropriate delay can help avoid rapid reconnection attempts in unstable network conditions.</remarks>
+    /// appropriate delay can help avoid rapid reconnection attempts in unstable network conditions. The client waits
+    /// 24 days at most.</remarks>
     public ResilientMqttClientOptionsBuilder WithAutoReconnectDelay(in TimeSpan value)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(value, TimeSpan.Zero);
         _options.AutoReconnectDelay = value;
         return this;
     }
@@ -146,10 +149,12 @@ public class ResilientMqttClientOptionsBuilder
     }
 
     /// <summary>Sets the interval at which the connection status is checked.</summary>
-    /// <param name="value">The interval.</param>
+    /// <param name="value">The interval. The client waits one millisecond at least and 24 days at most.</param>
     /// <returns>The current builder.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative.</exception>
     public ResilientMqttClientOptionsBuilder WithConnectionCheckInterval(in TimeSpan value)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(value, TimeSpan.Zero);
         _options.ConnectionCheckInterval = value;
         return this;
     }
@@ -164,10 +169,12 @@ public class ResilientMqttClientOptionsBuilder
     }
 
     /// <summary>Sets the delay before a message is sent again after a failed attempt.</summary>
-    /// <param name="value">The delay.</param>
+    /// <param name="value">The delay. The client waits 24 days at most.</param>
     /// <returns>The current builder.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative.</exception>
     public ResilientMqttClientOptionsBuilder WithPublishRetryDelay(in TimeSpan value)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(value, TimeSpan.Zero);
         _options.PublishRetryDelay = value;
         return this;
     }

@@ -14,6 +14,9 @@ namespace MQTTnet.Rx.Client.ResilientClient.Internal;
 /// <summary>Contains the connection maintenance of the resilient MQTT client.</summary>
 internal sealed partial class ResilientMqttClient
 {
+    /// <summary>The shortest wait between two connection checks, which prevents a busy loop.</summary>
+    private static readonly TimeSpan ShortestCheckInterval = TimeSpan.FromMilliseconds(1);
+
     /// <summary>Counts the connection attempts that failed since the last connection.</summary>
     private int _failedConnectAttempts;
 
@@ -25,6 +28,12 @@ internal sealed partial class ResilientMqttClient
 
     /// <summary>The largest packet that the server accepts, or 0 when it has no limit.</summary>
     private uint _maximumPacketSize;
+
+    /// <summary>Gets the time between two connection checks.</summary>
+    /// <param name="options">The client options.</param>
+    /// <returns>The configured interval, or the nearest supported one.</returns>
+    internal static TimeSpan GetCheckInterval(ResilientMqttClientOptions options) =>
+        options.ConnectionCheckInterval < ShortestCheckInterval ? ShortestCheckInterval : TimerLimits.Limit(options.ConnectionCheckInterval);
 
     /// <summary>Maintains the connection until cancellation is requested or the reconnect policy gives up.</summary>
     /// <param name="cancellationToken">Ends the maintenance.</param>
@@ -178,7 +187,7 @@ internal sealed partial class ResilientMqttClient
     {
         if (_reconnectDelay is { } delay)
         {
-            await Task.Delay(delay, Options!.TimeProvider, cancellationToken).ConfigureAwait(false);
+            await Task.Delay(TimerLimits.Limit(delay), Options!.TimeProvider, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -203,7 +212,7 @@ internal sealed partial class ResilientMqttClient
             StartPublishing();
         }
 
-        await PublishSubscriptionsAsync(options.ConnectionCheckInterval, cancellationToken).ConfigureAwait(false);
+        await PublishSubscriptionsAsync(GetCheckInterval(options), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Raises the state notification when the connection state changed.</summary>

@@ -40,7 +40,7 @@ internal sealed partial class ResilientMqttClient
                 }
 
                 var options = Options!;
-                await Task.Delay(options.PublishRetryDelay, options.TimeProvider, cancellationToken).ConfigureAwait(false);
+                await Task.Delay(TimerLimits.Limit(options.PublishRetryDelay), options.TimeProvider, cancellationToken).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) { }

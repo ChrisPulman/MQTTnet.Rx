@@ -150,7 +150,7 @@ internal sealed partial class ResilientMqttClient : Disposable, IResilientMqttCl
     private CancellationTokenSource NewTimeoutToken(in CancellationToken linkedToken)
     {
         var newTimeoutToken = CancellationTokenSource.CreateLinkedTokenSource(linkedToken);
-        newTimeoutToken.CancelAfter(Options!.ClientOptions!.Timeout);
+        newTimeoutToken.CancelAfter(TimerLimits.Limit(Options!.ClientOptions!.Timeout));
         return newTimeoutToken;
     }
 }
