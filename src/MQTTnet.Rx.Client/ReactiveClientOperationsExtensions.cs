@@ -44,16 +44,6 @@ public static class ReactiveClientOperationsExtensions
         /// <param name="handler">The handler to remove.</param>
         public void RemoveConnected(Func<MqttClientConnectedEventArgs, Task> handler) =>
             client.ConnectedAsync -= handler;
-
-        /// <summary>Adds a disconnected event handler.</summary>
-        /// <param name="handler">The handler to add.</param>
-        public void AddDisconnected(Func<MqttClientDisconnectedEventArgs, Task> handler) =>
-            client.DisconnectedAsync += handler;
-
-        /// <summary>Removes a disconnected event handler.</summary>
-        /// <param name="handler">The handler to remove.</param>
-        public void RemoveDisconnected(Func<MqttClientDisconnectedEventArgs, Task> handler) =>
-            client.DisconnectedAsync -= handler;
     }
 
     /// <summary>Provides reactive operations for observable MQTT clients.</summary>
@@ -197,17 +187,7 @@ public static class ReactiveClientOperationsExtensions
         /// <returns>An observable that emits true when connected and false when disconnected.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<bool> ConnectionStatus() =>
-            client
-                .SelectMany(static c =>
-                    Signal
-                        .Return(c.IsConnected)
-                        .Concat(
-                            c.Connected()
-                                .Select(static _ => true)
-                                .Merge(c.Disconnected().Select(static _ => false))))
-                .DistinctUntilChanged()
-                .Publish()
-                .RefCount();
+            ConnectionStatusSubscription.Observe(client).Publish().RefCount();
 
         /// <summary>Waits for the client to become connected.</summary>
         /// <returns>An observable that emits the client when connected.</returns>
@@ -538,48 +518,7 @@ public static class ReactiveClientOperationsExtensions
         {
             ArgumentNullException.ThrowIfNull(client);
 
-            return SignalAsync
-                .Create<bool>(async (observer, cancellationToken) =>
-                {
-                    var subscriptions = new MultipleDisposableAsync();
-                    var lastStatus = -1;
-
-                    ValueTask PublishStatusAsync(bool status, CancellationToken token)
-                    {
-                        var encodedStatus = status ? 1 : 0;
-                        return Interlocked.Exchange(ref lastStatus, encodedStatus) == encodedStatus
-                            ? default
-                            : observer.OnNextAsync(status, token);
-                    }
-
-                    await subscriptions.AddAsync(
-                        await client.SubscribeAsync(
-                            async (mqttClient, token) =>
-                            {
-                                await PublishStatusAsync(mqttClient.IsConnected, token).ConfigureAwait(false);
-                                var eventHandlers = new MqttClientAsyncEventHandlers(mqttClient);
-                                await subscriptions.AddAsync(
-                                    await CreateObservable
-                                        .FromAsyncEventSignal<MqttClientConnectedEventArgs>(
-                                            eventHandlers.AddConnected,
-                                            eventHandlers.RemoveConnected)
-                                        .SubscribeAsync(
-                                            (_, handlerToken) => PublishStatusAsync(true, handlerToken),
-                                            cancellationToken)
-                                        .ConfigureAwait(false)).ConfigureAwait(false);
-                                await subscriptions.AddAsync(
-                                    await CreateObservable
-                                        .FromAsyncEventSignal<MqttClientDisconnectedEventArgs>(
-                                            eventHandlers.AddDisconnected,
-                                            eventHandlers.RemoveDisconnected)
-                                        .SubscribeAsync(
-                                            (_, handlerToken) => PublishStatusAsync(false, handlerToken),
-                                            cancellationToken)
-                                        .ConfigureAwait(false)).ConfigureAwait(false);
-                            },
-                            cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
-                    return subscriptions;
-                });
+            return ConnectionStatusSubscription.Observe(client.ToObservable()).ToSignal();
         }
 
         /// <summary>Waits for the client to become connected using asynchronous observables.</summary>
