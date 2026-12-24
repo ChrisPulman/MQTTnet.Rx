@@ -16,7 +16,8 @@ namespace MQTTnet.Rx.Server;
 /// <remarks>
 /// Pass an instance to <c>WithEncryptionCertificate</c> and subscribe <see cref="Update"/> to a sequence of renewed
 /// certificates. The broker reads the certificate for every new connection, and open connections keep theirs. The caller
-/// owns the certificates and must not dispose the current one.
+/// owns the certificates, must not dispose the current one, and must keep a replaced one until the TLS handshakes that began
+/// with it have ended.
 /// </remarks>
 [System.Diagnostics.DebuggerDisplay("MqttServerCertificateProvider: {_certificate.Thumbprint}")]
 public sealed class MqttServerCertificateProvider : ICertificateProvider

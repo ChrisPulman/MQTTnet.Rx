@@ -118,6 +118,33 @@ public sealed class ServerExpiryTests
         await Assert.That(afterSecond).IsEquivalentTo([PermanentTopic]);
     }
 
+    /// <summary>Verifies that publishing the same message again restarts its interval when a session receives it.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task EnforceExpiry_RestartsIntervalOfReceivedMessageAsync()
+    {
+        const string ClientId = "receiver";
+        var port = ServerTestSupport.ReservePort();
+        using var server = ServerTestSupport.CreateServer(port);
+        await server.StartAsync();
+        using var client = await ServerTestSupport.ConnectAsync(port, ClientId);
+        await server.SubscribeAsync(ClientId, new MqttTopicFilterBuilder().WithTopic(FirstTopic).Build());
+        var timeProvider = new ServerTimeProvider(DateTimeOffset.UnixEpoch);
+        var recorder = new SignalRecorder<MqttExpiryEvent>();
+        using var subscription = server.EnforceExpiry(ScanInterval, timeProvider).Subscribe(recorder);
+        await ServerTestSupport.WaitUntilAsync(() => timeProvider.TimerCount == 1);
+        await InjectAsync(server, FirstTopic, ExpirySeconds);
+        await InjectAsync(server, SecondTopic, ExpirySeconds);
+
+        timeProvider.Advance(HalfExpiry);
+        await InjectAsync(server, FirstTopic, ExpirySeconds);
+        timeProvider.Advance(HalfExpiry);
+        var expired = await recorder.NextAsync();
+
+        await Assert.That(expired.Name).IsEqualTo(SecondTopic);
+        await Assert.That(await GetRetainedTopicsAsync(server)).IsEquivalentTo([FirstTopic]);
+    }
+
     /// <summary>Verifies that a cleared topic starts with a new interval when it is used again.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]

@@ -90,6 +90,25 @@ public sealed class ServerRetainedMessageJsonContextTests
         await Assert.That(typeInfo.ConstructorAttributeProvider).IsNotNull();
     }
 
+    /// <summary>Checks that the metadata of the user properties reads the matching members.</summary>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    public async Task UserPropertyMetadataMatchesMembersAsync()
+    {
+        var context = MqttRetainedMessageJsonContext.Default;
+        var userProperty = Message.UserProperties![0];
+        var values = new Dictionary<string, object?>(StringComparer.Ordinal);
+        foreach (var property in context.MqttUserProperty.Properties)
+        {
+            values[property.Name] = property.Get!(userProperty);
+            await Assert.That(property.AttributeProvider).IsNotNull();
+        }
+
+        await Assert.That(values[nameof(MqttUserProperty.Name)]).IsEqualTo(userProperty.Name);
+        await Assert.That(values[nameof(MqttUserProperty.ValueBuffer)]).IsEqualTo(userProperty.ValueBuffer);
+        await Assert.That((List<MqttUserProperty>)context.ListMqttUserProperty.CreateObject!()).IsEmpty();
+    }
+
     /// <summary>Checks which types the context describes.</summary>
     /// <returns>The asynchronous assertions.</returns>
     [Test]
