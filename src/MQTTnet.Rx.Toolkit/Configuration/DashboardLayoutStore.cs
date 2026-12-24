@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using MQTTnet.Rx.Toolkit.ViewModels;
 
@@ -22,6 +23,12 @@ internal sealed class DashboardLayoutStore(string path)
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
         "MQTTnet.Rx.Toolkit",
         "dashboard-layout.json");
+
+    /// <summary>Gets the path of another file in the folder of the layout file.</summary>
+    /// <param name="fileName">The file name.</param>
+    /// <returns>The path.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal string GetSibling(string fileName) => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, fileName);
 
     /// <summary>Reads the saved tiles. An unreadable file is copied first, because the next save replaces it.</summary>
     /// <returns>The saved tiles, or an empty array when there is no file.</returns>
