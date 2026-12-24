@@ -96,7 +96,7 @@ public sealed class ConnectionStatusTests
         var clients = Signal.Fail<IMqttClient>(new InvalidOperationException("failed"));
 
         await Assert.That(async () => await clients.ConnectionStatus().CollectAsync(OperationTimeout)).Throws<InvalidOperationException>();
-        await Assert.That(async () => await clients.ToSignal().ConnectionStatus().ToObservable().CollectAsync(OperationTimeout))
+        await Assert.That(async () => await clients.ToAsyncSource().ConnectionStatus().ToObservable().CollectAsync(OperationTimeout))
             .Throws<InvalidOperationException>();
     }
 

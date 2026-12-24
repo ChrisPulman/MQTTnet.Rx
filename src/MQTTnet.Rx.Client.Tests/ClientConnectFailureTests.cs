@@ -125,7 +125,7 @@ public sealed class ClientConnectFailureTests
             .Throws<MqttClientConnectRejectedException>();
         await Assert.That(async () => await clients.Reconnect().FirstAsync(OperationTimeout))
             .Throws<MqttClientConnectRejectedException>();
-        await Assert.That(async () => await clients.ToSignal().Reconnect().ToObservable().FirstAsync(OperationTimeout))
+        await Assert.That(async () => await clients.ToAsyncSource().Reconnect().ToObservable().FirstAsync(OperationTimeout))
             .Throws<MqttClientConnectRejectedException>();
     }
 
@@ -177,7 +177,7 @@ public sealed class ClientConnectFailureTests
         var answer = new TaskCompletionSource<MqttClientConnectResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         var answers = new Queue<Task<MqttClientConnectResult>>([answer.Task, Task.FromResult(new MqttClientConnectResult())]);
         using var client = new ScriptedMqttClient { ConnectHandler = (_, _) => answers.Dequeue() };
-        var clients = Signal.Emit<IMqttClient>(client).ToSignal().WithClientOptions(CreateOptions(1)).ToObservable();
+        var clients = Signal.Emit<IMqttClient>(client).ToAsyncSource().WithClientOptions(CreateOptions(1)).ToObservable();
 
         var first = clients.FirstAsync(OperationTimeout);
         var second = clients.FirstAsync(OperationTimeout);
@@ -199,7 +199,7 @@ public sealed class ClientConnectFailureTests
 
         var direct = await TestClientCreate.WithClientOptions(clients, CreateOptions(1)).CollectAsync(OperationTimeout);
         var asynchronous = await TestClientCreate
-            .WithClientOptions(clients.ToSignal(), CreateOptions(1)).ToObservable().CollectAsync(OperationTimeout);
+            .WithClientOptions(clients.ToAsyncSource(), CreateOptions(1)).ToObservable().CollectAsync(OperationTimeout);
         await MqttClientConnector.EnsureConnectedAsync(client, CreateOptions(1), CancellationToken.None);
 
         await Assert.That(direct).Count().IsEqualTo(1);
@@ -252,7 +252,7 @@ public sealed class ClientConnectFailureTests
     {
         var clients = Signal.Emit(client);
         return asynchronous
-            ? clients.ToSignal().WithClientOptions(options => Configure(options, port)).ToObservable()
+            ? clients.ToAsyncSource().WithClientOptions(options => Configure(options, port)).ToObservable()
             : clients.WithClientOptions(options => Configure(options, port));
     }
 

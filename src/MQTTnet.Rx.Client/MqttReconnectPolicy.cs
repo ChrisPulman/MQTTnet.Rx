@@ -76,7 +76,10 @@ public sealed record MqttReconnectPolicy(
     internal TimeSpan GetDelay(int attempt, double sample)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(attempt, 1);
-        var delay = Math.Min(InitialDelay.TotalMilliseconds * Math.Pow(Multiplier, attempt - 1), MaximumDelay.TotalMilliseconds);
+
+        // An infinite factor would turn a zero initial delay into NaN.
+        var factor = Math.Min(Math.Pow(Multiplier, attempt - 1), double.MaxValue);
+        var delay = Math.Min(InitialDelay.TotalMilliseconds * factor, MaximumDelay.TotalMilliseconds);
         return TimeSpan.FromMilliseconds(delay * (1 - (JitterFactor * sample)));
     }
 }

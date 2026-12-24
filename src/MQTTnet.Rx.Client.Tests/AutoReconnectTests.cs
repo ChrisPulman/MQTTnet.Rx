@@ -73,7 +73,7 @@ public sealed class AutoReconnectTests
         client.ConnectHandler = static (_, _) => Task.FromResult(CreateRefusal());
         var policy = MqttReconnectPolicy.Exponential(Delay, Delay, 0);
         var failed = ClientChannel.CreateUnbounded<Exception>();
-        await using var subscription = await Signal.Emit<IMqttClient>(client).ToSignal()
+        await using var subscription = await Signal.Emit<IMqttClient>(client).ToAsyncSource()
             .WithAutoReconnect(policy, clock)
             .SubscribeAsync(
                 static (_, _) => ValueTask.CompletedTask,
@@ -141,7 +141,7 @@ public sealed class AutoReconnectTests
         IDisposable? direct = null;
         if (asynchronous)
         {
-            subscription = await Signal.Emit<IMqttClient>(client).ToSignal()
+            subscription = await Signal.Emit<IMqttClient>(client).ToAsyncSource()
                 .WithAutoReconnect(Policy, clock)
                 .SubscribeAsync((value, _) => HandleAsync(value), CancellationToken.None);
         }
@@ -329,7 +329,7 @@ public sealed class AutoReconnectTests
     public async Task PolicyOverloadsCheckTheirArgumentsAsync()
     {
         var clients = Signal.Empty<IMqttClient>();
-        var asynchronous = clients.ToSignal();
+        var asynchronous = clients.ToAsyncSource();
 
         await Assert.That(await clients.WithAutoReconnect(Policy).CollectAsync(OperationTimeout)).IsEmpty();
         await Assert.That(await asynchronous.WithAutoReconnect(Policy).ToObservable().CollectAsync(OperationTimeout)).IsEmpty();
@@ -351,7 +351,7 @@ public sealed class AutoReconnectTests
         TimeProvider clock,
         bool asynchronous) =>
         asynchronous
-            ? clients.ToSignal().WithAutoReconnect(policy, clock).ToObservable()
+            ? clients.ToAsyncSource().WithAutoReconnect(policy, clock).ToObservable()
             : clients.WithAutoReconnect(policy, clock);
 
     /// <summary>Connects a scripted client.</summary>

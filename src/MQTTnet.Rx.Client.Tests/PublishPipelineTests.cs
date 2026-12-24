@@ -136,7 +136,7 @@ public sealed class PublishPipelineTests
         var clients = Signal.Emit<IMqttClient>(client);
         var messages = Signal.FromEnumerable(CreateMessages());
         var results = asynchronous
-            ? ReactiveClientOperations.PublishMany(clients.ToSignal(), messages.ToSignal(), Limit).ToObservable()
+            ? ReactiveClientOperations.PublishMany(clients.ToAsyncSource(), messages.ToAsyncSource(), Limit).ToObservable()
             : ReactiveClientOperations.PublishMany(clients, messages, Limit);
 
         var completed = results.CollectAsync(OperationTimeout);
@@ -339,8 +339,8 @@ public sealed class PublishPipelineTests
 
         await Assert.That(() => clients.PublishMany(messages, 0)).Throws<ArgumentOutOfRangeException>();
         await Assert.That(() => clients.PublishMany(null!)).Throws<ArgumentNullException>();
-        await Assert.That(() => clients.ToSignal().PublishMany(messages.ToSignal(), 0)).Throws<ArgumentOutOfRangeException>();
-        await Assert.That(() => clients.ToSignal().PublishMany(null!)).Throws<ArgumentNullException>();
+        await Assert.That(() => clients.ToAsyncSource().PublishMany(messages.ToAsyncSource(), 0)).Throws<ArgumentOutOfRangeException>();
+        await Assert.That(() => clients.ToAsyncSource().PublishMany(null!)).Throws<ArgumentNullException>();
     }
 
     /// <summary>Verifies that a command is not executed again after reconnects to a real broker.</summary>
@@ -395,15 +395,15 @@ public sealed class PublishPipelineTests
         return kind switch
         {
             "many" => clients.PublishMany(messages),
-            "many-async" => clients.ToSignal().PublishMany(messages.ToSignal()).ToObservable(),
+            "many-async" => clients.ToAsyncSource().PublishMany(messages.ToAsyncSource()).ToObservable(),
             "complete" => clients.PublishMessage(messages),
-            "complete-async" => clients.ToSignal().PublishMessage(messages.ToSignal()).ToObservable(),
+            "complete-async" => clients.ToAsyncSource().PublishMessage(messages.ToAsyncSource()).ToObservable(),
             "text" => clients.PublishMessage(text),
-            "text-async" => clients.ToSignal().PublishMessage(text.ToSignal()).ToObservable(),
-            "text-builder-async" => clients.ToSignal().PublishMessage(text.ToSignal(), static _ => { }).ToObservable(),
+            "text-async" => clients.ToAsyncSource().PublishMessage(text.ToAsyncSource()).ToObservable(),
+            "text-builder-async" => clients.ToAsyncSource().PublishMessage(text.ToAsyncSource(), static _ => { }).ToObservable(),
             "bytes" => clients.PublishMessage(bytes),
-            "bytes-async" => clients.ToSignal().PublishMessage(bytes.ToSignal()).ToObservable(),
-            _ => clients.ToSignal().PublishMessage(bytes.ToSignal(), static _ => { }).ToObservable(),
+            "bytes-async" => clients.ToAsyncSource().PublishMessage(bytes.ToAsyncSource()).ToObservable(),
+            _ => clients.ToAsyncSource().PublishMessage(bytes.ToAsyncSource(), static _ => { }).ToObservable(),
         };
     }
 
@@ -423,11 +423,11 @@ public sealed class PublishPipelineTests
         return kind switch
         {
             "complete" => clients.PublishMessage(messages),
-            "complete-async" => clients.ToSignal().PublishMessage(messages.ToSignal()).ToObservable(),
+            "complete-async" => clients.ToAsyncSource().PublishMessage(messages.ToAsyncSource()).ToObservable(),
             "text" => clients.PublishMessage(text),
-            "text-async" => clients.ToSignal().PublishMessage(text.ToSignal()).ToObservable(),
+            "text-async" => clients.ToAsyncSource().PublishMessage(text.ToAsyncSource()).ToObservable(),
             "bytes" => clients.PublishMessage(bytes),
-            _ => clients.ToSignal().PublishMessage(bytes.ToSignal()).ToObservable(),
+            _ => clients.ToAsyncSource().PublishMessage(bytes.ToAsyncSource()).ToObservable(),
         };
     }
 

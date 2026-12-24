@@ -41,7 +41,7 @@ public sealed class BackPressureTests
         using var source = new TestSignal<MqttApplicationMessageReceivedEventArgs>();
         List<string> dropped = [];
         var observer = new GatedObserver();
-        await using var subscription = await source.ToSignal()
+        await using var subscription = await source.ToAsyncSource()
             .WithBackPressureDrop(message => dropped.Add(message.ApplicationMessage.Topic))
             .SubscribeAsync(observer.OnNextAsync, null, observer.OnCompletedAsync);
 
@@ -61,7 +61,7 @@ public sealed class BackPressureTests
         using var source = new TestSignal<MqttApplicationMessageReceivedEventArgs>();
         List<string> overflow = [];
         var observer = new GatedObserver();
-        await using var subscription = await source.ToSignal()
+        await using var subscription = await source.ToAsyncSource()
             .WithBackPressureQueue(QueueCapacity, message => overflow.Add(message.ApplicationMessage.Topic))
             .SubscribeAsync(observer.OnNextAsync, null, observer.OnCompletedAsync);
 
@@ -82,7 +82,7 @@ public sealed class BackPressureTests
     {
         using var source = new TestSignal<MqttApplicationMessageReceivedEventArgs>();
         var observer = new GatedObserver();
-        await using var subscription = await source.ToSignal().WithBackPressureQueue(1)
+        await using var subscription = await source.ToAsyncSource().WithBackPressureQueue(1)
             .SubscribeAsync(observer.OnNextAsync, null, observer.OnCompletedAsync);
 
         Send(source);

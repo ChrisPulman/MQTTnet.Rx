@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using MQTTnet.Rx.Client.Tests.Helpers;
 using ReactiveUI.Primitives.Async;
 
 namespace MQTTnet.Rx.Client.Tests;
@@ -28,7 +29,7 @@ public sealed class BridgeDeliveryTests
         {
             using var source = new TestSignal<int>();
             var observer = new YieldingObserver();
-            await using var subscription = await source.ToSignal().SubscribeAsync(observer, CancellationToken.None);
+            await using var subscription = await source.ToAsyncSource().SubscribeAsync(observer, CancellationToken.None);
             await Task.Run(() =>
             {
                 for (var value = 0; value < ValuesPerRound; value++)

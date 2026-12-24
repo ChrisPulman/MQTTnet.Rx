@@ -47,7 +47,4 @@ internal sealed class RetryBackoff(TimeProvider timeProvider)
         _failures++;
         return _failures == 1 ? TimeSpan.Zero : Policy.GetDelay(_failures - 1);
     }
-
-    /// <summary>Forgets earlier failures.</summary>
-    internal void Reset() => _failures = 0;
 }

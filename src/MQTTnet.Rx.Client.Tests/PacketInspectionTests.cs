@@ -103,10 +103,10 @@ public sealed class PacketInspectionTests
         {
             clients.WithPacketInspection(observer).Subscribe(emitted.Add),
             clients.WithPacketInspection(observer.OnNext).Subscribe(emitted.Add),
-            clients.ToSignal().WithPacketInspection(observer).ToObservable().Subscribe(emitted.Add),
-            clients.ToSignal().WithPacketInspection(observer.OnNext).ToObservable().Subscribe(emitted.Add),
+            clients.ToAsyncSource().WithPacketInspection(observer).ToObservable().Subscribe(emitted.Add),
+            clients.ToAsyncSource().WithPacketInspection(observer.OnNext).ToObservable().Subscribe(emitted.Add),
             rawClients.WithPacketInspection(observer).Subscribe(static _ => { }),
-            rawClients.ToSignal().WithPacketInspection(observer).ToObservable().Subscribe(static _ => { }),
+            rawClients.ToAsyncSource().WithPacketInspection(observer).ToObservable().Subscribe(static _ => { }),
         };
 
         clients.OnNext(resilient);
