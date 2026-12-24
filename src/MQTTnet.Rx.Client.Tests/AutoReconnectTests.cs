@@ -269,6 +269,29 @@ public sealed class AutoReconnectTests
         await Assert.That(asyncObserver.ReceivedCalls()).IsEmpty();
     }
 
+    /// <summary>Verifies that a client which arrives after the disposal keeps no handlers.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task ClientAfterTheDisposalIsNotMonitoredAsync()
+    {
+        using var client = new ScriptedMqttClient();
+        await ConnectAsync(client);
+        IObserver<IMqttClient>? source = null;
+        var clients = new ScriptedObservable<IMqttClient>((_, observer) =>
+        {
+            source = observer;
+            return Substitute.For<IDisposable>();
+        });
+        List<IMqttClient> emitted = [];
+        var subscription = clients.WithAutoReconnect(Policy, TimeProvider.System).Subscribe(emitted.Add);
+
+        subscription.Dispose();
+        source!.OnNext(client);
+
+        await Assert.That(emitted).IsEmpty();
+        await Assert.That(client.GetDisconnectedHandlerCount()).IsEqualTo(0);
+    }
+
     /// <summary>Verifies that a replaced connection is reported once and that a late event is ignored.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]

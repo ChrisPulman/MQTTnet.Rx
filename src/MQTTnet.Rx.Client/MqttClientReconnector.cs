@@ -49,6 +49,12 @@ internal sealed class MqttClientReconnector(
         Volatile.Write(ref _active, 1);
         client.ConnectedAsync += OnConnectedAsync;
         client.DisconnectedAsync += OnDisconnectedAsync;
+        if (cancellationToken.IsCancellationRequested)
+        {
+            // The owner ended before the handlers were attached, so its disposal did not remove them.
+            Dispose();
+        }
+
         BeginReport();
         return client.IsConnected;
     }
