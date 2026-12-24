@@ -29,12 +29,14 @@ internal sealed class TopicAliasResolver
     internal static TopicAliasResolver For(IMqttClient client) => Resolvers.GetValue(client, Create);
 
     /// <summary>Records the alias of a message, or replaces a missing topic with the one its alias stands for.</summary>
-    /// <param name="message">The received message.</param>
-    internal void Resolve(MqttApplicationMessage message)
+    /// <param name="args">The received message.</param>
+    /// <returns>The same instance.</returns>
+    internal MqttApplicationMessageReceivedEventArgs Resolve(MqttApplicationMessageReceivedEventArgs args)
     {
+        var message = args.ApplicationMessage;
         if (message.TopicAlias == 0)
         {
-            return;
+            return args;
         }
 
         lock (_gate)
@@ -48,6 +50,8 @@ internal sealed class TopicAliasResolver
                 message.Topic = topic;
             }
         }
+
+        return args;
     }
 
     /// <summary>Creates the resolver of a client.</summary>

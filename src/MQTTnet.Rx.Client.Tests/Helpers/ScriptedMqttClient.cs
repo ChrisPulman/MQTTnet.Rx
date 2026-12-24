@@ -202,6 +202,15 @@ internal sealed class ScriptedMqttClient : IMqttClient
     /// <returns>A task representing the asynchronous event invocation.</returns>
     internal Task RaiseConnectedAsync() => ConnectedAsync?.Invoke(new(new())) ?? Task.CompletedTask;
 
+    /// <summary>Raises the connected event with a connect result.</summary>
+    /// <param name="result">The connect result.</param>
+    /// <returns>A task representing the asynchronous event invocation.</returns>
+    internal Task RaiseConnectedAsync(MqttClientConnectResult result) => ConnectedAsync?.Invoke(new(result)) ?? Task.CompletedTask;
+
+    /// <summary>Raises the connecting event when handlers are registered.</summary>
+    /// <returns>A task representing the asynchronous event invocation.</returns>
+    internal Task RaiseConnectingAsync() => _connectingAsync?.Invoke(new(new())) ?? Task.CompletedTask;
+
     /// <summary>Raises the disconnected event when handlers are registered.</summary>
     /// <returns>A task representing the asynchronous event invocation.</returns>
     internal Task RaiseDisconnectedAsync() => DisconnectedAsync?.Invoke(new(

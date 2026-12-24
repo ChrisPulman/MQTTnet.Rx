@@ -26,8 +26,7 @@ internal sealed class RawTopicSubscriptionClient(IMqttClient client) : ITopicSub
     {
         Func<MqttApplicationMessageReceivedEventArgs, Task> messageHandler = args =>
         {
-            _aliases.Resolve(args.ApplicationMessage);
-            onMessage(args);
+            onMessage(_aliases.Resolve(args));
             return Task.CompletedTask;
         };
         Func<MqttClientConnectedEventArgs, Task> connectedHandler = args =>
@@ -64,12 +63,9 @@ internal sealed class RawTopicSubscriptionClient(IMqttClient client) : ITopicSub
             throw new MqttCommunicationTimedOutException(exception);
         }
 
-        foreach (var item in result.Items)
+        if (!result.IsSuccess)
         {
-            if (item.ResultCode > MqttClientSubscribeResultCode.GrantedQoS2)
-            {
-                throw new MqttSubscriptionRejectedException(result);
-            }
+            throw new MqttSubscriptionRejectedException(result);
         }
     }
 
