@@ -168,7 +168,7 @@ internal sealed partial class MainWindowViewModel
         var ignored = Connection.GetIgnoredOptions();
         if (ignored.Count > 0)
         {
-            Log.Add(ToolkitLogLevel.Warning, "Connect", $"The selected MQTT version cannot send: {string.Join(", ", ignored)}.");
+            Log.Add(ToolkitLogLevel.Warning, "Connect", $"These options have no effect with the selected MQTT version or transport: {string.Join(", ", ignored)}.");
         }
     }
 }

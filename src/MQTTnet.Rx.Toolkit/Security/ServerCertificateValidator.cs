@@ -42,7 +42,7 @@ internal sealed class ServerCertificateValidator(ServerCertificateSettings setti
     /// <summary>Determines whether the settings accept every problem of a certificate chain.</summary>
     /// <param name="problems">The problems found in the chain.</param>
     /// <returns><see langword="true"/> when every problem is accepted.</returns>
-    private bool AreAccepted(X509ChainStatus[] problems)
+    internal bool AreAccepted(X509ChainStatus[] problems)
     {
         foreach (var problem in problems)
         {
@@ -59,7 +59,7 @@ internal sealed class ServerCertificateValidator(ServerCertificateSettings setti
             }
         }
 
-        return true;
+        return problems.Length != 0;
     }
 
     /// <summary>Creates a chain with the configured trust and revocation settings.</summary>
