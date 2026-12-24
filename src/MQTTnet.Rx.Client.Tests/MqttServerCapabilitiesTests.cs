@@ -151,6 +151,25 @@ public sealed class MqttServerCapabilitiesTests
         await Assert.That(Array.TrueForAll(capabilities, static value => value.IsMqtt5)).IsTrue();
     }
 
+    /// <summary>Verifies that a connection is reported once when its event arrives after its answer is known.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task ConnectedEventDoesNotRepeatTheConnectionAsync()
+    {
+        using var client = new ScriptedMqttClient();
+        client.SetConnected(true);
+        var recorder = new TopicStreamRecorder<MqttServerCapabilities>();
+        using var subscription = client.ServerCapabilities().Subscribe(recorder);
+        await Assert.That(recorder.Values).IsEmpty();
+        var result = new MqttClientConnectResult { ReceiveMaximum = Limit };
+
+        await client.RaiseConnectedAsync(result);
+        await client.RaiseConnectedAsync(result);
+
+        await Assert.That(recorder.Values.Length).IsEqualTo(1);
+        await Assert.That(recorder.Values[0].ReceiveMaximum).IsEqualTo(Limit);
+    }
+
     /// <summary>Verifies that the announcement of an earlier connection is not reported for a later one.</summary>
     /// <returns>The test task.</returns>
     [Test]
