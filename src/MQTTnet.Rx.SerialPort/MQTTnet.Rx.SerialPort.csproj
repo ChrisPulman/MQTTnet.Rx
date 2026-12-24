@@ -18,10 +18,15 @@
 
   <ItemGroup>
     <Using Include="IoT.Driver.Serial" />
+    <Using Include="MQTTnet.Rx.Bridges" />
     <Using Include="MQTTnet.Rx.Client" />
     <Using Include="ReactiveUI.Primitives" />
     <Using Include="ReactiveUI.Primitives.Advanced" />
     <Using Include="ReactiveUI.Primitives.Async" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

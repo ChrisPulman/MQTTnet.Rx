@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <Using Include="IoT.Driver.Serial.Reactive" />
+    <Using Include="MQTTnet.Rx.Bridges.Reactive" />
     <Using Include="MQTTnet.Rx.Client.Reactive" />
     <Using Include="ReactiveUI.Primitives.Advanced" />
     <Using Include="ReactiveUI.Primitives.Async" />
@@ -31,6 +32,10 @@
     <Compile Include="..\MQTTnet.Rx.SerialPort\**\*.cs"
              Exclude="..\MQTTnet.Rx.SerialPort\bin\**;..\MQTTnet.Rx.SerialPort\obj\**"
              Link="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

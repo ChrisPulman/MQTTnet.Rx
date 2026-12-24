@@ -4,6 +4,7 @@
 
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using ReactiveUI.Primitives.Async;
 #if REACTIVE_SHIM
 using Signal = ReactiveUI.Primitives.Reactive.Signals.Signal;
 #else
@@ -23,11 +24,24 @@ public sealed class TopicSender(bool resilient) : IDisposable
     /// <summary>The resilient client.</summary>
     private readonly MockResilientMqttClient _resilient = new();
 
+    /// <summary>Initializes a new instance of the <see cref="TopicSender"/> class.</summary>
+    /// <param name="kind">Selects the client that delivers the messages.</param>
+    public TopicSender(BridgeClientKind kind)
+        : this(kind is BridgeClientKind.Resilient or BridgeClientKind.AsynchronousResilient)
+    {
+    }
+
     /// <summary>Gets the standard client sequence.</summary>
     public IObservable<IMqttClient> Raw => Signal.Emit<IMqttClient>(_raw);
 
     /// <summary>Gets the resilient client sequence.</summary>
     public IObservable<IResilientMqttClient> Resilient => Signal.Emit<IResilientMqttClient>(_resilient);
+
+    /// <summary>Gets the standard client in an asynchronous sequence.</summary>
+    public IObservableAsync<IMqttClient> AsynchronousRaw => SignalAsync.Return<IMqttClient>(_raw);
+
+    /// <summary>Gets the resilient client in an asynchronous sequence.</summary>
+    public IObservableAsync<IResilientMqttClient> AsynchronousResilient => SignalAsync.Return<IResilientMqttClient>(_resilient);
 
     /// <summary>Observes a topic through the selected client.</summary>
     /// <param name="topic">The topic to observe.</param>

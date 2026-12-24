@@ -67,22 +67,33 @@ public sealed partial class SerialPortLiveBridgeTests
         await Assert.That(completed).IsFalse();
     }
 
-    /// <summary>Verifies a writer payload-factory exception reaches the MQTT receive operation.</summary>
+    /// <summary>Verifies a writer payload-factory exception is reported and the next payload reaches the paired port.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
-    public async Task WriterLifecycle_PayloadFactoryFaultPropagatesAsync()
+    public async Task WriterLifecycle_PayloadFactoryFaultIsReportedAsync()
     {
         const string topic = "tests/serial/lifecycle/fault";
+        const string rejectedPayload = "bad";
+        const string acceptedPayload = "good";
         using var mockClient = new MockMqttClient();
         using var faultPair = new InMemoryPortRxPair();
         await OpenPairAsync(faultPair, "\n");
-        using var faultingBridge = Signal.Emit<IMqttClient>(mockClient).SubscribeSerialPortWrite(
+        var errors = new ValueRecorder<Exception>();
+        var lines = new ValueRecorder<string>();
+        using var lineCapture = faultPair.Second.Lines.Subscribe(lines.Add);
+        using var faultingBridge = Signal.Emit<IMqttClient>(mockClient).SubscribeSerialPortWriteLine(
             topic,
             faultPair.First,
-            (Func<string, string>)(static _ => throw new InvalidOperationException("payload rejected")));
+            static value => value == rejectedPayload ? throw new InvalidOperationException("payload rejected") : value,
+            errors.Add);
 
-        await Assert.That(() => mockClient.SimulateMessageReceivedAsync(topic, "bad"))
-            .Throws<InvalidOperationException>();
+        await mockClient.SimulateMessageReceivedAsync(topic, rejectedPayload);
+        await mockClient.SimulateMessageReceivedAsync(topic, acceptedPayload);
+
+        var received = await lines.WaitForCountAsync(1, OperationTimeout);
+        await Assert.That(received[0]).IsEqualTo(acceptedPayload);
+        await Assert.That(errors.Values.Count).IsEqualTo(1);
+        await Assert.That(errors.Values[0]).IsTypeOf<InvalidOperationException>();
     }
 
     /// <summary>Verifies disposing a writer removes serial ownership while MQTT delivery continues.</summary>
@@ -193,13 +204,15 @@ public sealed partial class SerialPortLiveBridgeTests
                     ValidationTopic,
                     serialPort,
                     static value => value,
-                    null!),
+                    null!,
+                    null),
                 IObservable<IResilientMqttClient> resilient => SerialPortMqttExtensions.SubscribeSerialPortWriteCore(
                     resilient,
                     ValidationTopic,
                     serialPort,
                     static value => value,
-                    null!),
+                    null!,
+                    null),
                 _ => throw new InvalidOperationException("The client type is not supported."),
             };
         }

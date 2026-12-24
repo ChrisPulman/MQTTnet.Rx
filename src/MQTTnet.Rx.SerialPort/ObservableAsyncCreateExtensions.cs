@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.SerialPort.Reactive;
 #else
@@ -43,13 +45,27 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="serialPort">The serial port that receives the lines.</param>
         /// <param name="payloadFactory">Converts each MQTT payload to a serial-port line.</param>
         /// <returns>A disposable that ends the MQTT-to-serial subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeSerialPortWriteLine(
             string topic,
             ISerialPortRx serialPort,
-            Func<string, string> payloadFactory)
+            Func<string, string> payloadFactory) =>
+            client.SubscribeSerialPortWriteLine(topic, serialPort, payloadFactory, null);
+
+        /// <summary>Writes matching MQTT payloads as serial-port lines and reports failures.</summary>
+        /// <param name="topic">The MQTT topic to subscribe to.</param>
+        /// <param name="serialPort">The serial port that receives the lines.</param>
+        /// <param name="payloadFactory">Converts each MQTT payload to a serial-port line.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>A disposable that ends the MQTT-to-serial subscription.</returns>
+        public IDisposable SubscribeSerialPortWriteLine(
+            string topic,
+            ISerialPortRx serialPort,
+            Func<string, string> payloadFactory,
+            Action<Exception>? onError)
         {
             ArgumentNullException.ThrowIfNull(client);
-            return client.ToObservable().SubscribeSerialPortWriteLine(topic, serialPort, payloadFactory);
+            return client.ToObservable().SubscribeSerialPortWriteLine(topic, serialPort, payloadFactory, onError);
         }
 
         /// <summary>Writes matching MQTT payloads as serial-port text.</summary>
@@ -57,13 +73,27 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="serialPort">The serial port that receives the text.</param>
         /// <param name="payloadFactory">Converts each MQTT payload to serial-port text.</param>
         /// <returns>A disposable that ends the MQTT-to-serial subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeSerialPortWrite(
             string topic,
             ISerialPortRx serialPort,
-            Func<string, string> payloadFactory)
+            Func<string, string> payloadFactory) =>
+            client.SubscribeSerialPortWrite(topic, serialPort, payloadFactory, null);
+
+        /// <summary>Writes matching MQTT payloads as serial-port text and reports failures.</summary>
+        /// <param name="topic">The MQTT topic to subscribe to.</param>
+        /// <param name="serialPort">The serial port that receives the text.</param>
+        /// <param name="payloadFactory">Converts each MQTT payload to serial-port text.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>A disposable that ends the MQTT-to-serial subscription.</returns>
+        public IDisposable SubscribeSerialPortWrite(
+            string topic,
+            ISerialPortRx serialPort,
+            Func<string, string> payloadFactory,
+            Action<Exception>? onError)
         {
             ArgumentNullException.ThrowIfNull(client);
-            return client.ToObservable().SubscribeSerialPortWrite(topic, serialPort, payloadFactory);
+            return client.ToObservable().SubscribeSerialPortWrite(topic, serialPort, payloadFactory, onError);
         }
 
         /// <summary>Writes matching MQTT payloads as serial-port bytes.</summary>
@@ -71,13 +101,27 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="serialPort">The serial port that receives the bytes.</param>
         /// <param name="payloadFactory">Converts each MQTT payload to serial-port bytes.</param>
         /// <returns>A disposable that ends the MQTT-to-serial subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeSerialPortWrite(
             string topic,
             ISerialPortRx serialPort,
-            Func<string, byte[]> payloadFactory)
+            Func<string, byte[]> payloadFactory) =>
+            client.SubscribeSerialPortWrite(topic, serialPort, payloadFactory, null);
+
+        /// <summary>Writes matching MQTT payloads as serial-port bytes and reports failures.</summary>
+        /// <param name="topic">The MQTT topic to subscribe to.</param>
+        /// <param name="serialPort">The serial port that receives the bytes.</param>
+        /// <param name="payloadFactory">Converts each MQTT payload to serial-port bytes.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>A disposable that ends the MQTT-to-serial subscription.</returns>
+        public IDisposable SubscribeSerialPortWrite(
+            string topic,
+            ISerialPortRx serialPort,
+            Func<string, byte[]> payloadFactory,
+            Action<Exception>? onError)
         {
             ArgumentNullException.ThrowIfNull(client);
-            return client.ToObservable().SubscribeSerialPortWrite(topic, serialPort, payloadFactory);
+            return client.ToObservable().SubscribeSerialPortWrite(topic, serialPort, payloadFactory, onError);
         }
 
         /// <summary>Publishes serial-port lines to an MQTT topic.</summary>
@@ -189,13 +233,27 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="serialPort">The serial port that receives the lines.</param>
         /// <param name="payloadFactory">Converts each MQTT payload to a serial-port line.</param>
         /// <returns>A disposable that ends the MQTT-to-serial subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeSerialPortWriteLine(
             string topic,
             ISerialPortRx serialPort,
-            Func<string, string> payloadFactory)
+            Func<string, string> payloadFactory) =>
+            client.SubscribeSerialPortWriteLine(topic, serialPort, payloadFactory, null);
+
+        /// <summary>Writes matching MQTT payloads as serial-port lines and reports failures.</summary>
+        /// <param name="topic">The MQTT topic to subscribe to.</param>
+        /// <param name="serialPort">The serial port that receives the lines.</param>
+        /// <param name="payloadFactory">Converts each MQTT payload to a serial-port line.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>A disposable that ends the MQTT-to-serial subscription.</returns>
+        public IDisposable SubscribeSerialPortWriteLine(
+            string topic,
+            ISerialPortRx serialPort,
+            Func<string, string> payloadFactory,
+            Action<Exception>? onError)
         {
             ArgumentNullException.ThrowIfNull(client);
-            return client.ToObservable().SubscribeSerialPortWriteLine(topic, serialPort, payloadFactory);
+            return client.ToObservable().SubscribeSerialPortWriteLine(topic, serialPort, payloadFactory, onError);
         }
 
         /// <summary>Writes matching MQTT payloads as serial-port text.</summary>
@@ -203,13 +261,27 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="serialPort">The serial port that receives the text.</param>
         /// <param name="payloadFactory">Converts each MQTT payload to serial-port text.</param>
         /// <returns>A disposable that ends the MQTT-to-serial subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeSerialPortWrite(
             string topic,
             ISerialPortRx serialPort,
-            Func<string, string> payloadFactory)
+            Func<string, string> payloadFactory) =>
+            client.SubscribeSerialPortWrite(topic, serialPort, payloadFactory, null);
+
+        /// <summary>Writes matching MQTT payloads as serial-port text and reports failures.</summary>
+        /// <param name="topic">The MQTT topic to subscribe to.</param>
+        /// <param name="serialPort">The serial port that receives the text.</param>
+        /// <param name="payloadFactory">Converts each MQTT payload to serial-port text.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>A disposable that ends the MQTT-to-serial subscription.</returns>
+        public IDisposable SubscribeSerialPortWrite(
+            string topic,
+            ISerialPortRx serialPort,
+            Func<string, string> payloadFactory,
+            Action<Exception>? onError)
         {
             ArgumentNullException.ThrowIfNull(client);
-            return client.ToObservable().SubscribeSerialPortWrite(topic, serialPort, payloadFactory);
+            return client.ToObservable().SubscribeSerialPortWrite(topic, serialPort, payloadFactory, onError);
         }
 
         /// <summary>Writes matching MQTT payloads as serial-port bytes.</summary>
@@ -217,13 +289,27 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="serialPort">The serial port that receives the bytes.</param>
         /// <param name="payloadFactory">Converts each MQTT payload to serial-port bytes.</param>
         /// <returns>A disposable that ends the MQTT-to-serial subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeSerialPortWrite(
             string topic,
             ISerialPortRx serialPort,
-            Func<string, byte[]> payloadFactory)
+            Func<string, byte[]> payloadFactory) =>
+            client.SubscribeSerialPortWrite(topic, serialPort, payloadFactory, null);
+
+        /// <summary>Writes matching MQTT payloads as serial-port bytes and reports failures.</summary>
+        /// <param name="topic">The MQTT topic to subscribe to.</param>
+        /// <param name="serialPort">The serial port that receives the bytes.</param>
+        /// <param name="payloadFactory">Converts each MQTT payload to serial-port bytes.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>A disposable that ends the MQTT-to-serial subscription.</returns>
+        public IDisposable SubscribeSerialPortWrite(
+            string topic,
+            ISerialPortRx serialPort,
+            Func<string, byte[]> payloadFactory,
+            Action<Exception>? onError)
         {
             ArgumentNullException.ThrowIfNull(client);
-            return client.ToObservable().SubscribeSerialPortWrite(topic, serialPort, payloadFactory);
+            return client.ToObservable().SubscribeSerialPortWrite(topic, serialPort, payloadFactory, onError);
         }
 
         /// <summary>Publishes serial-port lines to an MQTT topic.</summary>
