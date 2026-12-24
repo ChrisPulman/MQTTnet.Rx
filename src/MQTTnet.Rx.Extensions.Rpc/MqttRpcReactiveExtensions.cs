@@ -6,7 +6,6 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using MQTTnet.Extensions.Rpc;
 using MQTTnet.Protocol;
-using PrimitivesResult = ReactiveUI.Primitives.Result;
 
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.Extensions.Rpc.Reactive;
@@ -87,7 +86,7 @@ public static class MqttRpcReactiveExtensions
             ArgumentNullException.ThrowIfNull(methodName);
             ArgumentNullException.ThrowIfNull(payload);
             ArgumentNullException.ThrowIfNull(parameters);
-            return Signal.FromAsync(cancellationToken => ExecuteWithTimeoutAsync(
+            return Signal.FromAsync(cancellationToken => RpcExecution.ExecuteAsync(
                 client,
                 timeout,
                 methodName,
@@ -174,7 +173,7 @@ public static class MqttRpcReactiveExtensions
             ArgumentNullException.ThrowIfNull(methodName);
             ArgumentNullException.ThrowIfNull(payload);
             ArgumentNullException.ThrowIfNull(parameters);
-            return FromAsyncTask(cancellationToken => client.ExecuteAsync(
+            return RpcExecution.Observe(cancellationToken => client.ExecuteAsync(
                 methodName,
                 payload,
                 qualityOfServiceLevel,
@@ -293,18 +292,7 @@ public static class MqttRpcReactiveExtensions
             ArgumentNullException.ThrowIfNull(methodName);
             ArgumentNullException.ThrowIfNull(payload);
             ArgumentNullException.ThrowIfNull(parameters);
-            var requestPayload = Encoding.UTF8.GetBytes(payload);
-            return FromAsyncTask(async cancellationToken =>
-            {
-                var response = await client.ExecuteAsync(
-                        methodName,
-                        requestPayload,
-                        qualityOfServiceLevel,
-                        parameters,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-                return DecodeUtf8(response);
-            });
+            return client.ObserveExecute(methodName, payload, qualityOfServiceLevel, parameters).Select(DecodeUtf8);
         }
     }
 
@@ -334,49 +322,4 @@ public static class MqttRpcReactiveExtensions
     /// <returns>The decoded string.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string DecodeUtf8(byte[] response) => Encoding.UTF8.GetString(response);
-
-    /// <summary>Executes an RPC request with timeout and subscription cancellation support.</summary>
-    /// <param name="client">The MQTT RPC client.</param>
-    /// <param name="timeout">The request timeout.</param>
-    /// <param name="methodName">The RPC method name.</param>
-    /// <param name="payload">The binary request payload.</param>
-    /// <param name="qualityOfServiceLevel">The MQTT quality of service level.</param>
-    /// <param name="parameters">The topic generation parameters.</param>
-    /// <param name="cancellationToken">The subscription cancellation token.</param>
-    /// <returns>A task that produces the binary response payload.</returns>
-    private static async Task<byte[]> ExecuteWithTimeoutAsync(
-        IMqttRpcClient client,
-        TimeSpan timeout,
-        string methodName,
-        byte[] payload,
-        MqttQualityOfServiceLevel qualityOfServiceLevel,
-        IDictionary<string, object> parameters,
-        CancellationToken cancellationToken)
-    {
-        using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeoutSource.CancelAfter(timeout);
-        return await client.ExecuteAsync(
-                methodName,
-                payload,
-                qualityOfServiceLevel,
-                parameters,
-                timeoutSource.Token)
-            .ConfigureAwait(false);
-    }
-
-    /// <summary>Wraps a task result as a cold asynchronous observable operation.</summary>
-    /// <typeparam name="T">The operation result type.</typeparam>
-    /// <param name="operation">The task factory.</param>
-    /// <returns>A cold asynchronous observable operation.</returns>
-    private static IObservableAsync<T> FromAsyncTask<T>(Func<CancellationToken, Task<T>> operation)
-    {
-        ArgumentNullException.ThrowIfNull(operation);
-        return SignalAsync.Create<T>(async (observer, cancellationToken) =>
-        {
-            var result = await operation(cancellationToken).ConfigureAwait(false);
-            await observer.OnNextAsync(result, cancellationToken).ConfigureAwait(false);
-            await observer.OnCompletedAsync(PrimitivesResult.Success).ConfigureAwait(false);
-            return DisposableAsync.Empty;
-        });
-    }
 }
