@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:cc="clr-namespace:CrissCross.Avalonia.UI.Controls;assembly=CrissCross.Avalonia.UI" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" xmlns:diagnostics="clr-namespace:MQTTnet.Rx.Toolkit.Diagnostics" x:Class="MQTTnet.Rx.Toolkit.Views.DiagnosticsView" x:DataType="vm:MainWindowViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.outcome">
+      <Setter Property="Foreground" Value="#AAB3BF" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.outcome.passed">
+      <Setter Property="Foreground" Value="#5BC98A" />
+    </Style>
+    <Style Selector="TextBlock.outcome.warning">
+      <Setter Property="Foreground" Value="#F2B84B" />
+    </Style>
+    <Style Selector="TextBlock.outcome.failed">
+      <Setter Property="Foreground" Value="#F0716B" />
+    </Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,*" RowSpacing="12">
+    <Border Classes="panel">
+      <StackPanel Spacing="8">
+        <TextBlock Text="Connection Test" FontSize="16" FontWeight="SemiBold" />
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+          <StackPanel Spacing="3">
+            <TextBlock Text="Test topic (one message is published here; leave empty to test only CONNECT)" Classes="caption" TextWrapping="Wrap" />
+            <TextBox x:Name="DiagnosticsTopicTextBox" PlaceholderText="Test topic" Text="{Binding Diagnostics.TestTopic}" />
+          </StackPanel>
+          <cc:Button Grid.Column="1" VerticalAlignment="Bottom" Content="Run test" x:Name="RunDiagnosticsCommandButton" Command="{Binding Diagnostics.RunCommand}" IsEnabled="{Binding !Diagnostics.Job.IsRunning}" />
+          <cc:Button Grid.Column="2" VerticalAlignment="Bottom" Content="Cancel" x:Name="CancelDiagnosticsCommandButton" Command="{Binding Diagnostics.CancelCommand}" IsEnabled="{Binding Diagnostics.Job.IsRunning}" />
+          <cc:Button Grid.Column="3" VerticalAlignment="Bottom" Content="Copy report" x:Name="CopyDiagnosticsCommandButton" Command="{Binding Diagnostics.CopyCommand}" IsEnabled="{Binding !!Diagnostics.Steps.Count}" />
+        </Grid>
+        <CheckBox x:Name="ConfiguredClientIdCheckBox" Content="Use the configured client ID (disconnects a client that already uses it)" IsChecked="{Binding Diagnostics.UseConfiguredClientId}" />
+        <TextBlock x:Name="DiagnosticsStatusTextBlock" Text="{Binding Diagnostics.Job.Status}" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+    <ScrollViewer Grid.Row="1">
+      <ItemsControl x:Name="DiagnosticStepsItemsControl" ItemsSource="{Binding Diagnostics.Steps}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="diagnostics:DiagnosticStep">
+            <Border Classes="panel" Margin="0,0,0,8">
+              <Grid ColumnDefinitions="150,80,90,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="1" Classes="outcome" Classes.passed="{Binding IsPassed}" Classes.warning="{Binding IsWarning}" Classes.failed="{Binding IsFailed}" Text="{Binding OutcomeText}" />
+                <TextBlock Grid.Column="2" Classes="caption" Text="{Binding DurationText}" HorizontalAlignment="Right" />
+                <SelectableTextBlock Grid.Column="3" Text="{Binding Detail}" TextWrapping="Wrap" />
+                <SelectableTextBlock Grid.Row="1" Grid.Column="3" IsVisible="{Binding HasHint}" Text="{Binding Hint}" Foreground="#F2B84B" TextWrapping="Wrap" />
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

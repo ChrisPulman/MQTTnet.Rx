@@ -40,6 +40,9 @@
         <TabItem Header="TwinCAT" x:Name="TwinCatTab" IsVisible="{Binding TwinCat.IsSupported}">
           <views:TwinCatView />
         </TabItem>
+        <TabItem Header="Diagnostics">
+          <views:DiagnosticsView />
+        </TabItem>
         <TabItem Header="Errors">
           <views:TopicIssuesView />
         </TabItem>
