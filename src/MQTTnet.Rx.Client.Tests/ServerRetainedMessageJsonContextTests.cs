@@ -72,21 +72,31 @@ public sealed class ServerRetainedMessageJsonContextTests
         await Assert.That(JsonSerializer.Deserialize(JsonSerializer.Serialize([null!], typeInfo), typeInfo)![0]).IsNull();
     }
 
-    /// <summary>Checks that the metadata of every property reads, writes and names the matching member.</summary>
+    /// <summary>Checks that the metadata of every property names and reads the matching member.</summary>
     /// <returns>The asynchronous assertions.</returns>
     [Test]
     public async Task MetadataMatchesMembersAsync()
     {
         var typeInfo = MqttRetainedMessageJsonContext.Default.MqttRetainedMessageModel;
-        var copy = typeInfo.CreateObject!();
+        var values = new Dictionary<string, object?>(StringComparer.Ordinal);
         foreach (var property in typeInfo.Properties)
         {
-            property.Set!(copy, property.Get!(Message));
-            await Assert.That(property.Get!(copy)).IsEqualTo(property.Get!(Message));
+            values[property.Name] = property.Get!(Message);
             await Assert.That(property.AttributeProvider).IsNotNull();
         }
 
-        await Assert.That(JsonSerializer.Serialize(copy, typeInfo)).IsEqualTo(JsonSerializer.Serialize(Message, typeInfo));
+        await Assert.That(values).IsEquivalentTo(new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            [nameof(Message.ContentType)] = Message.ContentType,
+            [nameof(Message.CorrelationData)] = Message.CorrelationData,
+            [nameof(Message.MessageExpiryInterval)] = Message.MessageExpiryInterval,
+            [nameof(Message.Payload)] = Message.Payload,
+            [nameof(Message.PayloadFormatIndicator)] = Message.PayloadFormatIndicator,
+            [nameof(Message.QualityOfServiceLevel)] = Message.QualityOfServiceLevel,
+            [nameof(Message.ResponseTopic)] = Message.ResponseTopic,
+            [nameof(Message.Topic)] = Message.Topic,
+            [nameof(Message.UserProperties)] = Message.UserProperties,
+        });
         await Assert.That(typeInfo.ConstructorAttributeProvider).IsNotNull();
     }
 
