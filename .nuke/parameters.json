@@ -1,4 +1,4 @@
 {
   "$schema": "./build.schema.json",
-  "Solution": "src/MQTTnet.Rx.sln"
+  "Solution": "src/MQTTnet.Rx.slnx"
 }

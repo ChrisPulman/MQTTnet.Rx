@@ -195,17 +195,6 @@ jobs:
             **/global.json
             **/nuget.config
 
-      - name: Setup .NET 11 test runtime
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 11.0.x
-          dotnet-quality: preview
-
-      - name: Setup Python for package validation
-        uses: actions/setup-python@v7
-        with:
-          python-version: '3.15'
-
       - name: Cache NuGet HTTP v3 feed responses
         uses: actions/cache@v6
         with:
@@ -270,8 +259,6 @@ jobs:
 
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v3
-        with:
-          vs-prerelease: true
 
       - name: Build
         env:
@@ -279,12 +266,9 @@ jobs:
         run: ./build.cmd Compile --configuration ${{ env.configuration }}
 
       - name: Tests + production coverage gate (MTP)
-        shell: pwsh
-        working-directory: ${{ env.solutionFolder }}
         env:
           MinVerVersionOverride: ${{ steps.minver.outputs.SemVer2 }}
-        run: |
-          ./eng/test-coverage.ps1 -Configuration '${{ env.configuration }}' -ResultsDirectory ./TestResults
+        run: dotnet run ${{ env.solutionFolder }}/eng/test-coverage.cs -- --configuration "${{ env.configuration }}" --results-directory "${{ env.solutionFolder }}/TestResults"
 
       - name: Pack unsigned NuGet packages
         shell: bash
@@ -295,7 +279,7 @@ jobs:
 
       - name: Verify package identities and generator isolation
         shell: bash
-        run: python src/eng/verify-package-layout.py packages
+        run: dotnet run src/eng/verify-package-layout.cs -- --package-directory packages
 
       - name: Upload unsigned packages
         uses: actions/upload-artifact@v7

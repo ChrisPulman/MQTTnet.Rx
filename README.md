@@ -3312,7 +3312,7 @@ Select a topic or message, choose **Use**, then publish a new value or add the t
 
 Build the solution, then launch the toolkit:
 
-```powershell
+```bash
 dotnet run --project src/MQTTnet.Rx.Toolkit -c Release --no-build
 ```
 
@@ -3373,36 +3373,37 @@ var bytes = MqttPayloadEncoding.BuildBytes("{\"pressure\":42}", PayloadFormat.Js
 
 ## Building the repository
 
-The repository is pinned by `global.json` to .NET SDK `11.0.100-preview.6.26359.118`. On Windows, use a Visual Studio version that supports that SDK and the .NET 11 targets.
+The repository builds with the release .NET 11 SDK. `global.json` pins SDK `11.0.101` and accepts later `11.0.1xx` patches, but never preview SDKs. The test matrix also needs the .NET 10 runtime. On Windows, use a Visual Studio version that supports the .NET 11 targets.
 
-If the exact SDK is not installed machine-wide, bootstrap the repository-local SDK before opening the solution:
-
-```powershell
-.\build.ps1
-```
-
-On macOS or Linux:
+Every build script is a C# file-based app, so the SDK is the only prerequisite on any operating system. Build with the configured analyzers and warnings treated as errors:
 
 ```bash
-./build.sh
+dotnet run build.cs -- Compile --configuration Release
 ```
 
-Restart Visual Studio after bootstrapping, then open `src/MQTTnet.Rx.slnx`.
+`build.cmd` and `build.sh` forward to the same script. On Linux and macOS, `./build.sh` also bootstraps a repository-local SDK when the pinned one is not installed. The solution compiles on Linux and macOS as well as Windows; the TwinCAT assemblies compile everywhere but only run on Windows.
 
-Build with the configured analyzers and warnings treated as errors, then run the complete TUnit framework matrix and strict coverage gate:
+Then run the complete TUnit framework matrix and the strict coverage gate:
 
-```powershell
-dotnet build src/MQTTnet.Rx.slnx -c Release
-./src/eng/test-coverage.ps1 -ResultsDirectory ./artifacts/coverage-current
+```bash
+dotnet run src/eng/test-coverage.cs -- --results-directory ./artifacts/coverage-current
 ```
 
-Use a fresh results directory for each run. The runner evaluates each test project's target frameworks, invokes its compiled test assembly with Microsoft Testing Platform coverage, and checks every shipping assembly for 100% line and branch coverage. It fails on missing assemblies and individual uncovered entries, even if aggregate percentages round up to 100%. Test assertions use TUnit.
+Use a fresh results directory for each run. The runner evaluates each test project's target frameworks, invokes its compiled test assembly with Microsoft Testing Platform coverage, and checks every production assembly, including the Toolkit, for 100% line and branch coverage. It fails on missing assemblies and individual uncovered entries, even if aggregate percentages round up to 100%, and lists each uncovered source line. Windows-only frameworks are skipped on other operating systems, and the gate reports the TwinCAT assemblies as not verified there. Test assertions use TUnit.
 
-The pinned SDK may be installed separately from the .NET runtimes. If the SDK-local runtime host cannot locate the required .NET 10 and 11 runtimes, pass the host where those runtimes are installed:
+If the SDK-local runtime host cannot locate the required .NET 10 and 11 runtimes, pass the host where those runtimes are installed:
 
-```powershell
-./src/eng/test-coverage.ps1 -DotNetHost 'C:\Program Files\dotnet\dotnet.exe' -ResultsDirectory ./artifacts/coverage-current
+```bash
+dotnet run src/eng/test-coverage.cs -- --dotnet-host "C:\Program Files\dotnet\dotnet.exe" --results-directory ./artifacts/coverage-current
 ```
+
+| Script | Purpose |
+| --- | --- |
+| `build.cs` | Runs the NUKE pipeline |
+| `src/eng/test-coverage.cs` | Runs all test modules with coverage, then the coverage gate |
+| `src/eng/verify-coverage.cs` | Runs only the coverage gate over existing reports |
+| `src/eng/export-coverage.cs` | Converts one binary coverage report to Cobertura |
+| `src/eng/verify-package-layout.cs` | Checks the identities of the packed NuGet family |
 
 ## Contributing
 
