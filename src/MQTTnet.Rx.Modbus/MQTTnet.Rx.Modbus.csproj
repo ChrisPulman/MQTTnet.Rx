@@ -31,6 +31,7 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Shared\Writes\*.cs" Link="Shared\Writes\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

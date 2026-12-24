@@ -84,7 +84,8 @@ public static partial class CreateExtensions
         Action<ModbusIpMaster, T> writer,
         Action<Exception>? onError)
     {
-        var subscription = new BridgeErrorReporter(onError).SubscribeWrites(
+        var subscription = BridgeWrites.Subscribe(
+            new(onError),
             messages,
             message => payloads.Write(message.ApplicationMessage.ConvertPayloadToString(), writer));
         return new(subscription, payloads);

@@ -35,7 +35,7 @@ public static class ABPlcBulkMqttExtensions
             ArgumentException.ThrowIfNullOrWhiteSpace(topic);
             ArgumentNullException.ThrowIfNull(plc);
             ValidateVariables(variables);
-            return client.PublishMessage(plc.ObserveMany(variables).Select(values => (topic, PlcValueJson.Serialize(values))));
+            return client.PublishMessage(BridgeMessages.Create(plc.ObserveMany(variables), topic, PlcValueJson.Serialize));
         }
 
         /// <summary>Publishes observed Allen-Bradley values for multiple variables as one MQTT payload.</summary>
@@ -51,7 +51,7 @@ public static class ABPlcBulkMqttExtensions
             params string[] variables)
         {
             ValidateBulk(client, topic, plc, payloadFormatter, variables);
-            return client.PublishMessage(plc.ObserveMany(variables).Select(values => (topic, payloadFormatter(values))));
+            return client.PublishMessage(BridgeMessages.Create(plc.ObserveMany(variables), topic, payloadFormatter));
         }
 
         /// <summary>Writes a bulk MQTT payload to multiple Allen-Bradley PLC variables.</summary>
@@ -111,7 +111,7 @@ public static class ABPlcBulkMqttExtensions
             Func<LogicalTagValue, string> payloadFormatter)
         {
             ValidateLogical(client, topic, logicalTags, tagName, payloadFormatter);
-            return client.PublishMessage(logicalTags.Observe(tagName).Select(value => (topic, payloadFormatter(value))));
+            return client.PublishMessage(BridgeMessages.Create(logicalTags.Observe(tagName), topic, payloadFormatter));
         }
 
         /// <summary>Writes MQTT payloads to registered Allen-Bradley logical tags.</summary>
@@ -180,7 +180,7 @@ public static class ABPlcBulkMqttExtensions
             params string[] variables)
         {
             ValidateBulk(client, topic, plc, payloadFormatter, variables);
-            return client.PublishMessage(plc.ObserveMany(variables).Select(values => (topic, payloadFormatter(values))));
+            return client.PublishMessage(BridgeMessages.Create(plc.ObserveMany(variables), topic, payloadFormatter));
         }
 
         /// <summary>Writes a bulk MQTT payload to multiple Allen-Bradley PLC variables.</summary>
@@ -227,7 +227,7 @@ public static class ABPlcBulkMqttExtensions
             ArgumentException.ThrowIfNullOrWhiteSpace(topic);
             ArgumentNullException.ThrowIfNull(logicalTags);
             ArgumentException.ThrowIfNullOrWhiteSpace(tagName);
-            return client.PublishMessage(logicalTags.Observe(tagName).Select(value => (topic, ABPlcBulkPayloadFormatter.FormatLogicalTagValue(value))));
+            return client.PublishMessage(BridgeMessages.Create(logicalTags.Observe(tagName), topic, ABPlcBulkPayloadFormatter.FormatLogicalTagValue));
         }
 
         /// <summary>Publishes observed logical-tag values through the Allen-Bradley logical tag client.</summary>
@@ -243,7 +243,7 @@ public static class ABPlcBulkMqttExtensions
             Func<LogicalTagValue, string> payloadFormatter)
         {
             ValidateLogical(client, topic, logicalTags, tagName, payloadFormatter);
-            return client.PublishMessage(logicalTags.Observe(tagName).Select(value => (topic, payloadFormatter(value))));
+            return client.PublishMessage(BridgeMessages.Create(logicalTags.Observe(tagName), topic, payloadFormatter));
         }
 
         /// <summary>Writes MQTT payloads to registered Allen-Bradley logical tags.</summary>

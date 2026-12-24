@@ -45,7 +45,8 @@ public static class SerialPortBinaryMqttExtensions
         public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort, Action<Exception>? onError)
         {
             Validate(client, topic, serialPort);
-            return new BridgeErrorReporter(onError).SubscribeWrites(
+            return BridgeWrites.Subscribe(
+                new(onError),
                 client.SubscribeToTopic(topic),
                 message => WritePayload(serialPort, message));
         }
@@ -81,7 +82,8 @@ public static class SerialPortBinaryMqttExtensions
         public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort, Action<Exception>? onError)
         {
             Validate(client, topic, serialPort);
-            return new BridgeErrorReporter(onError).SubscribeWrites(
+            return BridgeWrites.Subscribe(
+                new(onError),
                 client.SubscribeToTopic(topic),
                 message => WritePayload(serialPort, message));
         }

@@ -414,8 +414,10 @@ public static partial class CreateExtensions
             if (typeof(TPayload) == typeof(string))
             {
                 return client.PublishMessage(
-                    reader.Where(static value => value.Data is not null)
-                        .Select(value => (topic, (string)(object)payloadFactory(value.Data!))),
+                    BridgeMessages.Create(
+                        reader.Where(static value => value.Data is not null),
+                        topic,
+                        value => (string)(object)payloadFactory(value.Data!)),
                     qos,
                     retain);
             }
@@ -423,8 +425,10 @@ public static partial class CreateExtensions
             if (typeof(TPayload) == typeof(byte[]))
             {
                 return client.PublishMessage(
-                    reader.Where(static value => value.Data is not null)
-                        .Select(value => (topic, (byte[])(object)payloadFactory(value.Data!))),
+                    BridgeMessages.Create(
+                        reader.Where(static value => value.Data is not null),
+                        topic,
+                        value => (byte[])(object)payloadFactory(value.Data!)),
                     qos,
                     retain);
             }

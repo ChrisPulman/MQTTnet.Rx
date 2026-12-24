@@ -403,7 +403,8 @@ public static class SerialPortMqttExtensions
         ArgumentNullException.ThrowIfNull(payloadFactory);
         ArgumentNullException.ThrowIfNull(write);
 
-        return new BridgeErrorReporter(onError).SubscribeWrites(
+        return BridgeWrites.Subscribe(
+            new(onError),
             client.SubscribeToTopic(topic),
             message => write(serialPort, payloadFactory(message.ApplicationMessage.ConvertPayloadToString())));
     }
@@ -431,7 +432,8 @@ public static class SerialPortMqttExtensions
         ArgumentNullException.ThrowIfNull(payloadFactory);
         ArgumentNullException.ThrowIfNull(write);
 
-        return new BridgeErrorReporter(onError).SubscribeWrites(
+        return BridgeWrites.Subscribe(
+            new(onError),
             client.SubscribeToTopic(topic),
             message => write(serialPort, payloadFactory(message.ApplicationMessage.ConvertPayloadToString())));
     }
@@ -536,7 +538,7 @@ public static class SerialPortMqttExtensions
     {
         ValidateSerialPortObservableArguments(client, topic, serialPort);
         ArgumentNullException.ThrowIfNull(payloadFormatter);
-        return client.PublishMessage(serialPort.DataReceivedBytes.Select(payload => (topic, payloadFormatter(payload))));
+        return client.PublishMessage(BridgeMessages.Create(serialPort.DataReceivedBytes, topic, payloadFormatter));
     }
 
     /// <summary>Publishes serial-port byte buffers through resilient MQTT clients.</summary>
@@ -567,7 +569,7 @@ public static class SerialPortMqttExtensions
     {
         ValidateSerialPortObservableArguments(client, topic, serialPort);
         ArgumentNullException.ThrowIfNull(payloadFormatter);
-        return client.PublishMessage(serialPort.DataReceivedBytes.Select(payload => (topic, payloadFormatter(payload))));
+        return client.PublishMessage(BridgeMessages.Create(serialPort.DataReceivedBytes, topic, payloadFormatter));
     }
 
     /// <summary>Publishes serial-port errors through ordinary MQTT clients.</summary>
@@ -584,7 +586,7 @@ public static class SerialPortMqttExtensions
     {
         ValidateSerialPortObservableArguments(client, topic, serialPort);
         ArgumentNullException.ThrowIfNull(payloadFormatter);
-        return client.PublishMessage(serialPort.ErrorReceived.Select(error => (topic, payloadFormatter(error))));
+        return client.PublishMessage(BridgeMessages.Create(serialPort.ErrorReceived, topic, payloadFormatter));
     }
 
     /// <summary>Publishes serial-port errors through resilient MQTT clients.</summary>
@@ -601,7 +603,7 @@ public static class SerialPortMqttExtensions
     {
         ValidateSerialPortObservableArguments(client, topic, serialPort);
         ArgumentNullException.ThrowIfNull(payloadFormatter);
-        return client.PublishMessage(serialPort.ErrorReceived.Select(error => (topic, payloadFormatter(error))));
+        return client.PublishMessage(BridgeMessages.Create(serialPort.ErrorReceived, topic, payloadFormatter));
     }
 
     /// <summary>Publishes serial-port open-state changes through ordinary MQTT clients.</summary>

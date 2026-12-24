@@ -56,8 +56,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateBatch(client, topic, plc, payloadFormatter, variables);
             return client.PublishMessage(
-                S7BatchValues.Observe(plc, typeWitness, variables)
-                    .Select(values => (topic, payloadFormatter(values))));
+                BridgeMessages.Create(S7BatchValues.Observe(plc, typeWitness, variables), topic, payloadFormatter));
         }
 
         /// <summary>Writes MQTT batch payloads to S7 variables.</summary>
@@ -126,7 +125,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateLogical(client, topic, logicalTags, payloadFormatter, tagNames);
             return client.PublishMessage(
-                logicalTags.ObserveMany(tagNames).Select(value => (topic, payloadFormatter(value))));
+                BridgeMessages.Create(logicalTags.ObserveMany(tagNames), topic, payloadFormatter));
         }
 
         /// <summary>Writes MQTT payloads to multiple S7 logical tags.</summary>
@@ -208,8 +207,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateBatch(client, topic, plc, payloadFormatter, variables);
             return client.PublishMessage(
-                S7BatchValues.Observe(plc, typeWitness, variables)
-                    .Select(values => (topic, payloadFormatter(values))));
+                BridgeMessages.Create(S7BatchValues.Observe(plc, typeWitness, variables), topic, payloadFormatter));
         }
 
         /// <summary>Writes MQTT batch payloads to S7 variables.</summary>
@@ -264,7 +262,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateLogical(client, topic, logicalTags, tagNames);
             return client.PublishMessage(
-                logicalTags.ObserveMany(tagNames).Select(value => (topic, FormatLogicalTagValue(value))));
+                BridgeMessages.Create(logicalTags.ObserveMany(tagNames), topic, FormatLogicalTagValue));
         }
 
         /// <summary>Publishes observed S7 logical-tag values for many tags.</summary>
@@ -281,7 +279,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateLogical(client, topic, logicalTags, payloadFormatter, tagNames);
             return client.PublishMessage(
-                logicalTags.ObserveMany(tagNames).Select(value => (topic, payloadFormatter(value))));
+                BridgeMessages.Create(logicalTags.ObserveMany(tagNames), topic, payloadFormatter));
         }
 
         /// <summary>Writes MQTT payloads to multiple S7 logical tags.</summary>

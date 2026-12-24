@@ -79,7 +79,8 @@ public static class S7PlcExtensions
             ArgumentNullException.ThrowIfNull(plc);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return new BridgeErrorReporter(onError).SubscribeWrites(
+            return BridgeWrites.Subscribe(
+                new(onError),
                 client.SubscribeToTopic(topic),
                 message => S7TagWrites.Write(
                     plc,
@@ -149,7 +150,8 @@ public static class S7PlcExtensions
             ArgumentNullException.ThrowIfNull(plc);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return new BridgeErrorReporter(onError).SubscribeWrites(
+            return BridgeWrites.Subscribe(
+                new(onError),
                 client.SubscribeToTopic(topic),
                 message => S7TagWrites.Write(
                     plc,
