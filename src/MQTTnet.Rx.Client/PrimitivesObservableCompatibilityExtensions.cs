@@ -26,13 +26,18 @@ internal static class PrimitivesObservableCompatibilityExtensions
     /// <param name="source">The observable sequence to extend.</param>
     extension<T>(IObservable<T> source)
     {
-
-        /// <summary>Resubscribes to the source after every source error.</summary>
+        /// <summary>Resubscribes to the source after every source error, at growing intervals.</summary>
         /// <returns>A sequence that resubscribes after every source error.</returns>
-        internal IObservable<T> Retry()
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal IObservable<T> Retry() => source.Retry(TimeProvider.System);
+
+        /// <summary>Resubscribes to the source after every source error, at growing intervals.</summary>
+        /// <param name="timeProvider">The time source.</param>
+        /// <returns>A sequence that resubscribes after every source error.</returns>
+        internal IObservable<T> Retry(TimeProvider timeProvider)
         {
             ArgumentNullException.ThrowIfNull(source);
-            return Signal.Create<T>(observer => new RetrySubscription<T>(source, observer).Start());
+            return Signal.Create<T>(observer => new RetrySubscription<T>(source, observer, timeProvider).Start());
         }
 
         /// <summary>Subscribes to the source again after each error, with a growing delay.</summary>
@@ -255,12 +260,19 @@ internal static class PrimitivesObservableCompatibilityExtensions
     /// <typeparam name="T">The sequence element type.</typeparam>
     /// <param name="source">The source sequence.</param>
     /// <param name="observer">The downstream observer.</param>
-    private sealed class RetrySubscription<T>(IObservable<T> source, IObserver<T> observer)
+    /// <param name="timeProvider">The time source.</param>
+    private sealed class RetrySubscription<T>(IObservable<T> source, IObserver<T> observer, TimeProvider timeProvider)
         : IObserver<T>,
             IDisposable
     {
+        /// <summary>Spaces consecutive resubscriptions.</summary>
+        private readonly RetryBackoff _backoff = new(timeProvider);
+
         /// <summary>Owns the current source subscription.</summary>
         private readonly SwapDisposable _subscription = new();
+
+        /// <summary>Owns the timer of a delayed resubscription.</summary>
+        private readonly SwapDisposable _timer = new();
 
         /// <summary>Tracks whether disposal has been requested.</summary>
         private int _disposed;
@@ -284,6 +296,7 @@ internal static class PrimitivesObservableCompatibilityExtensions
                 return;
             }
 
+            _timer.Dispose();
             _subscription.Dispose();
         }
 
@@ -300,8 +313,21 @@ internal static class PrimitivesObservableCompatibilityExtensions
         }
 
         /// <inheritdoc/>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void OnError(Exception error) => Resubscribe();
+        public void OnError(Exception error)
+        {
+            var delay = _backoff.NextDelay();
+            if (delay == TimeSpan.Zero)
+            {
+                Resubscribe();
+                return;
+            }
+
+            _timer.Disposable = timeProvider.CreateTimer(
+                static state => ((RetrySubscription<T>)state!).Resubscribe(),
+                this,
+                delay,
+                Timeout.InfiniteTimeSpan);
+        }
 
         /// <inheritdoc/>
         public void OnNext(T value)
@@ -334,9 +360,9 @@ internal static class PrimitivesObservableCompatibilityExtensions
                 {
                     _subscription.Disposable = source.Subscribe(this);
                 }
-                catch (Exception)
+                catch (Exception exception)
                 {
-                    _ = Interlocked.Increment(ref _work);
+                    OnError(exception);
                 }
             } while (Interlocked.Decrement(ref _work) != 0);
         }

@@ -190,7 +190,7 @@ public static class ReactiveClientOperationsExtensions
         public IObservable<RxUnit> Reconnect() =>
             client
                 .SelectMany(static c =>
-                    PrimitivesObservableCompatibilityExtensions.FromTask(c.ReconnectAsync))
+                    PrimitivesObservableCompatibilityExtensions.FromTask(token => MqttClientConnector.ReconnectAsync(c, token)))
                 .Select(static _ => RxUnit.Default);
 
         /// <summary>Gets an observable that emits the connection status of the client.</summary>
@@ -507,7 +507,7 @@ public static class ReactiveClientOperationsExtensions
             ArgumentNullException.ThrowIfNull(client);
 
             return client.SelectMany(static c =>
-                CreateObservable.FromAsyncTask(c.ReconnectAsync).Select(static _ => RxUnit.Default));
+                CreateObservable.FromAsyncTask(token => MqttClientConnector.ReconnectAsync(c, token)).Select(static _ => RxUnit.Default));
         }
 
         /// <summary>Gets an asynchronous observable that emits the connection status of the client.</summary>

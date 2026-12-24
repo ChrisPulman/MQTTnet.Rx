@@ -263,6 +263,24 @@ public static class Create
         IObservableAsync<IMqttClient> client,
         Action<MqttClientOptionsBuilder> optionsBuilder) => CreateExtensions.WithClientOptions(client, optionsBuilder);
 
+    /// <summary>Connects MQTT clients in an observable sequence with prepared options.</summary>
+    /// <param name="client">The MQTT client sequence to connect.</param>
+    /// <param name="options">The options used to connect every client.</param>
+    /// <returns>An observable sequence of connected MQTT clients.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IObservable<IMqttClient> WithClientOptions(
+        IObservable<IMqttClient> client,
+        MqttClientOptions options) => CreateExtensions.WithClientOptions(client, options);
+
+    /// <summary>Connects MQTT clients in an asynchronous observable sequence with prepared options.</summary>
+    /// <param name="client">The asynchronous MQTT client sequence to connect.</param>
+    /// <param name="options">The options used to connect every client.</param>
+    /// <returns>An asynchronous observable sequence of connected MQTT clients.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IObservableAsync<IMqttClient> WithClientOptions(
+        IObservableAsync<IMqttClient> client,
+        MqttClientOptions options) => CreateExtensions.WithClientOptions(client, options);
+
     /// <summary>Configures a resilient MQTT client options builder with MQTT client options.</summary>
     /// <param name="builder">The resilient MQTT client options builder to configure.</param>
     /// <param name="clientBuilder">The action used to configure MQTT client options.</param>
