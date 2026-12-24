@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:cc="clr-namespace:CrissCross.Avalonia.UI.Controls;assembly=CrissCross.Avalonia.UI" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" xmlns:packets="clr-namespace:MQTTnet.Rx.Toolkit.Packets" x:Class="MQTTnet.Rx.Toolkit.Views.PacketsView" x:DataType="vm:PacketMonitorViewModel">
+  <UserControl.Styles>
+    <StyleInclude Source="avares://MQTTnet.Rx.Toolkit/Views/MonitoringStyles.axaml" />
+  </UserControl.Styles>
+  <Border Classes="panel">
+    <Grid RowDefinitions="Auto,Auto,3*,Auto,2*" RowSpacing="8">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+        <cc:SearchBox PlaceholderText="Filter by topic, client, packet, packet ID or reason" x:Name="PacketSearchBox" Text="{Binding SearchText}" />
+        <ToggleButton Grid.Column="1" Content="Pause" x:Name="PausePacketsButton" IsChecked="{Binding IsPaused}" VerticalAlignment="Stretch" VerticalContentAlignment="Center" />
+        <cc:Button Grid.Column="2" Content="Clear" x:Name="ClearPacketsButton" Command="{Binding ClearCommand}" />
+        <cc:Button Grid.Column="3" Content="Export" x:Name="ExportPacketsButton" Command="{Binding ExportCommand}" CommandParameter="{Binding $parent[TopLevel].StorageProvider}" />
+      </Grid>
+      <WrapPanel Grid.Row="1" ItemSpacing="8" LineSpacing="4">
+        <ComboBox x:Name="PacketGroupComboBox" ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup, Mode=TwoWay}" />
+        <ComboBox x:Name="PacketOriginComboBox" ItemsSource="{Binding Origins}" SelectedItem="{Binding SelectedOrigin, Mode=TwoWay}" />
+        <CheckBox Content="Failures only" x:Name="PacketFailuresCheckBox" IsChecked="{Binding IsFailureRequired}" />
+        <TextBlock Text="{Binding Summary}" x:Name="PacketSummaryTextBlock" Classes="caption" VerticalAlignment="Center" />
+      </WrapPanel>
+      <DataGrid Grid.Row="2" Classes="dense" AutoGenerateColumns="False" GridLinesVisibility="Horizontal" x:Name="PacketsDataGrid" IsReadOnly="True" ItemsSource="{Binding Packets}" SelectedItem="{Binding SelectedPacket, Mode=TwoWay}">
+        <DataGrid.Columns>
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static packets:PacketComparers.Time}" Header="Time" Binding="{Binding Timestamp, StringFormat='{}{0:HH:mm:ss.fff}'}" Width="92" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static packets:PacketComparers.Source}" Header="Source" Binding="{Binding Source}" Width="62" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static packets:PacketComparers.Direction}" Header="Direction" Binding="{Binding DirectionText}" Width="74" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static packets:PacketComparers.Client}" Header="Client" Binding="{Binding ClientId}" Width="130" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static packets:PacketComparers.Name}" Header="Packet" Binding="{Binding Name}" Width="100" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static packets:PacketComparers.Identifier}" Header="ID" Binding="{Binding PacketIdentifier}" Width="56" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static packets:PacketComparers.Topic}" Header="Topic" Binding="{Binding Topic}" Width="*" MinWidth="120" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static packets:PacketComparers.QualityOfService}" Header="QoS" Binding="{Binding QualityOfService}" Width="50" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static packets:PacketComparers.Duplicate}" Header="DUP" Binding="{Binding DuplicateText}" Width="52" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static packets:PacketComparers.Retain}" Header="Retain" Binding="{Binding RetainText}" Width="62" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static packets:PacketComparers.Length}" Header="Size" Binding="{Binding Length}" Width="58" />
+          <DataGridTemplateColumn CanUserSort="True" CustomSortComparer="{x:Static packets:PacketComparers.Reason}" Header="Reason" Width="130">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate x:DataType="packets:PacketEntry">
+                <TextBlock Text="{Binding ReasonText}" Classes.failure="{Binding IsFailure}" Margin="8,0,4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+        </DataGrid.Columns>
+      </DataGrid>
+      <TextBlock Grid.Row="2" Text="No packets to show. Connect the client or start the embedded broker, or change the filter." IsVisible="{Binding !Packets.Count}" x:Name="NoPacketsTextBlock" Classes="caption" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" />
+      <GridSplitter Grid.Row="3" Height="4" ResizeDirection="Rows" Background="#343B46" />
+      <Grid Grid.Row="4" ColumnDefinitions="3*,2*,3*" RowDefinitions="Auto,*" ColumnSpacing="12" RowSpacing="4">
+        <TextBlock Text="Selected packet" Classes="caption" />
+        <TextBlock Grid.Column="1" Text="Payload" Classes="caption" />
+        <TextBlock Grid.Column="2" Text="Bytes" Classes="caption" />
+        <TextBlock Grid.Row="1" Text="Select a packet to see its content." IsVisible="{Binding !Fields.Count}" TextWrapping="Wrap" />
+        <ScrollViewer Grid.Row="1">
+          <ItemsControl x:Name="PacketFieldsItemsControl" ItemsSource="{Binding Fields}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="packets:PacketField">
+                <Grid ColumnDefinitions="90,*" ColumnSpacing="8" Margin="0,0,12,4">
+                  <TextBlock Text="{Binding Name}" Classes="caption" TextWrapping="Wrap" />
+                  <SelectableTextBlock Grid.Column="1" FontSize="12" Text="{Binding Value}" TextWrapping="Wrap" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+        <TextBox Grid.Row="1" Grid.Column="1" Classes="content" PlaceholderText="Shown for messages" x:Name="PacketPayloadTextBox" Text="{Binding PayloadText, Mode=OneWay}" TextWrapping="Wrap" />
+        <TextBox Grid.Row="1" Grid.Column="2" Classes="content" PlaceholderText="Shown for packets of the client that carry no credentials" x:Name="PacketBytesTextBox" Text="{Binding HexView, Mode=OneWay}" />
+      </Grid>
+    </Grid>
+  </Border>
+</UserControl>

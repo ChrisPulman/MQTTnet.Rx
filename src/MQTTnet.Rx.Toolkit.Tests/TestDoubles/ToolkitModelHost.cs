@@ -19,7 +19,7 @@ internal sealed class ToolkitModelHost : IAsyncDisposable
     }
 
     /// <summary>Initializes a new instance of the <see cref="ToolkitModelHost"/> class.</summary>
-    /// <param name="timeProvider">The clock.</param>
+    /// <param name="timeProvider">The clock of the view model. A manual clock keeps delayed updates on the test thread.</param>
     internal ToolkitModelHost(TimeProvider timeProvider) => Model = new(Session, timeProvider, static action => action(), LayoutPath);
 
     /// <summary>Gets the path of the dashboard layout file.</summary>

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using MQTTnet.Diagnostics.PacketInspection;
+using MQTTnet.Formatter;
 using MQTTnet.Packets;
 
 namespace MQTTnet.Rx.Toolkit.Models;
@@ -16,4 +17,8 @@ internal sealed record BrokerPacket(
     DateTimeOffset Timestamp,
     MqttPacketFlowDirection Direction,
     string ClientId,
-    MqttPacket Packet);
+    MqttPacket Packet)
+{
+    /// <summary>Gets the protocol version of the connection.</summary>
+    public MqttProtocolVersion ProtocolVersion { get; init; } = MqttProtocolVersion.V500;
+}

@@ -45,6 +45,18 @@ internal static class ControlExtensions
             Dispatcher.UIThread.RunJobs();
         }
 
+        /// <summary>Opens a tab of the workspace.</summary>
+        /// <param name="header">The tab name.</param>
+        internal void OpenTab(string header)
+        {
+            foreach (var tab in root.FindAll<TabItem>())
+            {
+                tab.IsSelected |= header.Equals(tab.Header);
+            }
+
+            Dispatcher.UIThread.RunJobs();
+        }
+
         /// <summary>Finds the descendants of a type.</summary>
         /// <typeparam name="T">The control type.</typeparam>
         /// <returns>The controls.</returns>

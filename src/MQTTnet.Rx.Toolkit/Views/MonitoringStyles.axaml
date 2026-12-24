@@ -1,0 +1,27 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:sys="using:System">
+  <Styles.Resources>
+    <sys:Double x:Key="DataGridSortIconMinWidth">14</sys:Double>
+  </Styles.Resources>
+  <Style Selector="DataGrid.dense">
+    <Setter Property="RowHeight" Value="26" />
+  </Style>
+  <Style Selector="DataGrid.dense DataGridCell">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="MinHeight" Value="26" />
+  </Style>
+  <Style Selector="DataGrid.dense TextBlock#CellTextBlock">
+    <Setter Property="Margin" Value="8,0,4,0" />
+  </Style>
+  <Style Selector="DataGrid.dense DataGridColumnHeader">
+    <Setter Property="Padding" Value="8,0,0,0" />
+  </Style>
+  <Style Selector="TextBlock.failure">
+    <Setter Property="Foreground" Value="#FF8A80" />
+  </Style>
+  <Style Selector="TextBox.content">
+    <Setter Property="IsReadOnly" Value="True" />
+    <Setter Property="AcceptsReturn" Value="True" />
+    <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, DejaVu Sans Mono, monospace" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+</Styles>

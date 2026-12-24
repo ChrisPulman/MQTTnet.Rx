@@ -33,6 +33,9 @@ internal sealed class EmbeddedBrokerHost(SessionOutputs outputs) : IDisposable
     /// <summary>Publishes the running broker after each start and stop.</summary>
     private readonly SerializedSignal<EmbeddedBroker?> _changes = new(new BehaviorSignal<EmbeddedBroker?>(null));
 
+    /// <summary>Reports the packets of the broker clients.</summary>
+    private readonly BrokerConnectionLog _connections = new(outputs);
+
     /// <summary>Stores the server certificate of the running broker.</summary>
     private CertificateSet? _certificates;
 
@@ -92,6 +95,9 @@ internal sealed class EmbeddedBrokerHost(SessionOutputs outputs) : IDisposable
                     var services = new BrokerServices(server, options.Settings, outputs);
                     monitor = services.Monitor;
                     resources.Add(services);
+
+                    // The log is the last handler, so that it knows the decision of the others.
+                    resources.Add(server.ValidatingConnection().SubscribePrimitives(_connections.Report));
                     return resources;
                 },
                 Logger = new BrokerLogger(outputs),
@@ -202,15 +208,14 @@ internal sealed class EmbeddedBrokerHost(SessionOutputs outputs) : IDisposable
                 outputs.ReportMessage(new(outputs.Snapshot(args.ApplicationMessage, MessageSource), MessageOrigin.Broker, args.ClientId, args.UserName));
             }
         }));
-        resources.Add(server.InterceptingInboundPacket().SubscribePrimitives(args =>
-            outputs.BrokerPackets.OnNext(new(outputs.Now, MqttPacketFlowDirection.Inbound, args.ClientId, args.Packet))));
-        resources.Add(server.InterceptingOutboundPacket().SubscribePrimitives(args =>
-            outputs.BrokerPackets.OnNext(new(outputs.Now, MqttPacketFlowDirection.Outbound, args.ClientId, args.Packet))));
+        resources.Add(server.InterceptingInboundPacket().SubscribePrimitives(args => _connections.Report(MqttPacketFlowDirection.Inbound, args)));
+        resources.Add(server.InterceptingOutboundPacket().SubscribePrimitives(args => _connections.Report(MqttPacketFlowDirection.Outbound, args)));
         resources.Add(server.ClientConnected().SubscribePrimitives(args =>
             outputs.Write(ToolkitLogLevel.Info, ServerSource, $"Client connected: {args.ClientId}.")));
         resources.Add(server.ClientDisconnected().SubscribePrimitives(args =>
         {
             outputs.Write(ToolkitLogLevel.Info, ServerSource, $"Client disconnected: {args.ClientId}.");
+            _connections.Forget(args.ClientId);
             if (string.Equals(args.ClientId, _watchedClientId, StringComparison.Ordinal))
             {
                 _ = _departure?.TrySetResult();
