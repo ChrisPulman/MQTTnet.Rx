@@ -33,6 +33,9 @@ public sealed class ProgramTests
         finally
         {
             Program.SelectPlatform = selectPlatform;
+
+            // The lifetime would shut down the dispatcher of each later test that closes its window.
+            (Application.Current?.ApplicationLifetime as IDisposable)?.Dispose();
         }
 
         await Assert.That(titles).Count().IsEqualTo(1);
