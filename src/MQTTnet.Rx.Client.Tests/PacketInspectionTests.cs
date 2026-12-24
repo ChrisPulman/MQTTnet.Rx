@@ -6,6 +6,7 @@ using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using MQTTnet.Diagnostics.PacketInspection;
 using MQTTnet.Rx.Client.Tests.Helpers;
+using MQTTnet.Server;
 using NSubstitute;
 using ReactiveUI.Primitives.Async;
 #if REACTIVE_SHIM
@@ -46,7 +47,7 @@ public sealed class PacketInspectionTests
         await Assert.That(client.IsConnected).IsTrue();
         await Assert.That(packets).IsEmpty();
 
-        await client.DisconnectAsync();
+        await DisconnectAsync(broker.Server, client);
         _ = await client.ConnectAsync(options);
         await Assert.That(packets).IsNotEmpty();
 
@@ -162,6 +163,30 @@ public sealed class PacketInspectionTests
     /// <returns>The options.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static MqttClientOptions CreateOptions(int port) => new MqttClientOptionsBuilder().WithTcpServer("127.0.0.1", port).Build();
+
+    /// <summary>Disconnects a client and waits until the broker has released its session.</summary>
+    /// <param name="server">The broker.</param>
+    /// <param name="client">The client.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <remarks>
+    /// The broker releases sessions by client identifier. A client that connects again before the release would lose its new
+    /// session.
+    /// </remarks>
+    private static async Task DisconnectAsync(MqttServer server, IMqttClient client)
+    {
+        var released = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        server.ClientDisconnectedAsync += eventArgs =>
+        {
+            if (eventArgs.ClientId == client.Options.ClientId)
+            {
+                _ = released.TrySetResult();
+            }
+
+            return Task.CompletedTask;
+        };
+        await client.DisconnectAsync();
+        await released.Task.WaitAsync(OperationTimeout);
+    }
 
     /// <summary>Counts packets.</summary>
     private sealed class CountingObserver : IObserver<InspectMqttPacketEventArgs>
