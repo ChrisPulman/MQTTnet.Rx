@@ -7,8 +7,10 @@ using System.Net.Sockets;
 using MQTTnet.Protocol;
 using MQTTnet.Server;
 #if REACTIVE_SHIM
+using MQTTnet.Rx.Server.Reactive;
 using Signal = ReactiveUI.Primitives.Reactive.Signals.Signal;
 #else
+using MQTTnet.Rx.Server;
 using Signal = ReactiveUI.Primitives.Signals.Signal;
 #endif
 
@@ -102,9 +104,7 @@ public sealed class LiveMqttBroker : IAsyncDisposable
             var serverFactory = new MqttServerFactory();
             var serverOptions = serverFactory
                 .CreateServerOptionsBuilder()
-                .WithDefaultEndpoint()
-                .WithDefaultEndpointBoundIPAddress(IPAddress.Loopback)
-                .WithDefaultEndpointPort(port)
+                .WithLoopbackEndpoint(port)
                 .Build();
             var server = serverFactory.CreateMqttServer(serverOptions);
 

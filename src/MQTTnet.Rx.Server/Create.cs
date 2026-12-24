@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Threading.Channels;
@@ -43,7 +44,7 @@ public static class Create
         ArgumentNullException.ThrowIfNull(builder);
 
         var factory = MqttFactory;
-        var options = builder(factory.CreateServerOptionsBuilder());
+        var options = CreateServerOptions(factory, builder);
         return CreateMqttServerObservable(() => factory.CreateMqttServer(options));
     }
 
@@ -59,7 +60,7 @@ public static class Create
         ArgumentNullException.ThrowIfNull(logger);
 
         var factory = MqttFactory;
-        var options = builder(factory.CreateServerOptionsBuilder());
+        var options = CreateServerOptions(factory, builder);
         return CreateMqttServerObservable(() => factory.CreateMqttServer(options, logger));
     }
 
@@ -75,7 +76,7 @@ public static class Create
         ArgumentNullException.ThrowIfNull(serverAdapters);
 
         var factory = MqttFactory;
-        var options = builder(factory.CreateServerOptionsBuilder());
+        var options = CreateServerOptions(factory, builder);
         return CreateMqttServerObservable(() => factory.CreateMqttServer(options, serverAdapters));
     }
 
@@ -94,7 +95,7 @@ public static class Create
         ArgumentNullException.ThrowIfNull(logger);
 
         var factory = MqttFactory;
-        var options = builder(factory.CreateServerOptionsBuilder());
+        var options = CreateServerOptions(factory, builder);
         return CreateMqttServerObservable(() => factory.CreateMqttServer(options, serverAdapters, logger));
     }
 
@@ -107,7 +108,7 @@ public static class Create
         ArgumentNullException.ThrowIfNull(builder);
 
         var factory = MqttFactory;
-        var options = builder(factory.CreateServerOptionsBuilder());
+        var options = CreateServerOptions(factory, builder);
         return CreateMqttServerSignal(() => factory.CreateMqttServer(options));
     }
 
@@ -123,7 +124,7 @@ public static class Create
         ArgumentNullException.ThrowIfNull(logger);
 
         var factory = MqttFactory;
-        var options = builder(factory.CreateServerOptionsBuilder());
+        var options = CreateServerOptions(factory, builder);
         return CreateMqttServerSignal(() => factory.CreateMqttServer(options, logger));
     }
 
@@ -139,7 +140,7 @@ public static class Create
         ArgumentNullException.ThrowIfNull(serverAdapters);
 
         var factory = MqttFactory;
-        var options = builder(factory.CreateServerOptionsBuilder());
+        var options = CreateServerOptions(factory, builder);
         return CreateMqttServerSignal(() => factory.CreateMqttServer(options, serverAdapters));
     }
 
@@ -158,7 +159,7 @@ public static class Create
         ArgumentNullException.ThrowIfNull(logger);
 
         var factory = MqttFactory;
-        var options = builder(factory.CreateServerOptionsBuilder());
+        var options = CreateServerOptions(factory, builder);
         return CreateMqttServerSignal(() => factory.CreateMqttServer(options, serverAdapters, logger));
     }
 
@@ -182,7 +183,7 @@ public static class Create
 
         var storePath = Path.Combine(retainedMessageDirectory ?? Path.GetTempPath(), RetainedMessagesFileName);
         var factory = MqttFactory;
-        var options = builder(factory.CreateServerOptionsBuilder());
+        var options = CreateServerOptions(factory, builder);
         return CreateMqttServerWithRetainedMessagesObservable(() => factory.CreateMqttServer(options), storePath);
     }
 
@@ -211,7 +212,7 @@ public static class Create
 
         var storePath = Path.Combine(retainedMessageDirectory ?? Path.GetTempPath(), RetainedMessagesFileName);
         var factory = MqttFactory;
-        var options = builder(factory.CreateServerOptionsBuilder());
+        var options = CreateServerOptions(factory, builder);
         return CreateMqttServerWithRetainedMessagesObservable(() => factory.CreateMqttServer(options, logger), storePath);
     }
 
@@ -240,7 +241,7 @@ public static class Create
 
         var storePath = Path.Combine(retainedMessageDirectory ?? Path.GetTempPath(), RetainedMessagesFileName);
         var factory = MqttFactory;
-        var options = builder(factory.CreateServerOptionsBuilder());
+        var options = CreateServerOptions(factory, builder);
         return CreateMqttServerWithRetainedMessagesObservable(
             () => factory.CreateMqttServer(options, serverAdapters),
             storePath);
@@ -276,7 +277,7 @@ public static class Create
 
         var storePath = Path.Combine(retainedMessageDirectory ?? Path.GetTempPath(), RetainedMessagesFileName);
         var factory = MqttFactory;
-        var options = builder(factory.CreateServerOptionsBuilder());
+        var options = CreateServerOptions(factory, builder);
         return CreateMqttServerWithRetainedMessagesObservable(
             () => factory.CreateMqttServer(options, serverAdapters, logger),
             storePath);
@@ -304,7 +305,7 @@ public static class Create
 
         var storePath = Path.Combine(retainedMessageDirectory ?? Path.GetTempPath(), RetainedMessagesFileName);
         var factory = MqttFactory;
-        var options = builder(factory.CreateServerOptionsBuilder());
+        var options = CreateServerOptions(factory, builder);
         return CreateMqttServerWithRetainedMessagesSignal(() => factory.CreateMqttServer(options), storePath);
     }
 
@@ -335,7 +336,7 @@ public static class Create
 
         var storePath = Path.Combine(retainedMessageDirectory ?? Path.GetTempPath(), RetainedMessagesFileName);
         var factory = MqttFactory;
-        var options = builder(factory.CreateServerOptionsBuilder());
+        var options = CreateServerOptions(factory, builder);
         return CreateMqttServerWithRetainedMessagesSignal(() => factory.CreateMqttServer(options, logger), storePath);
     }
 
@@ -366,7 +367,7 @@ public static class Create
 
         var storePath = Path.Combine(retainedMessageDirectory ?? Path.GetTempPath(), RetainedMessagesFileName);
         var factory = MqttFactory;
-        var options = builder(factory.CreateServerOptionsBuilder());
+        var options = CreateServerOptions(factory, builder);
         return CreateMqttServerWithRetainedMessagesSignal(
             () => factory.CreateMqttServer(options, serverAdapters),
             storePath);
@@ -404,7 +405,7 @@ public static class Create
 
         var storePath = Path.Combine(retainedMessageDirectory ?? Path.GetTempPath(), RetainedMessagesFileName);
         var factory = MqttFactory;
-        var options = builder(factory.CreateServerOptionsBuilder());
+        var options = CreateServerOptions(factory, builder);
         return CreateMqttServerWithRetainedMessagesSignal(
             () => factory.CreateMqttServer(options, serverAdapters, logger),
             storePath);
@@ -451,6 +452,16 @@ public static class Create
             return await ValueTask.FromException<MqttServerSession>(exception).ConfigureAwait(false);
         }
     }
+
+    /// <summary>Builds server options that the host network can open.</summary>
+    /// <param name="factory">Creates the options builder.</param>
+    /// <param name="builder">Configures the server options.</param>
+    /// <returns>The configured server options.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static MqttServerOptions CreateServerOptions(
+        MqttServerFactory factory,
+        Func<MqttServerOptionsBuilder, MqttServerOptions> builder) =>
+        builder(factory.CreateServerOptionsBuilder()).AdaptToHost(Socket.OSSupportsIPv6);
 
     /// <summary>Creates an MQTT server observable sequence from a server factory callback.</summary>
     /// <param name="serverFactory">Creates the server.</param>

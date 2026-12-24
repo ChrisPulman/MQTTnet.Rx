@@ -7,6 +7,7 @@ using System.Net;
 using System.Text;
 using MQTTnet.Packets;
 using MQTTnet.Protocol;
+using MQTTnet.Rx.Server;
 using MQTTnet.Rx.Toolkit.Models;
 using MQTTnet.Rx.Toolkit.ViewModels;
 using MQTTnet.Server;
@@ -116,8 +117,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     /// <returns>The unstarted broker.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static MqttServer CreateExternalBroker(int port) => new MqttServerFactory().CreateMqttServer(
-        new MqttServerOptionsBuilder().WithDefaultEndpoint().WithDefaultEndpointBoundIPAddress(IPAddress.Loopback)
-            .WithDefaultEndpointBoundIPV6Address(IPAddress.IPv6Loopback).WithDefaultEndpointPort(port).Build());
+        new MqttServerOptionsBuilder().WithLoopbackEndpoint(port).Build());
 
     /// <summary>Creates options for an independently owned broker.</summary>
     /// <param name="port">The loopback port.</param>

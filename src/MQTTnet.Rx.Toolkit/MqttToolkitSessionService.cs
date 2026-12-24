@@ -539,10 +539,7 @@ internal sealed partial class MqttToolkitSessionService : IDisposable, IAsyncDis
                 TaskCreationOptions.RunContinuationsAsynchronously);
             _serverLease = ServerCreate
                 .MqttServer(options => options
-                    .WithDefaultEndpoint()
-                    .WithDefaultEndpointBoundIPAddress(IPAddress.Loopback)
-                    .WithDefaultEndpointBoundIPV6Address(IPAddress.IPv6Loopback)
-                    .WithDefaultEndpointPort(port)
+                    .WithLoopbackEndpoint(port)
                     .Build())
                 .SubscribePrimitives(
                     session => ready.TrySetResult((session.Server, session.Disposable)),
