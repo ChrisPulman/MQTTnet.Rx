@@ -56,7 +56,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateBatch(client, topic, plc, payloadFormatter, variables);
             return client.PublishMessage(
-                ObserveBatch(plc, typeWitness, variables)
+                S7BatchValues.Observe(plc, typeWitness, variables)
                     .Select(values => (topic, payloadFormatter(values))));
         }
 
@@ -208,7 +208,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateBatch(client, topic, plc, payloadFormatter, variables);
             return client.PublishMessage(
-                ObserveBatch(plc, typeWitness, variables)
+                S7BatchValues.Observe(plc, typeWitness, variables)
                     .Select(values => (topic, payloadFormatter(values))));
         }
 
@@ -593,24 +593,6 @@ public static class S7PlcBulkMqttExtensions
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string FormatLogicalTagValue(LogicalTagValue value) =>
         string.Format(System.Globalization.CultureInfo.InvariantCulture, LogicalValueFormat, value.Value);
-
-    /// <summary>Observes a batch through the S7 advanced extension namespace.</summary>
-    /// <typeparam name="T">The value type.</typeparam>
-    /// <param name="plc">The S7 PLC connection.</param>
-    /// <param name="typeWitness">A value used to infer <typeparamref name="T"/>.</param>
-    /// <param name="variables">The variables to observe.</param>
-    /// <returns>The observed batch values.</returns>
-    private static IObservable<IReadOnlyDictionary<string, T?>> ObserveBatch<T>(
-        IRxS7 plc,
-        T typeWitness,
-        string[] variables)
-    {
-#if REACTIVE_SHIM
-        return IoT.Driver.S7PlcRx.Reactive.Advanced.AdvancedExtensions.ObserveBatch(plc, typeWitness, variables);
-#else
-        return IoT.Driver.S7PlcRx.Advanced.AdvancedExtensions.ObserveBatch(plc, typeWitness, variables);
-#endif
-    }
 
     /// <summary>Validates batch publish arguments.</summary>
     /// <typeparam name="TClient">The MQTT client type.</typeparam>

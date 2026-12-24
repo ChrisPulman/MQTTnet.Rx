@@ -27,7 +27,22 @@ public static class BridgePayload
         bool resilient,
         Func<IObservable<IMqttClient>, IObservable<MqttClientPublishResult>> publish,
         Func<IObservable<IResilientMqttClient>, IObservable<ApplicationMessageProcessedEventArgs>> publishResilient,
-        Action emit)
+        Action emit) =>
+        (await PublishManyAsync(resilient, publish, publishResilient, emit, 1))[0];
+
+    /// <summary>Publishes several values through a standard or resilient client.</summary>
+    /// <param name="resilient">Whether to use a resilient client.</param>
+    /// <param name="publish">Starts the bridge with a standard client.</param>
+    /// <param name="publishResilient">Starts the bridge with a resilient client.</param>
+    /// <param name="emit">Emits the device values after the bridge has started.</param>
+    /// <param name="count">The number of payloads to wait for.</param>
+    /// <returns>The published payloads in order.</returns>
+    public static async Task<IReadOnlyList<string>> PublishManyAsync(
+        bool resilient,
+        Func<IObservable<IMqttClient>, IObservable<MqttClientPublishResult>> publish,
+        Func<IObservable<IResilientMqttClient>, IObservable<ApplicationMessageProcessedEventArgs>> publishResilient,
+        Action emit,
+        int count)
     {
         var payloads = new ValueRecorder<string>();
         using var standard = Substitute.For<IMqttClient>();
@@ -50,6 +65,6 @@ public static class BridgePayload
             : publish(Signal.Emit(standard)).Subscribe(static _ => { });
 
         emit();
-        return (await payloads.WaitForCountAsync(1, Timeout))[0];
+        return await payloads.WaitForCountAsync(count, Timeout);
     }
 }
