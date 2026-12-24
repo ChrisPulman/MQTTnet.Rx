@@ -14,6 +14,9 @@ internal interface ITopicSubscriber
     /// <summary>Gets a value indicating whether the hub keeps trying when the broker subscription fails.</summary>
     bool RetryOnError { get; }
 
+    /// <summary>Gets the <see cref="System.Diagnostics.Stopwatch"/> timestamp up to which messages are too old for this subscriber.</summary>
+    long ListeningSince { get; }
+
     /// <summary>Receives a message that matches the topic filter.</summary>
     /// <param name="message">The received message.</param>
     void OnMessage(MqttApplicationMessageReceivedEventArgs message);

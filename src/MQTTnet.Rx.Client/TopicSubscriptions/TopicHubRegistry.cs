@@ -24,6 +24,9 @@ internal sealed class TopicHubRegistry(ITopicSubscriptionClient client)
     /// <summary>Guards the hubs and their state.</summary>
     private readonly Lock _gate = new();
 
+    /// <summary>Gives the messages their arrival times.</summary>
+    private readonly MessageArrivalClock _clock = new();
+
     /// <summary>Stores the active hubs by topic filter.</summary>
     private readonly Dictionary<string, TopicHub> _hubs = [with(StringComparer.Ordinal)];
 
@@ -60,7 +63,7 @@ internal sealed class TopicHubRegistry(ITopicSubscriptionClient client)
         lock (_gate)
         {
             ref var slot = ref CollectionsMarshal.GetValueRefOrAddDefault(_hubs, topic, out _);
-            slot ??= new(topic, client, schedule, _gate, closed => _hubs.Remove(closed));
+            slot ??= new(topic, client, schedule, _gate, _clock, closed => _hubs.Remove(closed));
             hub = slot;
 
             lease = new(hub, request, subscriber);

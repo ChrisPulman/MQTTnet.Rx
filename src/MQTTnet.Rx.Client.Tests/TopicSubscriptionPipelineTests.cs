@@ -214,6 +214,7 @@ public sealed class TopicSubscriptionPipelineTests
             false,
             new(Policy, TimeProvider.System),
             TopicHubRegistry.For,
+            long.MinValue,
             recorder);
         pipeline.Start(new OpenSource<IMqttClient>(client));
         pipeline.Dispose();

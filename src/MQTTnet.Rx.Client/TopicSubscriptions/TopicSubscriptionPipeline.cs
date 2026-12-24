@@ -17,12 +17,14 @@ namespace MQTTnet.Rx.Client;
 /// <param name="retryOnError">Whether failures are retried instead of forwarded.</param>
 /// <param name="schedule">The delays between attempts.</param>
 /// <param name="getRegistry">Gets the topic hubs of a client.</param>
+/// <param name="listeningSince">The timestamp up to which messages are too old for the observer.</param>
 /// <param name="observer">The observer that receives the messages.</param>
 internal sealed class TopicSubscriptionPipeline<TClient>(
     IReadOnlyList<TopicSubscriptionRequest> requests,
     bool retryOnError,
     RetrySchedule schedule,
     Func<TClient, TopicHubRegistry> getRegistry,
+    long listeningSince,
     IObserver<MqttApplicationMessageReceivedEventArgs> observer) : IObserver<TClient>, ITopicSubscriber, IDisposable
     where TClient : class
 {
@@ -49,6 +51,9 @@ internal sealed class TopicSubscriptionPipeline<TClient>(
 
     /// <inheritdoc/>
     public bool RetryOnError => retryOnError;
+
+    /// <inheritdoc/>
+    public long ListeningSince => listeningSince;
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

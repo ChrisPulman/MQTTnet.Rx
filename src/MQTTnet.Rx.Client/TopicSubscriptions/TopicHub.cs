@@ -17,10 +17,17 @@ namespace MQTTnet.Rx.Client;
 /// <param name="client">The client operations.</param>
 /// <param name="schedule">The delays between failed subscription requests.</param>
 /// <param name="gate">The lock that guards every hub of the client.</param>
+/// <param name="clock">The arrival times of the messages of the client.</param>
 /// <param name="onClosed">The action that forgets this hub. It runs while the lock is held.</param>
 /// <remarks>One worker at a time sends the requests, so that SUBSCRIBE and UNSUBSCRIBE never overtake each other.
 /// The hub never calls a subscriber or the client while it holds the lock.</remarks>
-internal sealed class TopicHub(string topic, ITopicSubscriptionClient client, RetrySchedule schedule, Lock gate, Action<string> onClosed)
+internal sealed class TopicHub(
+    string topic,
+    ITopicSubscriptionClient client,
+    RetrySchedule schedule,
+    Lock gate,
+    MessageArrivalClock clock,
+    Action<string> onClosed)
 {
     /// <summary>The filter that received topics match.</summary>
     private readonly string _filter = TopicMatching.GetTopicFilter(topic);
@@ -30,6 +37,9 @@ internal sealed class TopicHub(string topic, ITopicSubscriptionClient client, Re
 
     /// <summary>The message that later subscribers receive first.</summary>
     private MqttApplicationMessageReceivedEventArgs? _lastMessage;
+
+    /// <summary>The timestamp at which the last message arrived.</summary>
+    private long _lastMessageTime;
 
     /// <summary>The attachment to the client. Only the worker uses it.</summary>
     private IDisposable? _attachment;
@@ -91,7 +101,7 @@ internal sealed class TopicHub(string topic, ITopicSubscriptionClient client, Re
         }
 
         _leases = [.. _leases, lease];
-        lastMessage = _lastMessage;
+        lastMessage = _lastMessageTime > lease.Subscriber.ListeningSince ? _lastMessage : null;
         _ = _retryNow.TrySetResult();
         return TryStart();
     }
@@ -313,15 +323,21 @@ internal sealed class TopicHub(string topic, ITopicSubscriptionClient client, Re
         }
 
         TopicLease[] leases;
+        long arrivalTime;
         lock (gate)
         {
             leases = _leases;
+            arrivalTime = clock.GetArrivalTime(message);
             _lastMessage = leases.Length > 0 ? message : null;
+            _lastMessageTime = arrivalTime;
         }
 
         foreach (var lease in leases)
         {
-            lease.Subscriber.OnMessage(message);
+            if (arrivalTime > lease.Subscriber.ListeningSince)
+            {
+                lease.Subscriber.OnMessage(message);
+            }
         }
     }
 
