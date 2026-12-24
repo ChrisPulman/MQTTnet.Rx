@@ -22,6 +22,7 @@
   <ItemGroup>
     <Using Include="IoT.Driver.ModbusRx.Reactive" />
     <Using Include="IoT.Driver.ModbusRx.Reactive.Device" />
+    <Using Include="MQTTnet.Rx.Bridges.Reactive" />
     <Using Include="MQTTnet.Rx.Client.Reactive" />
     <Using Include="ReactiveUI.Primitives.Advanced" />
     <Using Include="ReactiveUI.Primitives.Async" />
@@ -34,6 +35,15 @@
     <Compile Include="..\MQTTnet.Rx.Modbus\**\*.cs"
              Exclude="..\MQTTnet.Rx.Modbus\bin\**;..\MQTTnet.Rx.Modbus\obj\**"
              Link="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MQTTnet.Rx.Client.Tests" />
+    <InternalsVisibleTo Include="MQTTnet.Rx.Client.Reactive.Tests" />
   </ItemGroup>
 
 </Project>

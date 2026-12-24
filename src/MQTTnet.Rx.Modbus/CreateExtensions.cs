@@ -17,6 +17,9 @@ public static partial class CreateExtensions
     /// <summary>The default Modbus polling interval in milliseconds.</summary>
     private const double DefaultInterval = 100.0;
 
+    /// <summary>The shortest Modbus polling interval in milliseconds.</summary>
+    private const double MinimumInterval = 1.0;
+
     /// <summary>Parses a single register without per-overload lazy delegate caches.</summary>
     private static readonly Func<string, ushort> RegisterParser = ParseRegister;
 

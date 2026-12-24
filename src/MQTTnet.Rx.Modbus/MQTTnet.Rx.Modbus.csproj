@@ -19,12 +19,22 @@
   <ItemGroup>
     <Using Include="IoT.Driver.ModbusRx" />
     <Using Include="IoT.Driver.ModbusRx.Device" />
+    <Using Include="MQTTnet.Rx.Bridges" />
     <Using Include="MQTTnet.Rx.Client" />
     <Using Include="ReactiveUI.Primitives" />
     <Using Include="ReactiveUI.Primitives.Advanced" />
     <Using Include="ReactiveUI.Primitives.Async" />
     <Using Include="ReactiveUI.Primitives.Disposables" />
     <Using Include="ReactiveUI.Primitives.Signals" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MQTTnet.Rx.Client.Tests" />
+    <InternalsVisibleTo Include="MQTTnet.Rx.Client.Reactive.Tests" />
   </ItemGroup>
 
 </Project>

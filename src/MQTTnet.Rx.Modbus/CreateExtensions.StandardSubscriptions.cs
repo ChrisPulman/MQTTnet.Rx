@@ -30,69 +30,79 @@ public static partial class CreateExtensions
         /// <param name="parse">Parses the MQTT payload.</param>
         /// <param name="writer">Writes a value through the current Modbus master.</param>
         /// <returns>A disposable that ends both subscriptions.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeWrite<T>(
             IObservable<ModbusMasterState> modbus,
             string topic,
             Func<string, T> parse,
-            Action<ModbusIpMaster, T> writer)
+            Action<ModbusIpMaster, T> writer) =>
+            client.SubscribeWrite(modbus, topic, parse, writer, null);
+
+        /// <summary>Subscribes to MQTT messages, writes parsed values synchronously and reports failures.</summary>
+        /// <typeparam name="T">The parsed value type.</typeparam>
+        /// <param name="modbus">The Modbus master state sequence.</param>
+        /// <param name="topic">The MQTT topic.</param>
+        /// <param name="parse">Parses the MQTT payload.</param>
+        /// <param name="writer">Writes a value through the current Modbus master.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>A disposable that ends both subscriptions.</returns>
+        public IDisposable SubscribeWrite<T>(
+            IObservable<ModbusMasterState> modbus,
+            string topic,
+            Func<string, T> parse,
+            Action<ModbusIpMaster, T> writer,
+            Action<Exception>? onError)
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(modbus);
             ArgumentNullException.ThrowIfNull(parse);
             ArgumentNullException.ThrowIfNull(writer);
-
-            var subscriptions = new MultipleDisposable();
-            ModbusIpMaster? latestMaster = null;
-            subscriptions.Add(modbus.Subscribe(
-                Witness.Create<ModbusMasterState>(state => latestMaster = state.Master)));
-            subscriptions.Add(client.SubscribeToTopic(topic).Subscribe(
-                Witness.Create<MqttApplicationMessageReceivedEventArgs>(message =>
-                {
-                    var master = latestMaster;
-                    if (master is null)
-                    {
-                        return;
-                    }
-
-                    writer(master, parse(message.ApplicationMessage.ConvertPayloadToString()));
-                })));
-            return subscriptions;
+            return WritePayloads(
+                client.SubscribeToTopic(topic),
+                new(modbus, topic, parse),
+                writer,
+                onError);
         }
 
-        /// <summary>Subscribes to MQTT messages and writes parsed values asynchronously.</summary>
+        /// <summary>Subscribes to MQTT messages and writes parsed values asynchronously in arrival order.</summary>
         /// <typeparam name="T">The parsed value type.</typeparam>
         /// <param name="modbus">The Modbus master state sequence.</param>
         /// <param name="topic">The MQTT topic.</param>
         /// <param name="parse">Parses the MQTT payload.</param>
         /// <param name="writerAsync">Writes a value asynchronously through the current Modbus master.</param>
         /// <returns>A disposable that ends both subscriptions.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeWrite<T>(
             IObservable<ModbusMasterState> modbus,
             string topic,
             Func<string, T> parse,
-            Func<ModbusIpMaster, T, Task> writerAsync)
+            Func<ModbusIpMaster, T, Task> writerAsync) =>
+            client.SubscribeWrite(modbus, topic, parse, writerAsync, null);
+
+        /// <summary>Subscribes to MQTT messages, writes parsed values asynchronously in arrival order and reports failures.</summary>
+        /// <typeparam name="T">The parsed value type.</typeparam>
+        /// <param name="modbus">The Modbus master state sequence.</param>
+        /// <param name="topic">The MQTT topic.</param>
+        /// <param name="parse">Parses the MQTT payload.</param>
+        /// <param name="writerAsync">Writes a value asynchronously through the current Modbus master.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>A disposable that ends both subscriptions.</returns>
+        public IDisposable SubscribeWrite<T>(
+            IObservable<ModbusMasterState> modbus,
+            string topic,
+            Func<string, T> parse,
+            Func<ModbusIpMaster, T, Task> writerAsync,
+            Action<Exception>? onError)
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(modbus);
             ArgumentNullException.ThrowIfNull(parse);
             ArgumentNullException.ThrowIfNull(writerAsync);
-
-            var subscriptions = new MultipleDisposable();
-            ModbusIpMaster? latestMaster = null;
-            subscriptions.Add(modbus.Subscribe(
-                Witness.Create<ModbusMasterState>(state => latestMaster = state.Master)));
-            subscriptions.Add(client.SubscribeToTopic(topic)
-                .Select(message => (
-                    LatestMaster: latestMaster,
-                    Value: parse(message.ApplicationMessage.ConvertPayloadToString())))
-                .Where(static request => request.LatestMaster is not null)
-                .SelectMany(request => Signal.FromAsync(async () =>
-                {
-                    await writerAsync(request.LatestMaster!, request.Value).ConfigureAwait(false);
-                    return true;
-                }))
-                .Subscribe(Witness.Create<bool>(static _ => { })));
-            return subscriptions;
+            return WritePayloadsInOrder(
+                client.SubscribeToTopic(topic),
+                new(modbus, topic, parse),
+                writerAsync,
+                onError);
         }
 
         /// <summary>Subscribes to a single-register write topic.</summary>
@@ -107,7 +117,25 @@ public static partial class CreateExtensions
             string topic,
             ushort address,
             Action<ModbusIpMaster, ushort, ushort> writer) =>
-            client.SubscribeWrite(modbus, topic, RegisterParser, (master, value) => writer(master, address, value));
+            client.SubscribeWriteSingleRegister(modbus, topic, address, writer, null);
+
+        /// <summary>Subscribes to a single-register write topic and reports failures.</summary>
+        /// <param name="modbus">The Modbus master state sequence.</param>
+        /// <param name="topic">The MQTT topic.</param>
+        /// <param name="address">The register address.</param>
+        /// <param name="writer">Writes the address and parsed register value.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>A disposable that ends the subscription.</returns>
+        public IDisposable SubscribeWriteSingleRegister(
+            IObservable<ModbusMasterState> modbus,
+            string topic,
+            ushort address,
+            Action<ModbusIpMaster, ushort, ushort> writer,
+            Action<Exception>? onError)
+        {
+            ArgumentNullException.ThrowIfNull(writer);
+            return client.SubscribeWrite(modbus, topic, RegisterParser, (master, value) => writer(master, address, value), onError);
+        }
 
         /// <summary>Subscribes to a multiple-register write topic.</summary>
         /// <param name="modbus">The Modbus master state sequence.</param>
@@ -121,11 +149,25 @@ public static partial class CreateExtensions
             string topic,
             ushort startAddress,
             Action<ModbusIpMaster, ushort, ushort[]> writer) =>
-            client.SubscribeWrite(
-                modbus,
-                topic,
-                RegistersParser,
-                (master, values) => writer(master, startAddress, values));
+            client.SubscribeWriteMultipleRegisters(modbus, topic, startAddress, writer, null);
+
+        /// <summary>Subscribes to a multiple-register write topic and reports failures.</summary>
+        /// <param name="modbus">The Modbus master state sequence.</param>
+        /// <param name="topic">The MQTT topic.</param>
+        /// <param name="startAddress">The first register address.</param>
+        /// <param name="writer">Writes the starting address and parsed register values.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>A disposable that ends the subscription.</returns>
+        public IDisposable SubscribeWriteMultipleRegisters(
+            IObservable<ModbusMasterState> modbus,
+            string topic,
+            ushort startAddress,
+            Action<ModbusIpMaster, ushort, ushort[]> writer,
+            Action<Exception>? onError)
+        {
+            ArgumentNullException.ThrowIfNull(writer);
+            return client.SubscribeWrite(modbus, topic, RegistersParser, (master, values) => writer(master, startAddress, values), onError);
+        }
 
         /// <summary>Subscribes to a single-coil write topic.</summary>
         /// <param name="modbus">The Modbus master state sequence.</param>
@@ -139,7 +181,25 @@ public static partial class CreateExtensions
             string topic,
             ushort address,
             Action<ModbusIpMaster, ushort, bool> writer) =>
-            client.SubscribeWrite(modbus, topic, CoilParser, (master, value) => writer(master, address, value));
+            client.SubscribeWriteSingleCoil(modbus, topic, address, writer, null);
+
+        /// <summary>Subscribes to a single-coil write topic and reports failures.</summary>
+        /// <param name="modbus">The Modbus master state sequence.</param>
+        /// <param name="topic">The MQTT topic.</param>
+        /// <param name="address">The coil address.</param>
+        /// <param name="writer">Writes the address and parsed coil value.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>A disposable that ends the subscription.</returns>
+        public IDisposable SubscribeWriteSingleCoil(
+            IObservable<ModbusMasterState> modbus,
+            string topic,
+            ushort address,
+            Action<ModbusIpMaster, ushort, bool> writer,
+            Action<Exception>? onError)
+        {
+            ArgumentNullException.ThrowIfNull(writer);
+            return client.SubscribeWrite(modbus, topic, CoilParser, (master, value) => writer(master, address, value), onError);
+        }
 
         /// <summary>Subscribes to a multiple-coil write topic.</summary>
         /// <param name="modbus">The Modbus master state sequence.</param>
@@ -153,6 +213,24 @@ public static partial class CreateExtensions
             string topic,
             ushort startAddress,
             Action<ModbusIpMaster, ushort, bool[]> writer) =>
-            client.SubscribeWrite(modbus, topic, CoilsParser, (master, values) => writer(master, startAddress, values));
+            client.SubscribeWriteMultipleCoils(modbus, topic, startAddress, writer, null);
+
+        /// <summary>Subscribes to a multiple-coil write topic and reports failures.</summary>
+        /// <param name="modbus">The Modbus master state sequence.</param>
+        /// <param name="topic">The MQTT topic.</param>
+        /// <param name="startAddress">The first coil address.</param>
+        /// <param name="writer">Writes the starting address and parsed coil values.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>A disposable that ends the subscription.</returns>
+        public IDisposable SubscribeWriteMultipleCoils(
+            IObservable<ModbusMasterState> modbus,
+            string topic,
+            ushort startAddress,
+            Action<ModbusIpMaster, ushort, bool[]> writer,
+            Action<Exception>? onError)
+        {
+            ArgumentNullException.ThrowIfNull(writer);
+            return client.SubscribeWrite(modbus, topic, CoilsParser, (master, values) => writer(master, startAddress, values), onError);
+        }
     }
 }
