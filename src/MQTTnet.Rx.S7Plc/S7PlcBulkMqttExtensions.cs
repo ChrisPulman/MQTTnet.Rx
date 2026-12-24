@@ -16,6 +16,9 @@ public static class S7PlcBulkMqttExtensions
     /// <summary>Formats one value using invariant culture.</summary>
     private static readonly System.Text.CompositeFormat LogicalValueFormat = System.Text.CompositeFormat.Parse("{0}");
 
+    /// <summary>Formats one logical-tag value.</summary>
+    private static readonly Func<LogicalTagValue, string> LogicalValueFormatter = FormatLogicalTagValue;
+
     /// <summary>Provides S7 batch bridge operations for MQTT client sequences.</summary>
     /// <param name="client">The MQTT client sequence.</param>
     extension(IObservable<IMqttClient> client)
@@ -110,7 +113,7 @@ public static class S7PlcBulkMqttExtensions
             string topic,
             S7LogicalTagClient logicalTags,
             params string[] tagNames) =>
-            client.PublishS7LogicalTags(topic, logicalTags, FormatLogicalTagValue, tagNames);
+            client.PublishS7LogicalTags(topic, logicalTags, LogicalValueFormatter, tagNames);
 
         /// <summary>Publishes observed S7 logical-tag values for many tags.</summary>
         /// <param name="topic">The MQTT topic that receives logical tag payloads.</param>
@@ -264,7 +267,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateLogical(client, topic, logicalTags, tagNames);
             return client.PublishMessage(
-                BridgeMessages.Create(logicalTags.ObserveMany(tagNames), topic, FormatLogicalTagValue));
+                BridgeMessages.Create(logicalTags.ObserveMany(tagNames), topic, LogicalValueFormatter));
         }
 
         /// <summary>Publishes observed S7 logical-tag values for many tags.</summary>

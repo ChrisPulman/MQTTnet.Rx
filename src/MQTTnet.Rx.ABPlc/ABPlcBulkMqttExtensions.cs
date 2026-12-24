@@ -13,6 +13,12 @@ namespace MQTTnet.Rx.ABPlc;
 /// <summary>Provides MQTT bridges for Allen-Bradley bulk and logical-tag operations.</summary>
 public static class ABPlcBulkMqttExtensions
 {
+    /// <summary>Formats the values of one bulk read as a JSON object.</summary>
+    private static readonly Func<IReadOnlyDictionary<string, object?>, string> BulkValueFormatter = PlcValueJson.Serialize;
+
+    /// <summary>Formats one logical-tag value.</summary>
+    private static readonly Func<LogicalTagValue, string> LogicalValueFormatter = ABPlcBulkPayloadFormatter.FormatLogicalTagValue;
+
     /// <summary>Provides bulk Allen-Bradley bridges for standard MQTT client sequences.</summary>
     /// <param name="client">The MQTT client sequence.</param>
     extension(IObservable<IMqttClient> client)
@@ -35,7 +41,7 @@ public static class ABPlcBulkMqttExtensions
             ArgumentException.ThrowIfNullOrWhiteSpace(topic);
             ArgumentNullException.ThrowIfNull(plc);
             ValidateVariables(variables);
-            return client.PublishMessage(BridgeMessages.Create(plc.ObserveMany(variables), topic, PlcValueJson.Serialize));
+            return client.PublishMessage(BridgeMessages.Create(plc.ObserveMany(variables), topic, BulkValueFormatter));
         }
 
         /// <summary>Publishes observed Allen-Bradley values for multiple variables as one MQTT payload.</summary>
@@ -94,7 +100,7 @@ public static class ABPlcBulkMqttExtensions
             ABLogicalTagClient logicalTags,
             string tagName)
         {
-            var publishResults = client.PublishABLogicalTag(topic, logicalTags, tagName, ABPlcBulkPayloadFormatter.FormatLogicalTagValue);
+            var publishResults = client.PublishABLogicalTag(topic, logicalTags, tagName, LogicalValueFormatter);
             return publishResults;
         }
 
@@ -163,7 +169,7 @@ public static class ABPlcBulkMqttExtensions
             IABPlcRx plc,
             params string[] variables)
         {
-            var publishResults = client.PublishABPlcTags(topic, plc, PlcValueJson.Serialize, variables);
+            var publishResults = client.PublishABPlcTags(topic, plc, BulkValueFormatter, variables);
             return publishResults;
         }
 
@@ -227,7 +233,7 @@ public static class ABPlcBulkMqttExtensions
             ArgumentException.ThrowIfNullOrWhiteSpace(topic);
             ArgumentNullException.ThrowIfNull(logicalTags);
             ArgumentException.ThrowIfNullOrWhiteSpace(tagName);
-            return client.PublishMessage(BridgeMessages.Create(logicalTags.Observe(tagName), topic, ABPlcBulkPayloadFormatter.FormatLogicalTagValue));
+            return client.PublishMessage(BridgeMessages.Create(logicalTags.Observe(tagName), topic, LogicalValueFormatter));
         }
 
         /// <summary>Publishes observed logical-tag values through the Allen-Bradley logical tag client.</summary>
