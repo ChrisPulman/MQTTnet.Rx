@@ -216,33 +216,34 @@ public static class Create
     /// resubscribes, a new subscription will reuse the same client instance as long as at least one subscription
     /// remains active. The observable automatically retries on errors, providing resilience against transient
     /// failures.</remarks>
-    public static IObservable<IResilientMqttClient> ResilientMqttClient()
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IObservable<IResilientMqttClient> ResilientMqttClient() =>
+        CreateResilientMqttClientObservable(static () => CreateResilientMqttClient(MqttFactory));
+
+    /// <summary>Creates an observable sequence that provides a shared resilient MQTT client using a logger.</summary>
+    /// <param name="logger">The MQTTnet logger used by the resilient client and its internal client.</param>
+    /// <returns>An observable sequence that emits a shared <see cref="IResilientMqttClient"/> instance.</returns>
+    public static IObservable<IResilientMqttClient> ResilientMqttClient(IMqttNetLogger logger)
     {
-        var lifetime = new SharedClientLifetime<IResilientMqttClient>(
-            static () => CreateResilientMqttClient(MqttFactory));
-        return CreateObservable.RetryForever(
-            Signal.Create<IResilientMqttClient>(observer =>
-            {
-                var lease = lifetime.Acquire();
-                return NotifyObserver(observer, lease);
-            }));
+        ArgumentNullException.ThrowIfNull(logger);
+        return CreateResilientMqttClientObservable(() => CreateResilientMqttClient(MqttFactory, logger));
     }
 
     /// <summary>Creates an asynchronous observable sequence that provides a shared resilient MQTT client.</summary>
     /// <returns>An asynchronous observable sequence that emits a shared <see cref="IResilientMqttClient"/>
     /// instance.</returns>
-    public static IObservableAsync<IResilientMqttClient> ResilientMqttClientSignal()
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IObservableAsync<IResilientMqttClient> ResilientMqttClientSignal() =>
+        CreateResilientMqttClientSignal(static () => CreateResilientMqttClient(MqttFactory));
+
+    /// <summary>Creates an asynchronous observable sequence that provides a shared resilient MQTT client using a logger.</summary>
+    /// <param name="logger">The MQTTnet logger used by the resilient client and its internal client.</param>
+    /// <returns>An asynchronous observable sequence that emits a shared <see cref="IResilientMqttClient"/>
+    /// instance.</returns>
+    public static IObservableAsync<IResilientMqttClient> ResilientMqttClientSignal(IMqttNetLogger logger)
     {
-        var lifetime = new SharedClientLifetime<IResilientMqttClient>(
-            static () => CreateResilientMqttClient(MqttFactory));
-        return SignalAsync
-            .Create<IResilientMqttClient>(
-                async (observer, cancellationToken) =>
-                {
-                    var lease = lifetime.Acquire();
-                    return await NotifyObserverAsync(observer, lease, cancellationToken).ConfigureAwait(false);
-                })
-            .Retry();
+        ArgumentNullException.ThrowIfNull(logger);
+        return CreateResilientMqttClientSignal(() => CreateResilientMqttClient(MqttFactory, logger));
     }
 
     /// <summary>Configures MQTT clients in an observable sequence with the specified options.</summary>
@@ -357,6 +358,47 @@ public static class Create
     private static SharedClientLifetime<IMqttClient> CreateMqttClientLifetime(
         Func<MqttClientFactory, IMqttClient> clientFactory) =>
         new(() => clientFactory(MqttFactory), ClientShutdown.DisconnectAsync);
+
+    /// <summary>Creates a resilient MQTT client that writes to a logger.</summary>
+    /// <param name="factory">The factory used to create the internal MQTT client.</param>
+    /// <param name="logger">The logger used by both clients.</param>
+    /// <returns>A new resilient MQTT client.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ResilientMqttClient CreateResilientMqttClient(MqttClientFactory factory, IMqttNetLogger logger) =>
+        new(factory.CreateMqttClient(logger), logger);
+
+    /// <summary>Creates an observable sequence that provides a shared resilient MQTT client.</summary>
+    /// <param name="clientFactory">Creates the client.</param>
+    /// <returns>An observable sequence that emits a shared <see cref="IResilientMqttClient"/> instance.</returns>
+    private static IObservable<IResilientMqttClient> CreateResilientMqttClientObservable(
+        Func<IResilientMqttClient> clientFactory)
+    {
+        var lifetime = new SharedClientLifetime<IResilientMqttClient>(clientFactory);
+        return CreateObservable.RetryForever(
+            Signal.Create<IResilientMqttClient>(observer =>
+            {
+                var lease = lifetime.Acquire();
+                return NotifyObserver(observer, lease);
+            }));
+    }
+
+    /// <summary>Creates an asynchronous observable sequence that provides a shared resilient MQTT client.</summary>
+    /// <param name="clientFactory">Creates the client.</param>
+    /// <returns>An asynchronous observable sequence that emits a shared <see cref="IResilientMqttClient"/>
+    /// instance.</returns>
+    private static IObservableAsync<IResilientMqttClient> CreateResilientMqttClientSignal(
+        Func<IResilientMqttClient> clientFactory)
+    {
+        var lifetime = new SharedClientLifetime<IResilientMqttClient>(clientFactory);
+        return SignalAsync
+            .Create<IResilientMqttClient>(
+                async (observer, cancellationToken) =>
+                {
+                    var lease = lifetime.Acquire();
+                    return await NotifyObserverAsync(observer, lease, cancellationToken).ConfigureAwait(false);
+                })
+            .Retry();
+    }
 
     /// <summary>Creates an observable sequence that provides a shared MQTT client from a factory callback.</summary>
     /// <param name="clientFactory">Creates the client from the current MQTT factory.</param>
