@@ -22,7 +22,7 @@ namespace MQTTnet.Rx.Client;
 /// These extensions simplify the configuration of MQTT client connections with various transport and security options.
 /// All methods return the builder for fluent configuration.
 /// </remarks>
-public static class ClientOptionsExtensions
+public static partial class ClientOptionsExtensions
 {
     /// <summary>The secure MQTT port.</summary>
     private const int SecureMqttPort = 8883;
@@ -94,7 +94,7 @@ public static class ClientOptionsExtensions
         public MqttClientOptionsBuilder WithTlsEnabled()
         {
             ArgumentNullException.ThrowIfNull(builder);
-            return builder.WithTlsOptions(static options => options.UseTls());
+            return ClientTlsOptions.Configure(builder, static _ => { });
         }
 
         /// <summary>Configures TLS/SSL encryption with a client certificate.</summary>
@@ -105,8 +105,7 @@ public static class ClientOptionsExtensions
             ArgumentNullException.ThrowIfNull(builder);
             ArgumentNullException.ThrowIfNull(certificate);
 
-            return builder.WithTlsOptions(options =>
-                options.UseTls().WithClientCertificates([certificate]));
+            return ClientTlsOptions.Configure(builder, options => options.WithClientCertificates([certificate]));
         }
 
         /// <summary>Configures TLS/SSL encryption with multiple client certificates.</summary>
@@ -118,8 +117,7 @@ public static class ClientOptionsExtensions
             ArgumentNullException.ThrowIfNull(builder);
             ArgumentNullException.ThrowIfNull(certificates);
 
-            return builder.WithTlsOptions(options =>
-                options.UseTls().WithClientCertificates(certificates));
+            return ClientTlsOptions.Configure(builder, options => options.WithClientCertificates(certificates));
         }
 
         /// <summary>Configures TLS/SSL encryption with custom certificate validation.</summary>
@@ -131,8 +129,9 @@ public static class ClientOptionsExtensions
             ArgumentNullException.ThrowIfNull(builder);
             ArgumentNullException.ThrowIfNull(certificateValidationHandler);
 
-            return builder.WithTlsOptions(options =>
-                options.UseTls().WithCertificateValidationHandler(certificateValidationHandler));
+            return ClientTlsOptions.Configure(
+                builder,
+                options => options.WithCertificateValidationHandler(certificateValidationHandler));
         }
 
         /// <summary>Configures TLS/SSL encryption with the specified protocol versions.</summary>
@@ -142,8 +141,7 @@ public static class ClientOptionsExtensions
         {
             ArgumentNullException.ThrowIfNull(builder);
 
-            return builder.WithTlsOptions(options =>
-                options.UseTls().WithSslProtocols(sslProtocols));
+            return ClientTlsOptions.Configure(builder, options => options.WithSslProtocols(sslProtocols));
         }
 
         /// <summary>Configures TLS/SSL to trust all certificates.</summary>
@@ -156,9 +154,8 @@ public static class ClientOptionsExtensions
         {
             ArgumentNullException.ThrowIfNull(builder);
 
-            return builder.WithTlsOptions(static options =>
+            return ClientTlsOptions.Configure(builder, static options =>
                 options
-                    .UseTls()
                     .WithIgnoreCertificateChainErrors()
                     .WithIgnoreCertificateRevocationErrors()
                     .WithCertificateValidationHandler(static _ => true));
@@ -275,8 +272,8 @@ public static class ClientOptionsExtensions
 
             return builder
                 .WithTcpServer(iotHubHostname, SecureMqttPort)
-                .WithTlsOptions(static options => options.UseTls())
-                .WithCredentials($"{iotHubHostname}/{deviceId}/?api-version=2021-04-12", sasToken)
+                .WithTlsEnabled()
+                .WithCredentials(GetIotHubUserName(iotHubHostname, deviceId), sasToken)
                 .WithClientId(deviceId)
                 .WithProtocolVersion(MQTTnet.Formatter.MqttProtocolVersion.V311);
         }
