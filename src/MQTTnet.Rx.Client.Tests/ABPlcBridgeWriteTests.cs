@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Collections;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 #if REACTIVE_SHIM
@@ -135,6 +136,56 @@ public sealed class ABPlcBridgeWriteTests
         await trace.WaitForTextAsync(useCallback ? $"{nameof(InvalidOperationException)}: {text}" : text, Timeout);
     }
 
+    /// <summary>Verifies that a tag write reports a variable that the controller rejects or does not know.</summary>
+    /// <param name="variable">The variable that is not written.</param>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    [Arguments(RejectedVariable)]
+    [Arguments(UnknownVariable)]
+    public async Task TagWrites_ReportRejectedOrUnknownVariableAsync(string variable)
+    {
+        using var simulator = CreateSimulator();
+        using var client = new TopicSender(false);
+        var errors = new ValueRecorder<Exception>();
+        using var writes = client.Raw.SubscribeABPlcTag(Topic, variable, simulator, ParseValue, errors.Add);
+
+        await client.SendAsync(Topic, LastValue);
+        var reported = await errors.WaitForCountAsync(1, Timeout);
+
+        await Assert.That(reported.Count).IsEqualTo(1);
+        await Assert.That(reported[0]).IsTypeOf<InvalidOperationException>();
+        await Assert.That(reported[0].Message).Contains(variable);
+    }
+
+    /// <summary>Verifies that a tag write reaches the controller while a bulk write of another bridge is active.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    /// <remarks>The driver turns its automatic writes off while it writes several variables.</remarks>
+    [Test]
+    public async Task TagWrite_DuringBulkWrite_ReachesTheControllerAsync()
+    {
+        const string bulkTopic = "ab/bulk";
+        using var simulator = CreateSimulator();
+        using var client = new TopicSender(false);
+        var bulkErrors = new ValueRecorder<Exception>();
+        using var writes = client.Raw.SubscribeABPlcTag(Topic, AcceptedVariable, simulator, ParseValue);
+        using var bulkWrites = client.Raw.SubscribeABPlcTags(
+            bulkTopic,
+            simulator,
+            payload => new CallbackValues(RejectedVariable, ParseValue(payload), () => client.SendAsync(Topic, LastValue)),
+            bulkErrors.Add);
+
+        await client.SendAsync(bulkTopic, FirstValue);
+        _ = await bulkErrors.WaitForCountAsync(1, Timeout);
+        using var limit = new CancellationTokenSource(Timeout);
+        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(1));
+        while (simulator.GetTagValue(AcceptedPhysicalTag, 0) != LastValue)
+        {
+            _ = await timer.WaitForNextTickAsync(limit.Token);
+        }
+
+        await Assert.That(simulator.AutoWriteValue).IsTrue();
+    }
+
     /// <summary>Verifies that a bulk write reports every variable that the controller rejects or does not know.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
@@ -212,7 +263,7 @@ public sealed class ABPlcBridgeWriteTests
     private static IABPlcRx CreatePlc(ValueRecorder<int> written)
     {
         var plc = Substitute.For<IABPlcRx>();
-        plc.When(static target => target.Value(AcceptedVariable, Arg.Any<int>(), Arg.Any<int>())).Do(call =>
+        _ = plc.WriteValueAsync(AcceptedVariable, Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
             var value = call.ArgAt<int>(1);
             if (value == RejectedValue)
@@ -221,6 +272,7 @@ public sealed class ABPlcBridgeWriteTests
             }
 
             written.Add(value);
+            return Task.FromResult(TagOperationResult<int>.Success(value));
         });
         return plc;
     }
@@ -262,5 +314,51 @@ public sealed class ABPlcBridgeWriteTests
         await client.SendAsync(Topic, MalformedPayload);
         await client.SendAsync(Topic, RejectedValue);
         await client.SendAsync(Topic, LastValue);
+    }
+
+    /// <summary>Provides one value and runs an action when the driver reads it.</summary>
+    /// <param name="variable">The variable.</param>
+    /// <param name="content">The value.</param>
+    /// <param name="onRead">Runs before the value is returned.</param>
+    private sealed class CallbackValues(string variable, object? content, Func<Task> onRead) : IReadOnlyDictionary<string, object?>
+    {
+        /// <inheritdoc/>
+        public IEnumerable<string> Keys => [variable];
+
+        /// <inheritdoc/>
+        public IEnumerable<object?> Values => [content];
+
+        /// <inheritdoc/>
+        public int Count => 1;
+
+        /// <inheritdoc/>
+        public object? this[string key]
+        {
+            get
+            {
+                _ = onRead();
+                return content;
+            }
+        }
+
+        /// <inheritdoc/>
+        public bool ContainsKey(string key) => key == variable;
+
+        /// <inheritdoc/>
+        public bool TryGetValue(string key, out object? value)
+        {
+            value = content;
+            return key == variable;
+        }
+
+        /// <inheritdoc/>
+        public IEnumerator<KeyValuePair<string, object?>> GetEnumerator()
+        {
+            yield return new(variable, content);
+        }
+
+        /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 }

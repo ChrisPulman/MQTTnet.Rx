@@ -78,12 +78,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(plc);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return new BridgeErrorReporter(onError).SubscribeWrites(
-                client.SubscribeToTopic(topic),
-                message => plc.Value(
-                    plcVariable,
-                    payloadFactory(message.ApplicationMessage.ConvertPayloadToString()),
-                    -1));
+            return new ABPlcTagWriteObserver<T>(plcVariable, plc, payloadFactory, onError).SubscribeTo(client.SubscribeToTopic(topic));
         }
     }
 
@@ -151,12 +146,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(plc);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return new BridgeErrorReporter(onError).SubscribeWrites(
-                client.SubscribeToTopic(topic),
-                message => plc.Value(
-                    plcVariable,
-                    payloadFactory(message.ApplicationMessage.ConvertPayloadToString()),
-                    -1));
+            return new ABPlcTagWriteObserver<T>(plcVariable, plc, payloadFactory, onError).SubscribeTo(client.SubscribeToTopic(topic));
         }
     }
 
