@@ -85,19 +85,25 @@ public static class MqttClientExtensions
 
         /// <summary>Observes MQTT packet inspection events.</summary>
         /// <returns>An observable sequence of MQTT packet inspection events.</returns>
+        /// <remarks>Subscribe before the client connects, or use <c>WithPacketInspection</c> before
+        /// <c>WithClientOptions</c>. The first subscription to a connected client starts with its next connection,
+        /// because MQTTnet cannot add packet inspection to an active one.</remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<InspectMqttPacketEventArgs> InspectPacket() =>
             CreateObservable.FromAsyncEvent<InspectMqttPacketEventArgs>(
-                handler => client.InspectPacketAsync += handler,
-                handler => client.InspectPacketAsync -= handler);
+                handler => PacketInspection.Attach(client, handler),
+                handler => PacketInspection.Detach(client, handler));
 
         /// <summary>Observes MQTT packet inspection events asynchronously.</summary>
         /// <returns>An asynchronous observable sequence of MQTT packet inspection events.</returns>
+        /// <remarks>Subscribe before the client connects, or use <c>WithPacketInspection</c> before
+        /// <c>WithClientOptions</c>. The first subscription to a connected client starts with its next connection,
+        /// because MQTTnet cannot add packet inspection to an active one.</remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<InspectMqttPacketEventArgs> ObserveInspectPacket() =>
             CreateObservable.FromAsyncEventSignal<InspectMqttPacketEventArgs>(
-                handler => client.InspectPacketAsync += handler,
-                handler => client.InspectPacketAsync -= handler);
+                handler => PacketInspection.Attach(client, handler),
+                handler => PacketInspection.Detach(client, handler));
 
     }
 }
