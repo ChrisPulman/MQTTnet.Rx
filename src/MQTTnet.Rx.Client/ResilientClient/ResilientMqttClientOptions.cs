@@ -28,7 +28,7 @@ public sealed class ResilientMqttClientOptions
     /// <summary>Gets or sets the delay between automatic reconnection attempts.</summary>
     /// <remarks>Set this property to control how long the system waits before initiating an automatic
     /// reconnection attempt. Adjusting this value can help balance responsiveness and resource usage in environments
-    /// with frequent connection interruptions.</remarks>
+    /// with frequent connection interruptions. The client waits 24 days at most.</remarks>
     public TimeSpan AutoReconnectDelay { get; set; } = DefaultAutoReconnectDelay;
 
     /// <summary>Gets or sets the policy for the delay and number of reconnection attempts.</summary>
@@ -38,6 +38,7 @@ public sealed class ResilientMqttClientOptions
     public MqttReconnectPolicy? ReconnectPolicy { get; set; }
 
     /// <summary>Gets or sets the interval at which the connection status is checked.</summary>
+    /// <remarks>The client waits one millisecond at least and 24 days at most.</remarks>
     public TimeSpan ConnectionCheckInterval { get; set; } = TimeSpan.FromSeconds(1);
 
     /// <summary>Gets or sets the storage used to persist queued messages.</summary>
@@ -64,6 +65,7 @@ public sealed class ResilientMqttClientOptions
     public int MaxTopicFiltersInSubscribeUnsubscribePackets { get; set; } = int.MaxValue;
 
     /// <summary>Gets or sets the delay before a message is sent again after a failed attempt.</summary>
+    /// <remarks>The client waits 24 days at most.</remarks>
     public TimeSpan PublishRetryDelay { get; set; } = DefaultPublishRetryDelay;
 
     /// <summary>Gets or sets the number of failed attempts after which a message is dropped, or 0 for no limit.</summary>
