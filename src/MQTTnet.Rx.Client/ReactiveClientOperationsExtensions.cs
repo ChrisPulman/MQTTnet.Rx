@@ -55,6 +55,7 @@ public static class ReactiveClientOperationsExtensions
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxUnit> PingPeriodically(TimeSpan? interval) =>
             client
+                .Distinct()
                 .SelectMany(c =>
                     Signal
                         .Interval(interval ?? TimeSpan.FromSeconds(DefaultPingIntervalSeconds))
@@ -354,20 +355,9 @@ public static class ReactiveClientOperationsExtensions
         /// <summary>Sends periodic ping requests to maintain the connection using asynchronous observables.</summary>
         /// <param name="interval">The interval between pings. Null uses the default 30-second interval.</param>
         /// <returns>An asynchronous observable that emits unit for each successful ping.</returns>
-        public IObservableAsync<RxUnit> PingPeriodically(TimeSpan? interval)
-        {
-            ArgumentNullException.ThrowIfNull(client);
-            var resolvedInterval = interval ?? TimeSpan.FromSeconds(DefaultPingIntervalSeconds);
-
-            return client
-                .SelectMany(c =>
-                    SignalAsync
-                        .Interval(
-                            resolvedInterval,
-                            TimeProvider.System)
-                        .SelectMany(_ => CreateObservable.FromAsyncTask(c.PingAsync)))
-                .Retry();
-        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<RxUnit> PingPeriodically(TimeSpan? interval) =>
+            client.ToObservable().PingPeriodically(interval).ToSignal();
 
         /// <summary>Subscribes to the specified topics.</summary>
         /// <param name="topics">The topics to subscribe to.</param>

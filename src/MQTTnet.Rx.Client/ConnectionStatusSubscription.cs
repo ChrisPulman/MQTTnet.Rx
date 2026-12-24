@@ -41,6 +41,7 @@ internal sealed class ConnectionStatusSubscription(IMqttClient client, IObserver
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static IObservable<bool> Observe(IObservable<IMqttClient> clients) =>
         clients
+            .Distinct()
             .SelectMany(static client => Signal.Create<bool>(observer =>
                 new ConnectionStatusSubscription(client, observer).Start()))
             .DistinctUntilChanged();
