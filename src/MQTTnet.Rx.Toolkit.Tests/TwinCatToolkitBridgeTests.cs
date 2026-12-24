@@ -43,6 +43,16 @@ public sealed partial class TwinCatToolkitBridgeTests
         await Assert.That(restored.ExportConfiguration()).IsEqualTo(original.ExportConfiguration());
     }
 
+    /// <summary>Checks that the Toolkit uses the ADS driver unless a test replaces it.</summary>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    public async Task DefaultFactoryCreatesDriverAsync()
+    {
+        await using var service = new MqttToolkitSessionService();
+        using var ads = service.TwinCatClientFactory();
+        await Assert.That(ads).IsTypeOf<RxTcAdsClient>();
+    }
+
     /// <summary>Checks a structure publishes its initial and changed values through the Toolkit's existing MQTT connection.</summary>
     /// <returns>The asynchronous assertions.</returns>
     [Test]

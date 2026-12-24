@@ -77,6 +77,7 @@ public static class MqttServerTransportOptionsExtensions
         /// <param name="cipherSuites">The allowed cipher suites.</param>
         /// <returns>The original builder.</returns>
         /// <exception cref="ArgumentException"><paramref name="cipherSuites"/> is empty.</exception>
+        /// <exception cref="PlatformNotSupportedException">The operating system does not let an application choose the cipher suites.</exception>
         [UnsupportedOSPlatform("windows")]
         [UnsupportedOSPlatform("android")]
         public MqttServerOptionsBuilder WithCipherSuites(params TlsCipherSuite[] cipherSuites)
@@ -87,8 +88,7 @@ public static class MqttServerTransportOptionsExtensions
                 throw new ArgumentException("At least one cipher suite is required.", nameof(cipherSuites));
             }
 
-            var policy = new CipherSuitesPolicy(cipherSuites);
-            return builder.ConfigureOptions(options => options.TlsEndpointOptions.CipherSuitesPolicy = policy);
+            return builder.ConfigureOptions(options => options.TlsEndpointOptions.CipherSuitesPolicy = new(cipherSuites));
         }
     }
 }

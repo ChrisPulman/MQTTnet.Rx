@@ -4,6 +4,7 @@
 
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Runtime.Versioning;
 #if REACTIVE_SHIM
 using MQTTnet.Rx.Server.Reactive;
 #else
@@ -61,37 +62,25 @@ public sealed class ServerTransportOptionsTests
         await Assert.That(() => builder.WithLinger(null!)).Throws<ArgumentNullException>();
     }
 
-    /// <summary>Verifies that the encrypted endpoint uses the allowed cipher suites.</summary>
+    /// <summary>Verifies that the encrypted endpoint uses the allowed cipher suites, or that the caller learns that Windows cannot restrict them.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
-    public async Task WithCipherSuites_SetsPolicyAsync()
+    [UnsupportedOSPlatform("windows")]
+    [UnsupportedOSPlatform("android")]
+    public async Task WithCipherSuites_SetsPolicyOrReportsPlatformAsync()
     {
-        if (OperatingSystem.IsWindows() || OperatingSystem.IsAndroid())
+        const TlsCipherSuite suite = TlsCipherSuite.TLS_AES_256_GCM_SHA384;
+        var builder = new MqttServerOptionsBuilder();
+
+        await Assert.That(() => builder.WithCipherSuites(null!)).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(() => builder.WithCipherSuites()).ThrowsExactly<ArgumentException>();
+        if (Environment.OSVersion.Platform == PlatformID.Win32NT)
         {
+            await Assert.That(() => builder.WithCipherSuites(suite)).ThrowsExactly<PlatformNotSupportedException>();
             return;
         }
 
-        var options = new MqttServerOptionsBuilder().WithCipherSuites(TlsCipherSuite.TLS_AES_256_GCM_SHA384).Build();
-
-        await Assert.That(options.TlsEndpointOptions.CipherSuitesPolicy!.AllowedCipherSuites)
-            .IsEquivalentTo([TlsCipherSuite.TLS_AES_256_GCM_SHA384]);
-        await Assert.That(RejectsEmptyCipherSuites()).IsTrue();
-    }
-
-    /// <summary>Determines whether an empty list of cipher suites is rejected.</summary>
-    /// <returns><see langword="true"/> when the list is rejected.</returns>
-    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
-    [System.Runtime.Versioning.UnsupportedOSPlatform("android")]
-    private static bool RejectsEmptyCipherSuites()
-    {
-        try
-        {
-            _ = new MqttServerOptionsBuilder().WithCipherSuites();
-            return false;
-        }
-        catch (ArgumentException)
-        {
-            return true;
-        }
+        var options = builder.WithCipherSuites(suite).Build();
+        await Assert.That(options.TlsEndpointOptions.CipherSuitesPolicy!.AllowedCipherSuites).IsEquivalentTo([suite]);
     }
 }
