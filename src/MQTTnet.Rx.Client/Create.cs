@@ -356,7 +356,7 @@ public static class Create
     private static IObservable<IResilientMqttClient> CreateResilientMqttClientObservable(
         Func<IResilientMqttClient> clientFactory)
     {
-        var lifetime = new SharedClientLifetime<IResilientMqttClient>(clientFactory);
+        var lifetime = new SharedClientLifetime<IResilientMqttClient>(clientFactory, ClientShutdown.StopAsync);
         return CreateObservable.RetryForever(
             Signal.Create<IResilientMqttClient>(observer =>
             {
@@ -372,7 +372,7 @@ public static class Create
     private static IObservableAsync<IResilientMqttClient> CreateResilientMqttClientSignal(
         Func<IResilientMqttClient> clientFactory)
     {
-        var lifetime = new SharedClientLifetime<IResilientMqttClient>(clientFactory);
+        var lifetime = new SharedClientLifetime<IResilientMqttClient>(clientFactory, ClientShutdown.StopAsync);
         return SignalAsync
             .Create<IResilientMqttClient>(
                 async (observer, cancellationToken) =>
