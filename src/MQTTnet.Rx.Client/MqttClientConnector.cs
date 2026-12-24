@@ -128,7 +128,10 @@ internal static class MqttClientConnector
         try
         {
             var result = await client.ConnectAsync(options, linked.Token).ConfigureAwait(false);
-            States.GetOrCreateValue(client).ReceiveMaximum = result?.ReceiveMaximum ?? ushort.MaxValue;
+
+            // MQTTnet reports zero when the broker did not announce a limit, a value that MQTT itself forbids.
+            States.GetOrCreateValue(client).ReceiveMaximum =
+                result?.ReceiveMaximum is { } limit and > 0 ? limit : ushort.MaxValue;
             return result!;
         }
         catch (Exception exception) when (linked.IsCancellationRequested)

@@ -245,19 +245,11 @@ public static class MqttdPublishExtensions
         Action<MqttApplicationMessageBuilder>? messageBuilder,
         MqttQualityOfServiceLevel qos,
         bool retain) =>
-        client
-            .CombineLatest(message, static (mqttClient, mqttMessage) => (mqttClient, mqttMessage))
-            .SelectMany(publish =>
-                Signal.FromAsync(cancellationToken =>
-                    publish.mqttClient.PublishAsync(
-                        CreateApplicationMessage(
-                            publish.mqttMessage.Topic,
-                            publish.mqttMessage.Payload,
-                            messageBuilder,
-                            qos,
-                            retain),
-                        cancellationToken)))
-            .Retry();
+        PublishPipeline.PublishWithRetry(
+            client,
+            message.Select(item => (Func<MqttApplicationMessage>)(() =>
+                CreateApplicationMessage(item.Topic, item.Payload, messageBuilder, qos, retain))),
+            TimeProvider.System);
 
     /// <summary>Publishes byte-payload messages from an observable MQTT client.</summary>
     /// <param name="client">The observable MQTT clients.</param>
@@ -273,19 +265,11 @@ public static class MqttdPublishExtensions
         Action<MqttApplicationMessageBuilder>? messageBuilder,
         MqttQualityOfServiceLevel qos,
         bool retain) =>
-        client
-            .CombineLatest(message, static (mqttClient, mqttMessage) => (mqttClient, mqttMessage))
-            .SelectMany(publish =>
-                Signal.FromAsync(cancellationToken =>
-                    publish.mqttClient.PublishAsync(
-                        CreateApplicationMessage(
-                            publish.mqttMessage.Topic,
-                            publish.mqttMessage.Payload,
-                            messageBuilder,
-                            qos,
-                            retain),
-                        cancellationToken)))
-            .Retry();
+        PublishPipeline.PublishWithRetry(
+            client,
+            message.Select(item => (Func<MqttApplicationMessage>)(() =>
+                CreateApplicationMessage(item.Topic, item.Payload, messageBuilder, qos, retain))),
+            TimeProvider.System);
 
     /// <summary>Enqueues string-payload messages through an observable resilient MQTT client.</summary>
     /// <param name="client">The observable resilient MQTT clients.</param>
@@ -299,27 +283,11 @@ public static class MqttdPublishExtensions
         IObservable<(string Topic, string Payload)> message,
         MqttQualityOfServiceLevel qos,
         bool retain) =>
-        client
-            .CombineLatest(message, static (mqttClient, mqttMessage) => (mqttClient, mqttMessage))
-            .Publish(shared =>
-                shared
-                    .Take(1)
-                    .SelectMany(static publish =>
-                        publish.mqttClient.ApplicationMessageProcessed.Retry())
-                    .Merge(
-                        shared.SelectMany(publish =>
-                            PrimitivesObservableCompatibilityExtensions
-                                .FromTask(() =>
-                                    publish.mqttClient.EnqueueAsync(
-                                        CreateApplicationMessage(
-                                            publish.mqttMessage.Topic,
-                                            publish.mqttMessage.Payload,
-                                            null,
-                                            qos,
-                                            retain)))
-                                .SelectMany(static _ =>
-                                    Signal.Empty<ApplicationMessageProcessedEventArgs>()))))
-            .Retry();
+        PublishPipeline.EnqueueWithRetry(
+            client,
+            message.Select(item => (Func<MqttApplicationMessage>)(() =>
+                CreateApplicationMessage(item.Topic, item.Payload, null, qos, retain))),
+            TimeProvider.System);
 
     /// <summary>Enqueues byte-payload messages through an observable resilient MQTT client.</summary>
     /// <param name="client">The observable resilient MQTT clients.</param>
@@ -333,27 +301,11 @@ public static class MqttdPublishExtensions
         IObservable<(string Topic, byte[] Payload)> message,
         MqttQualityOfServiceLevel qos,
         bool retain) =>
-        client
-            .CombineLatest(message, static (mqttClient, mqttMessage) => (mqttClient, mqttMessage))
-            .Publish(shared =>
-                shared
-                    .Take(1)
-                    .SelectMany(static publish =>
-                        publish.mqttClient.ApplicationMessageProcessed.Retry())
-                    .Merge(
-                        shared.SelectMany(publish =>
-                            PrimitivesObservableCompatibilityExtensions
-                                .FromTask(() =>
-                                    publish.mqttClient.EnqueueAsync(
-                                        CreateApplicationMessage(
-                                            publish.mqttMessage.Topic,
-                                            publish.mqttMessage.Payload,
-                                            null,
-                                            qos,
-                                            retain)))
-                                .SelectMany(static _ =>
-                                    Signal.Empty<ApplicationMessageProcessedEventArgs>()))))
-            .Retry();
+        PublishPipeline.EnqueueWithRetry(
+            client,
+            message.Select(item => (Func<MqttApplicationMessage>)(() =>
+                CreateApplicationMessage(item.Topic, item.Payload, null, qos, retain))),
+            TimeProvider.System);
 
     /// <summary>Creates a string-payload MQTT application message with the specified delivery settings.</summary>
     /// <param name="topic">The MQTT topic.</param>

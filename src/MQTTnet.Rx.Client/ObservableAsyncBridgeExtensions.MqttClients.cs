@@ -48,13 +48,13 @@ public static partial class ObservableAsyncBridgeExtensions
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(message);
-            return client
-                .CombineLatest(message, static (mqttClient, payload) => (mqttClient, payload))
-                .SelectMany(item =>
-                    CreateObservable.FromAsyncTask(cancellationToken =>
-                        item.mqttClient.PublishAsync(
-                            BuildMessage(item.payload.Topic, item.payload.Payload, qos, retain),
-                            cancellationToken)));
+            return PublishPipeline
+                .Publish(
+                    client.ToObservable(),
+                    message.ToObservable().Select(item => (Func<MqttApplicationMessage>)(() =>
+                        BuildMessage(item.Topic, item.Payload, qos, retain))),
+                    int.MaxValue)
+                .ToSignal();
         }
 
         /// <summary>Publishes byte-array messages with the default quality of service and retain settings.</summary>
@@ -86,13 +86,13 @@ public static partial class ObservableAsyncBridgeExtensions
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(message);
-            return client
-                .CombineLatest(message, static (mqttClient, payload) => (mqttClient, payload))
-                .SelectMany(item =>
-                    CreateObservable.FromAsyncTask(cancellationToken =>
-                        item.mqttClient.PublishAsync(
-                            BuildMessage(item.payload.Topic, item.payload.Payload, qos, retain),
-                            cancellationToken)));
+            return PublishPipeline
+                .Publish(
+                    client.ToObservable(),
+                    message.ToObservable().Select(item => (Func<MqttApplicationMessage>)(() =>
+                        BuildMessage(item.Topic, item.Payload, qos, retain))),
+                    int.MaxValue)
+                .ToSignal();
         }
 
         /// <summary>Publishes string messages configured by a message builder.</summary>
@@ -135,18 +135,13 @@ public static partial class ObservableAsyncBridgeExtensions
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(message);
             ArgumentNullException.ThrowIfNull(messageBuilder);
-            return client
-                .CombineLatest(message, static (mqttClient, payload) => (mqttClient, payload))
-                .SelectMany(item =>
-                    CreateObservable.FromAsyncTask(cancellationToken =>
-                        item.mqttClient.PublishAsync(
-                            BuildMessage(
-                                item.payload.Topic,
-                                item.payload.Payload,
-                                messageBuilder,
-                                qos,
-                                retain),
-                            cancellationToken)));
+            return PublishPipeline
+                .Publish(
+                    client.ToObservable(),
+                    message.ToObservable().Select(item => (Func<MqttApplicationMessage>)(() =>
+                        BuildMessage(item.Topic, item.Payload, messageBuilder, qos, retain))),
+                    int.MaxValue)
+                .ToSignal();
         }
 
         /// <summary>Publishes byte-array messages configured by a message builder.</summary>
@@ -189,18 +184,13 @@ public static partial class ObservableAsyncBridgeExtensions
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(message);
             ArgumentNullException.ThrowIfNull(messageBuilder);
-            return client
-                .CombineLatest(message, static (mqttClient, payload) => (mqttClient, payload))
-                .SelectMany(item =>
-                    CreateObservable.FromAsyncTask(cancellationToken =>
-                        item.mqttClient.PublishAsync(
-                            BuildMessage(
-                                item.payload.Topic,
-                                item.payload.Payload,
-                                messageBuilder,
-                                qos,
-                                retain),
-                            cancellationToken)));
+            return PublishPipeline
+                .Publish(
+                    client.ToObservable(),
+                    message.ToObservable().Select(item => (Func<MqttApplicationMessage>)(() =>
+                        BuildMessage(item.Topic, item.Payload, messageBuilder, qos, retain))),
+                    int.MaxValue)
+                .ToSignal();
         }
 
         /// <summary>Subscribes to multiple MQTT topics.</summary>

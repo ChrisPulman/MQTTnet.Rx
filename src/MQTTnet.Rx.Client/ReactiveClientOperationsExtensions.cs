@@ -335,15 +335,37 @@ public static class ReactiveClientOperationsExtensions
                 return Signal.FromAsync(ct => c.PublishAsync(builder.Build(), ct));
             });
 
-        /// <summary>Publishes multiple messages in sequence.</summary>
+        /// <summary>Publishes each message once, in sequence, through the latest client.</summary>
         /// <param name="messages">The observable sequence of messages to publish.</param>
         /// <returns>An observable that emits the publish result for each message.</returns>
+        /// <remarks>Messages that arrive before the first client wait in memory. The number of messages in flight stays
+        /// within the Receive Maximum that the broker announced to <c>WithClientOptions</c> or
+        /// <c>WithAutoReconnect</c>. A message that cannot be published ends the sequence with an error.</remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishMany(
-            IObservable<MqttApplicationMessage> messages) =>
-            client
-                .CombineLatest(messages, static (c, m) => (Client: c, Message: m))
-                .SelectMany(x => Signal.FromAsync(ct => x.Client.PublishAsync(x.Message, ct)));
+            IObservable<MqttApplicationMessage> messages) => client.PublishMany(messages, int.MaxValue);
+
+        /// <summary>Publishes each message once, in sequence, with a limit for the messages in flight.</summary>
+        /// <param name="messages">The observable sequence of messages to publish.</param>
+        /// <param name="maxInFlight">The largest number of messages that are published at the same time. The Receive
+        /// Maximum of the broker still applies when it is smaller.</param>
+        /// <returns>An observable that emits the publish result for each message.</returns>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxInFlight"/> is less than one.</exception>
+        /// <remarks>Messages that arrive before the first client or above the limit wait in memory. A limit of one keeps
+        /// the results in the order of the messages.</remarks>
+        public IObservable<MqttClientPublishResult> PublishMany(
+            IObservable<MqttApplicationMessage> messages,
+            int maxInFlight)
+        {
+            ArgumentNullException.ThrowIfNull(client);
+            ArgumentNullException.ThrowIfNull(messages);
+            ArgumentOutOfRangeException.ThrowIfLessThan(maxInFlight, 1);
+
+            return PublishPipeline.Publish(
+                client,
+                messages.Select(static message => (Func<MqttApplicationMessage>)(() => message)),
+                maxInFlight);
+        }
 
         /// <summary>Gets the underlying MQTT client options.</summary>
         /// <returns>An observable that emits the client options.</returns>
@@ -698,18 +720,32 @@ public static class ReactiveClientOperationsExtensions
             });
         }
 
-        /// <summary>Publishes multiple messages in sequence using asynchronous observables.</summary>
+        /// <summary>Publishes each message once, in sequence, through the latest client.</summary>
         /// <param name="messages">The asynchronous observable sequence of messages to publish.</param>
         /// <returns>An asynchronous observable that emits the publish result for each message.</returns>
+        /// <remarks>Messages that arrive before the first client wait in memory. The number of messages in flight stays
+        /// within the Receive Maximum that the broker announced to <c>WithClientOptions</c> or
+        /// <c>WithAutoReconnect</c>. A message that cannot be published ends the sequence with an error.</remarks>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientPublishResult> PublishMany(
-            IObservableAsync<MqttApplicationMessage> messages)
+            IObservableAsync<MqttApplicationMessage> messages) => client.PublishMany(messages, int.MaxValue);
+
+        /// <summary>Publishes each message once, in sequence, with a limit for the messages in flight.</summary>
+        /// <param name="messages">The asynchronous observable sequence of messages to publish.</param>
+        /// <param name="maxInFlight">The largest number of messages that are published at the same time. The Receive
+        /// Maximum of the broker still applies when it is smaller.</param>
+        /// <returns>An asynchronous observable that emits the publish result for each message.</returns>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxInFlight"/> is less than one.</exception>
+        /// <remarks>Messages that arrive before the first client or above the limit wait in memory. A limit of one keeps
+        /// the results in the order of the messages.</remarks>
+        public IObservableAsync<MqttClientPublishResult> PublishMany(
+            IObservableAsync<MqttApplicationMessage> messages,
+            int maxInFlight)
         {
             ArgumentNullException.ThrowIfNull(client);
+            ArgumentNullException.ThrowIfNull(messages);
 
-            return client
-                .CombineLatest(messages, static (c, m) => (Client: c, Message: m))
-                .SelectMany(x =>
-                    CreateObservable.FromAsyncTask(ct => x.Client.PublishAsync(x.Message, ct)));
+            return client.ToObservable().PublishMany(messages.ToObservable(), maxInFlight).ToSignal();
         }
 
         /// <summary>Gets an asynchronous observable that emits the underlying MQTT client options.</summary>
