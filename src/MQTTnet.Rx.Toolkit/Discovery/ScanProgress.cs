@@ -6,7 +6,7 @@ using System.Globalization;
 
 namespace MQTTnet.Rx.Toolkit.Discovery;
 
-/// <summary>Counts the results of a scan.</summary>
+/// <summary>Counts the results of a scan. Its members can be used from any thread.</summary>
 /// <param name="total">The number of checks.</param>
 internal sealed class ScanProgress(int total)
 {
@@ -22,20 +22,21 @@ internal sealed class ScanProgress(int total)
     /// <inheritdoc/>
     public override string ToString() => string.Create(
         CultureInfo.CurrentCulture,
-        $"Checked {_finished} of {total} ports. Brokers: {_brokers}. Other open ports: {_others}.");
+        $"Checked {Volatile.Read(ref _finished)} of {total} ports. Brokers: {Volatile.Read(ref _brokers)}. Other open ports: {Volatile.Read(ref _others)}.");
 
     /// <summary>Counts a result.</summary>
     /// <param name="result">The result.</param>
     internal void Add(ProbeResult result)
     {
-        _finished++;
         if (result.Broker is not null)
         {
-            _brokers++;
+            _ = Interlocked.Increment(ref _brokers);
         }
         else if (result.IsOpen)
         {
-            _others++;
+            _ = Interlocked.Increment(ref _others);
         }
+
+        _ = Interlocked.Increment(ref _finished);
     }
 }

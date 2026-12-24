@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using MQTTnet.Rx.Toolkit.Discovery;
@@ -139,6 +140,29 @@ public sealed class BrokerDiscoveryViewModelTests
         await Assert.That(discovery.Brokers).Count().IsEqualTo(BrokerDiscoveryViewModel.MaximumBrokers);
         await Assert.That(context.Log.Entries).Count().IsEqualTo(1);
         await Assert.That(context.Log.Entries[0].Message).StartsWith("The list is full with 500 brokers.");
+    }
+
+    /// <summary>Checks that the final status contains results that the UI thread has not shown yet.</summary>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    public async Task FinalStatusIsCompleteAsync()
+    {
+        const string expected = "Finished. Checked 1 of 1 ports. Brokers: 1. Other open ports: 0.";
+        await using var broker = await LoopbackBroker.StartAsync(static _ => { });
+        ConcurrentQueue<Action> updates = [];
+        await using var context = new ToolkitContext(new FakeToolkitSession(), TimeProvider.System, updates.Enqueue);
+        using var connection = new ConnectionOptionsViewModel();
+        using var discovery = new BrokerDiscoveryViewModel(context, () => new(connection, new()), static () => []);
+        discovery.Hosts = Host;
+        discovery.Ports = broker.Port.ToString(CultureInfo.InvariantCulture);
+        await discovery.ScanHostsCommand.Execute().FirstAsync();
+        while (updates.TryDequeue(out var update))
+        {
+            update();
+        }
+
+        await Assert.That(discovery.Job.Status).IsEqualTo(expected);
+        await Assert.That(discovery.Brokers).Count().IsEqualTo(1);
     }
 
     /// <summary>Checks that a computer whose network connections do not work gets an explanation.</summary>

@@ -155,8 +155,15 @@ internal sealed partial class BrokerDiscoveryViewModel : ViewModelBase, IDisposa
         var ports = ProbePort.Parse(Ports);
         var progress = new ScanProgress(targets.Count * ports.Count);
         using var scanner = new BrokerScanner(new BrokerIdentifier(_context.TimeProvider).CheckAsync, _context.TimeProvider);
-        await scanner.RunAsync(targets, ports, result => _context.Ui.Post(() => Show(result, progress)), cancellationToken).ConfigureAwait(false);
+        await scanner.RunAsync(targets, ports, Report, cancellationToken).ConfigureAwait(false);
         return $"Finished. {progress}";
+
+        void Report(ProbeResult result)
+        {
+            // The UI thread shows the results later, so they are counted here to be complete in the final status.
+            progress.Add(result);
+            _context.Ui.Post(() => Show(result, progress));
+        }
     });
 
     /// <summary>Checks the hosts entered by the user.</summary>
@@ -176,7 +183,6 @@ internal sealed partial class BrokerDiscoveryViewModel : ViewModelBase, IDisposa
     /// <param name="progress">Counts the results.</param>
     private void Show(ProbeResult result, ScanProgress progress)
     {
-        progress.Add(result);
         Job.Status = progress.ToString();
         if (result.Broker is { } broker)
         {
