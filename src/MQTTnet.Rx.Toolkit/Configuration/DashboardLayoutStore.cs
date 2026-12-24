@@ -17,9 +17,9 @@ internal sealed class DashboardLayoutStore(string path)
     /// <summary>Stores the suffix of the file written before it replaces the layout file.</summary>
     private const string TemporarySuffix = ".tmp";
 
-    /// <summary>Gets the path used by the application.</summary>
-    internal static string DefaultPath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+    /// <summary>Gets the path used by the application. The folder may not exist yet.</summary>
+    internal static string DefaultPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
         "MQTTnet.Rx.Toolkit",
         "dashboard-layout.json");
 

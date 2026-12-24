@@ -131,6 +131,7 @@ public sealed class WorkspaceViewTests
     [Test]
     public async Task NumericEditorsWriteIntoOptionsAsync()
     {
+        const int shown = 4999;
         const int port = 2883;
         const uint expiry = 90;
         await using var host = new ToolkitModelHost();
@@ -138,10 +139,12 @@ public sealed class WorkspaceViewTests
         var window = new MainWindow { ViewModel = host.Model };
         window.Show();
         window.ExpandAll();
-        FindNumber(window, connection.EmbeddedServerPort).Value = port;
+        connection.EmbeddedServerPort = shown;
+        Dispatcher.UIThread.RunJobs();
+        FindNumber(window, shown).Value = port;
         FindNumber(window, connection.SessionExpirySeconds).Value = expiry;
         Dispatcher.UIThread.RunJobs();
-        await Assert.That(connection.EmbeddedServerPort == port || connection.Port == port).IsTrue();
+        await Assert.That(connection.EmbeddedServerPort).IsEqualTo(port);
         await Assert.That(connection.SessionExpirySeconds).IsEqualTo(expiry);
         window.Close();
     }

@@ -87,13 +87,14 @@ internal sealed partial class MqttToolkitSessionService
     /// <summary>Stops the bridge while the caller owns the session lifecycle gate.</summary>
     private void StopTwinCatBridgeCore()
     {
-        if (_twinCatBridge is not { } bridge)
+        var bridge = _twinCatBridge;
+        _twinCatBridge = null;
+        bridge?.Dispose();
+        if (bridge is null)
         {
             return;
         }
 
-        _twinCatBridge = null;
-        bridge.Dispose();
         _outputs.Write(ToolkitLogLevel.Info, TwinCatSource, "Structure subscription stopped.");
     }
 #endif

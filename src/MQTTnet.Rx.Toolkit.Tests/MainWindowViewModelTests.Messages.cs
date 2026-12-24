@@ -56,6 +56,7 @@ public sealed partial class MainWindowViewModelTests
             Path.Combine(Path.GetTempPath(), Path.GetRandomFileName(), LayoutFileName));
         model.Connection.Port = ((IPEndPoint)listener.LocalEndpoint).Port;
         model.Connection.Host = IPAddress.Loopback.ToString();
+        model.Connection.StartEmbeddedServer = false;
         var command = model.ConnectCommand.Execute().FirstAsync();
         using (var accepted = await listener.AcceptTcpClientAsync(timeout.Token))
         {

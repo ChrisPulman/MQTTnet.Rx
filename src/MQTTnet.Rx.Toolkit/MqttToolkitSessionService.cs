@@ -99,6 +99,9 @@ internal sealed partial class MqttToolkitSessionService : IToolkitSession
         await _lifecycleGate.WaitAsync(CancellationToken.None).ConfigureAwait(false);
         await ShutDownAsync(DisconnectCoreAsync).ConfigureAwait(false);
         await ShutDownAsync(_broker.StopAsync).ConfigureAwait(false);
+#if WINDOWS
+        StopTwinCatBridgeCore();
+#endif
         _outputs.Dispose();
         _broker.Dispose();
         Subscriptions.Dispose();
