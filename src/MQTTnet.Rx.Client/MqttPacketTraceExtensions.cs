@@ -22,8 +22,7 @@ namespace MQTTnet.Rx.Client;
 
 /// <summary>Decodes inspected MQTT traffic into typed packets.</summary>
 /// <remarks>
-/// Subscribe before the client connects. MQTTnet closes the connection when the first inspection starts while the client
-/// already waits for a packet.
+/// Subscribe before the client connects, because MQTTnet cannot add packet inspection to an active connection.
 /// </remarks>
 public static class MqttPacketTraceExtensions
 {

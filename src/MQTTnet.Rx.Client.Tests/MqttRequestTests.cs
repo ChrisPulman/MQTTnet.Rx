@@ -109,7 +109,7 @@ public sealed class MqttRequestTests
     public async Task RequestTimesOutAsync(MqttClientPublishReasonCode reasonCode, string cause)
     {
         using var client = new ScriptedMqttClient { PublishHandler = (_, _) => Task.FromResult(Published(reasonCode)) };
-        using var clock = new ManualTimeProvider();
+        using var clock = new AdvanceableTimeProvider();
         var response = client.Request(
             new() { Topic = RequestTopic },
             new MqttRequestOptions { Timeout = ResponseTimeout, TimeProvider = clock, ResponseTopicPrefix = "answers/" }).FirstAsync(Timeout);

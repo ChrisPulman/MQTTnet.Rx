@@ -70,7 +70,7 @@ public sealed class RetainedMessageTests
     [Arguments(true)]
     public async Task QuietPeriodRestartsWithEachMessageAsync(bool asynchronous)
     {
-        using var clock = new ManualTimeProvider();
+        using var clock = new AdvanceableTimeProvider();
         using var client = new ScriptedMqttClient();
         client.SubscribeHandler = async (_, _) =>
         {
@@ -101,7 +101,7 @@ public sealed class RetainedMessageTests
     [Test]
     public async Task LostConnectionFailsReadAsync()
     {
-        using var clock = new ManualTimeProvider();
+        using var clock = new AdvanceableTimeProvider();
         using var client = new ScriptedMqttClient();
         var read = client.GetRetainedMessages(Filter, QuietPeriod, clock).FirstAsync(Timeout);
         await clock.WaitForTimerAsync(Timeout);

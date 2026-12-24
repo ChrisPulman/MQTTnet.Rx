@@ -342,15 +342,6 @@ public static class Create
         }
     }
 
-    /// <summary>Creates a resilient MQTT client using the supplied factory and optional existing MQTT client.</summary>
-    /// <param name="factory">The factory used to create the MQTT client when one is not supplied.</param>
-    /// <returns>A new resilient MQTT client.</returns>
-    private static ResilientMqttClient CreateResilientMqttClient(MqttClientFactory factory)
-    {
-        ArgumentNullException.ThrowIfNull(factory);
-        return new(factory.CreateMqttClient(), factory.DefaultLogger);
-    }
-
     /// <summary>Creates the lifetime of an MQTT client that leaves the broker before its disposal.</summary>
     /// <param name="clientFactory">Creates the client from the current MQTT factory.</param>
     /// <returns>The shared lifetime.</returns>
@@ -358,14 +349,6 @@ public static class Create
     private static SharedClientLifetime<IMqttClient> CreateMqttClientLifetime(
         Func<MqttClientFactory, IMqttClient> clientFactory) =>
         new(() => clientFactory(MqttFactory), ClientShutdown.DisconnectAsync);
-
-    /// <summary>Creates a resilient MQTT client that writes to a logger.</summary>
-    /// <param name="factory">The factory used to create the internal MQTT client.</param>
-    /// <param name="logger">The logger used by both clients.</param>
-    /// <returns>A new resilient MQTT client.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ResilientMqttClient CreateResilientMqttClient(MqttClientFactory factory, IMqttNetLogger logger) =>
-        new(factory.CreateMqttClient(logger), logger);
 
     /// <summary>Creates an observable sequence that provides a shared resilient MQTT client.</summary>
     /// <param name="clientFactory">Creates the client.</param>
@@ -398,6 +381,23 @@ public static class Create
                     return await NotifyObserverAsync(observer, lease, cancellationToken).ConfigureAwait(false);
                 })
             .Retry();
+    }
+
+    /// <summary>Creates a resilient MQTT client that writes to a logger.</summary>
+    /// <param name="factory">The factory used to create the internal MQTT client.</param>
+    /// <param name="logger">The logger used by both clients.</param>
+    /// <returns>A new resilient MQTT client.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ResilientMqttClient CreateResilientMqttClient(MqttClientFactory factory, IMqttNetLogger logger) =>
+        new(factory.CreateMqttClient(logger), logger);
+
+    /// <summary>Creates a resilient MQTT client using the supplied factory and optional existing MQTT client.</summary>
+    /// <param name="factory">The factory used to create the MQTT client when one is not supplied.</param>
+    /// <returns>A new resilient MQTT client.</returns>
+    private static ResilientMqttClient CreateResilientMqttClient(MqttClientFactory factory)
+    {
+        ArgumentNullException.ThrowIfNull(factory);
+        return new(factory.CreateMqttClient(), factory.DefaultLogger);
     }
 
     /// <summary>Creates an observable sequence that provides a shared MQTT client from a factory callback.</summary>

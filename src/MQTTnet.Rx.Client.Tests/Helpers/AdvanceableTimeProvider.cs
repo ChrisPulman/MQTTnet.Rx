@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 namespace MQTTnet.Rx.Client.Tests.Helpers;
 
 /// <summary>Provides a clock that only moves when a test advances it.</summary>
-internal sealed class ManualTimeProvider : TimeProvider, IDisposable
+internal sealed class AdvanceableTimeProvider : TimeProvider, IDisposable
 {
     /// <summary>Guards the clock and its timers.</summary>
     private readonly Lock _gate = new();
@@ -82,7 +82,7 @@ internal sealed class ManualTimeProvider : TimeProvider, IDisposable
     /// <summary>Represents a timer that runs once when the clock reaches its due time.</summary>
     /// <param name="clock">The owning clock.</param>
     /// <param name="callback">The action to run.</param>
-    private sealed class ManualTimer(ManualTimeProvider clock, Action callback) : ITimer
+    private sealed class ManualTimer(AdvanceableTimeProvider clock, Action callback) : ITimer
     {
         /// <summary>Gets the time at which the timer runs.</summary>
         internal DateTimeOffset DueAt { get; private set; }

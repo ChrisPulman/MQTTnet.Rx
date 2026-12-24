@@ -108,6 +108,16 @@ public sealed class MqttPacketTraceTests
         await Assert.That(trace.Describe()).Contains(trace.DecodeError!.Message);
     }
 
+    /// <summary>Verifies a trace without a packet and without a reason can be described.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task DescribeSupportsMissingPacketAsync()
+    {
+        var trace = new InspectMqttPacketEventArgs(MqttPacketFlowDirection.Inbound, []).ToPacketTrace() with { DecodeError = null };
+
+        await Assert.That(trace.Describe()).IsEqualTo("RESERVED: [Length=0] [DecodeError=]");
+    }
+
     /// <summary>Verifies text descriptions hide credentials unless the caller asks for them.</summary>
     /// <returns>The test task.</returns>
     [Test]

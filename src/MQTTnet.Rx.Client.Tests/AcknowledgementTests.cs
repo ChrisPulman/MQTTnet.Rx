@@ -44,6 +44,18 @@ public sealed class AcknowledgementTests
         await Assert.That(forwarded.AutoAcknowledge).IsFalse();
     }
 
+    /// <summary>Verifies the operator can be applied more than once.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task WithManualAcknowledgeCanBeRepeatedAsync()
+    {
+        var message = Receive([]);
+        var forwarded = await Signal.Emit(message).ToSignal()
+            .WithManualAcknowledge().WithManualAcknowledge().FirstAsync(Timeout);
+
+        await Assert.That(forwarded.AutoAcknowledge).IsFalse();
+    }
+
     /// <summary>Verifies the broker receives the acknowledgement only after the work is done.</summary>
     /// <param name="asynchronous">Whether to use asynchronous observables.</param>
     /// <returns>The test task.</returns>
