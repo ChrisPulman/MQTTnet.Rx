@@ -149,7 +149,7 @@ public sealed class PacketMonitorTests
         await Assert.That(text[1]).Contains("PUBACK,1,").And.Contains("NotAuthorized,yes,");
         await Assert.That(text[second]).Contains("PINGREQ,,");
         await Assert.That(storage.Options!.SuggestedFileName).StartsWith("mqtt-packets-20260101-");
-        await Assert.That(host.FindLog(ExportSource)[0]).IsEqualTo($"The packets were written to {FakeStorage.FileName}.");
+        await Assert.That(host.FindLog(ExportSource)[0]).IsEqualTo($"Exported packets to {FakeStorage.FileName}.");
         storage.IsCancelled = true;
         await host.Model.Packets.ExportCommand.Execute(storage.Provider).FirstAsync();
         await Assert.That(host.FindLog(ExportSource)).Count().IsEqualTo(1);

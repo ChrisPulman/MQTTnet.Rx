@@ -31,7 +31,7 @@ internal static class ExportExtensions
                 var written = await TableExport.SaveAsync(storage, $"Export {name}", fileName, rows).ConfigureAwait(false);
                 if (written is not null)
                 {
-                    context.Ui.Post(() => context.Log.Add(ToolkitLogLevel.Info, Operation, $"The {name} were written to {written}."));
+                    context.Ui.Post(() => context.Log.Add(ToolkitLogLevel.Info, Operation, $"Exported {name} to {written}."));
                 }
             }
             catch (Exception exception)

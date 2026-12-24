@@ -5,9 +5,9 @@
   <Border Classes="panel">
     <Grid RowDefinitions="Auto,Auto,3*,Auto,2*" RowSpacing="8">
       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-        <cc:SearchBox PlaceholderText="Filter by topic, client, state or explanation" x:Name="ExchangeSearchBox" Text="{Binding SearchText}" />
-        <cc:Button Grid.Column="1" Content="Clear" x:Name="ClearExchangesButton" Command="{Binding ClearCommand}" />
-        <cc:Button Grid.Column="2" Content="Export" x:Name="ExportExchangesButton" Command="{Binding ExportCommand}" CommandParameter="{Binding $parent[TopLevel].StorageProvider}" />
+        <cc:SearchBox MaxHeight="33" PlaceholderText="Filter by topic, client, state or explanation" x:Name="ExchangeSearchBox" Text="{Binding SearchText}" />
+        <cc:Button Grid.Column="1" Content="Clear" VerticalAlignment="Top" x:Name="ClearExchangesButton" Command="{Binding ClearCommand}" />
+        <cc:Button Grid.Column="2" Content="Export" VerticalAlignment="Top" x:Name="ExportExchangesButton" Command="{Binding ExportCommand}" CommandParameter="{Binding $parent[TopLevel].StorageProvider}" />
       </Grid>
       <WrapPanel Grid.Row="1" ItemSpacing="8" LineSpacing="4">
         <ComboBox x:Name="ExchangeSelectionComboBox" ItemsSource="{Binding Selections}" SelectedItem="{Binding SelectedSelection, Mode=TwoWay}" />

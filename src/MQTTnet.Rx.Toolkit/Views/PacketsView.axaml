@@ -5,10 +5,10 @@
   <Border Classes="panel">
     <Grid RowDefinitions="Auto,Auto,3*,Auto,2*" RowSpacing="8">
       <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
-        <cc:SearchBox PlaceholderText="Filter by topic, client, packet, packet ID or reason" x:Name="PacketSearchBox" Text="{Binding SearchText}" />
-        <ToggleButton Grid.Column="1" Content="Pause" x:Name="PausePacketsButton" IsChecked="{Binding IsPaused}" VerticalAlignment="Stretch" VerticalContentAlignment="Center" />
-        <cc:Button Grid.Column="2" Content="Clear" x:Name="ClearPacketsButton" Command="{Binding ClearCommand}" />
-        <cc:Button Grid.Column="3" Content="Export" x:Name="ExportPacketsButton" Command="{Binding ExportCommand}" CommandParameter="{Binding $parent[TopLevel].StorageProvider}" />
+        <cc:SearchBox MaxHeight="33" PlaceholderText="Filter by topic, client, packet, packet ID or reason" x:Name="PacketSearchBox" Text="{Binding SearchText}" />
+        <ToggleButton Grid.Column="1" Content="Pause" x:Name="PausePacketsButton" IsChecked="{Binding IsPaused}" VerticalAlignment="Top" />
+        <cc:Button Grid.Column="2" Content="Clear" VerticalAlignment="Top" x:Name="ClearPacketsButton" Command="{Binding ClearCommand}" />
+        <cc:Button Grid.Column="3" Content="Export" VerticalAlignment="Top" x:Name="ExportPacketsButton" Command="{Binding ExportCommand}" CommandParameter="{Binding $parent[TopLevel].StorageProvider}" />
       </Grid>
       <WrapPanel Grid.Row="1" ItemSpacing="8" LineSpacing="4">
         <ComboBox x:Name="PacketGroupComboBox" ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup, Mode=TwoWay}" />
@@ -58,7 +58,7 @@
           </ItemsControl>
         </ScrollViewer>
         <TextBox Grid.Row="1" Grid.Column="1" Classes="content" PlaceholderText="Shown for messages" x:Name="PacketPayloadTextBox" Text="{Binding PayloadText, Mode=OneWay}" TextWrapping="Wrap" />
-        <TextBox Grid.Row="1" Grid.Column="2" Classes="content" PlaceholderText="Shown for packets of the client that carry no credentials" x:Name="PacketBytesTextBox" Text="{Binding HexView, Mode=OneWay}" />
+        <TextBox Grid.Row="1" Grid.Column="2" Classes="content" PlaceholderText="Shown for client packets without credentials" x:Name="PacketBytesTextBox" Text="{Binding HexView, Mode=OneWay}" />
       </Grid>
     </Grid>
   </Border>
