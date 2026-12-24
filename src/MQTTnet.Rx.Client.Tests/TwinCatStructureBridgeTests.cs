@@ -215,7 +215,7 @@ public sealed class TwinCatStructureBridgeTests
         await Assert.That(messages).Contains(("tc2/rig/SENSOR/TEMPERATURE", "18.5"));
     }
 
-    /// <summary>Verifies validation and observer error routing.</summary>
+    /// <summary>Verifies validation and error routing.</summary>
     /// <returns>The asynchronous assertions.</returns>
     [Test]
     public async Task ObserveTcStructureMessages_ValidatesOptionsAndRoutesPublicationErrorsAsync()
@@ -224,13 +224,16 @@ public sealed class TwinCatStructureBridgeTests
         var options = CreateOptions();
         options.TopicFactory = static (_, _) => throw new InvalidOperationException("topic failed");
         var observedError = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+        options.ErrorHandler = error => _ = observedError.TrySetResult(error);
+        Exception? terminalError = null;
 
         using var subscription = TwinCatStructureBridgeExtensions
             .ObserveTcStructureMessages(structure, options)
-            .Subscribe(static _ => { }, error => _ = observedError.TrySetResult(error));
+            .Subscribe(static _ => { }, error => terminalError = error);
         var error = await observedError.Task.WaitAsync(Timeout);
 
         await Assert.That(error).IsTypeOf<InvalidOperationException>();
+        await Assert.That(terminalError).IsNull();
         await Assert.That(static () => TwinCatStructureBridgeExtensions.ObserveTcStructureMessages(null!, CreateOptions()))
             .Throws<ArgumentNullException>();
         await Assert.That(() => TwinCatStructureBridgeExtensions.ObserveTcStructureMessages(structure, null!))
