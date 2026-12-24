@@ -85,19 +85,6 @@ internal static class PrimitivesObservableCompatibilityExtensions
         });
     }
 
-    /// <summary>Creates a unit-valued signal from an asynchronous operation.</summary>
-    /// <param name="operation">The operation to invoke for each subscription.</param>
-    /// <returns>A signal that emits unit after the operation succeeds.</returns>
-    internal static IObservable<RxUnit> FromTask(Func<Task> operation)
-    {
-        ArgumentNullException.ThrowIfNull(operation);
-        return Signal.FromAsync(async () =>
-        {
-            await operation().ConfigureAwait(false);
-            return RxUnit.Default;
-        });
-    }
-
     /// <summary>Represents one queued task-pool notification.</summary>
     /// <typeparam name="T">The notification value type.</typeparam>
     /// <param name="Value">The next value.</param>

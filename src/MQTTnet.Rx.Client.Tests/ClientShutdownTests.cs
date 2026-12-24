@@ -5,6 +5,7 @@
 using MQTTnet.Protocol;
 using MQTTnet.Rx.Client.Tests.Helpers;
 using MQTTnet.Server;
+using NSubstitute;
 using ReactiveUI.Primitives.Async;
 using StringChannel = System.Threading.Channels.Channel;
 #if REACTIVE_SHIM
@@ -58,5 +59,41 @@ public sealed class ClientShutdownTests
 
         await Assert.That(await received.Reader.ReadAsync().AsTask().WaitAsync(OperationTimeout)).IsEqualTo(SentinelTopic);
         await Assert.That(disconnectType).IsEqualTo(MqttClientDisconnectType.Clean);
+    }
+
+    /// <summary>Verifies that a failed disconnect does not prevent the disposal.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task FailedDisconnectStillDisposesTheClientAsync()
+    {
+        using var client = new ScriptedMqttClient { DisconnectHandler = static (_, _) => throw new InvalidOperationException("failed") };
+        client.SetConnected(true);
+        var lifetime = new Create.SharedClientLifetime<IMqttClient>(() => client, ClientShutdown.DisconnectAsync);
+
+        var lease = lifetime.Acquire();
+        lease.Release();
+        lease.Release();
+
+        await Assert.That(client.DisconnectCount).IsEqualTo(1);
+        await Assert.That(client.IsDisposed).IsTrue();
+    }
+
+    /// <summary>Verifies that an asynchronous disposal does not wait forever for a client.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task DisposalDoesNotWaitForeverAsync()
+    {
+        using var client = Substitute.For<IMqttClient>();
+        var disposed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        client.When(static value => value.Dispose()).Do(_ => disposed.TrySetResult());
+        var closing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var lifetime = new Create.SharedClientLifetime<IMqttClient>(() => client, _ => closing.Task);
+        var lease = lifetime.Acquire();
+
+        await lease.DisposeAsync().AsTask().WaitAsync(OperationTimeout);
+        await Assert.That(disposed.Task.IsCompleted).IsFalse();
+        closing.SetResult();
+
+        await disposed.Task.WaitAsync(OperationTimeout);
     }
 }

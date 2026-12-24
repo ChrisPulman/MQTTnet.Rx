@@ -22,6 +22,9 @@ public sealed class PipelineRetryTests
     /// <summary>The value emitted by the sources.</summary>
     private const int Value = 7;
 
+    /// <summary>The time after which earlier failures no longer count.</summary>
+    private static readonly TimeSpan HealthyTime = TimeSpan.FromSeconds(11);
+
     /// <summary>The longest delay between retries.</summary>
     private static readonly TimeSpan MaximumDelay = TimeSpan.FromSeconds(5);
 
@@ -109,5 +112,34 @@ public sealed class PipelineRetryTests
 
         await Assert.That(clock.ActiveTimerCount).IsZero();
         await Assert.That(source.SubscribeCount).IsEqualTo(ImmediateSubscriptionCount);
+    }
+
+    /// <summary>Verifies that a source that fails after the disposal is not subscribed again.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task DisposalDuringASubscriptionStopsTheRetryAsync()
+    {
+        var clock = new SteppedTimeProvider();
+        IDisposable? subscription = null;
+        IObserver<int>? current = null;
+        var source = new ScriptedObservable<int>((_, observer) =>
+        {
+            if (current is null)
+            {
+                current = observer;
+                return Scope.Empty;
+            }
+
+            subscription!.Dispose();
+            clock.Advance(HealthyTime);
+            observer.OnError(new InvalidOperationException(FailureMessage));
+            return Scope.Empty;
+        });
+        subscription = PrimitivesObservableCompatibilityExtensions.Retry(source, clock).Subscribe(static _ => { });
+
+        current!.OnError(new InvalidOperationException(FailureMessage));
+
+        await Assert.That(source.SubscribeCount).IsEqualTo(ImmediateSubscriptionCount);
+        await Assert.That(clock.ActiveTimerCount).IsZero();
     }
 }

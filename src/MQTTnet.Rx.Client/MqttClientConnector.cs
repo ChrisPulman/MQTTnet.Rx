@@ -78,16 +78,10 @@ internal static class MqttClientConnector
     /// <exception cref="MqttClientConnectRejectedException">The broker refused the connection.</exception>
     /// <exception cref="MqttCommunicationTimedOutException">The broker did not answer within
     /// <see cref="MqttClientOptions.Timeout"/>.</exception>
-    internal static async Task ReconnectAsync(IMqttClient client, CancellationToken cancellationToken)
-    {
-        if (client.Options is not { } options)
-        {
-            await client.ReconnectAsync(cancellationToken).ConfigureAwait(false);
-            return;
-        }
-
-        ThrowIfRefused(await ConnectAsync(client, options, cancellationToken).ConfigureAwait(false));
-    }
+    internal static Task ReconnectAsync(IMqttClient client, CancellationToken cancellationToken) =>
+        client.Options is { } options
+            ? ConnectOrThrowAsync(client, options, cancellationToken)
+            : client.ReconnectAsync(cancellationToken);
 
     /// <summary>Makes one connection attempt and returns the answer of the broker.</summary>
     /// <param name="client">The client to connect.</param>
@@ -140,6 +134,18 @@ internal static class MqttClientConnector
             throw new MqttCommunicationTimedOutException(exception);
         }
     }
+
+    /// <summary>Makes one connection attempt and throws when the broker refuses it.</summary>
+    /// <param name="client">The client to connect.</param>
+    /// <param name="options">The connection options.</param>
+    /// <param name="cancellationToken">Cancels the attempt.</param>
+    /// <returns>A task that completes when the client is connected.</returns>
+    /// <exception cref="MqttClientConnectRejectedException">The broker refused the connection.</exception>
+    private static async Task ConnectOrThrowAsync(
+        IMqttClient client,
+        MqttClientOptions options,
+        CancellationToken cancellationToken) =>
+        ThrowIfRefused(await ConnectAsync(client, options, cancellationToken).ConfigureAwait(false));
 
     /// <summary>Throws when the broker refused a connection.</summary>
     /// <param name="result">The answer of the broker.</param>

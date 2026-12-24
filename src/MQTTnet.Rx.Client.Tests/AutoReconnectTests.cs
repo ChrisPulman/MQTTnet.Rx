@@ -7,6 +7,7 @@ using System.Threading.Channels;
 using MQTTnet.Exceptions;
 using MQTTnet.Protocol;
 using MQTTnet.Rx.Client.Tests.Helpers;
+using NSubstitute;
 using ReactiveUI.Primitives.Async;
 using ClientChannel = System.Threading.Channels.Channel;
 #if REACTIVE_SHIM
@@ -210,6 +211,62 @@ public sealed class AutoReconnectTests
         clock.Advance(Delay);
 
         await Assert.That(client.ConnectCount).IsEqualTo(1);
+    }
+
+    /// <summary>Verifies that disposal cancels an attempt that waits for the broker.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task DisposalCancelsAnActiveAttemptAsync()
+    {
+        using var client = new ScriptedMqttClient();
+        await ConnectAsync(client);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        client.ConnectHandler = async (_, cancellationToken) =>
+        {
+            started.SetResult();
+            try
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            }
+            finally
+            {
+                cancelled.SetResult();
+            }
+
+            return new();
+        };
+        List<Exception> failures = [];
+        var subscription = Signal.Emit<IMqttClient>(client).WithAutoReconnect(MqttReconnectPolicy.Fixed(TimeSpan.Zero, 0), TimeProvider.System)
+            .Subscribe(static _ => { }, failures.Add, static () => { });
+        await client.DropConnectionAsync(true);
+        await started.Task.WaitAsync(OperationTimeout);
+
+        subscription.Dispose();
+        await cancelled.Task.WaitAsync(OperationTimeout);
+
+        await Assert.That(failures).IsEmpty();
+        await Assert.That(client.ConnectCount).IsEqualTo(RecoveredConnectCount);
+    }
+
+    /// <summary>Verifies that nothing is reported after the disposal.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task DisposedSubscriptionIgnoresNotificationsAsync()
+    {
+        var observer = Substitute.For<IObserver<IMqttClient>>();
+        var asyncObserver = Substitute.For<IObserverAsync<IMqttClient>>();
+        var subscription = new AutoReconnectSubscription(observer, Policy, TimeProvider.System);
+        var asyncSubscription = new AsyncAutoReconnectSubscription(asyncObserver, Policy, TimeProvider.System, CancellationToken.None);
+
+        subscription.Dispose();
+        subscription.Dispose();
+        subscription.OnError(new InvalidOperationException("late"));
+        await asyncSubscription.DisposeAsync();
+        await asyncSubscription.DisposeAsync();
+
+        await Assert.That(observer.ReceivedCalls()).IsEmpty();
+        await Assert.That(asyncObserver.ReceivedCalls()).IsEmpty();
     }
 
     /// <summary>Verifies that a replaced connection is reported once and that a late event is ignored.</summary>

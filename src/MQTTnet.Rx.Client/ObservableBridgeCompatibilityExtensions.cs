@@ -123,7 +123,7 @@ public static class ObservableBridgeCompatibilityExtensions
         {
             if (!TryEnqueue(new(value, null, false), limit))
             {
-                limit?.OnRejected?.Invoke(value);
+                limit!.OnRejected?.Invoke(value);
             }
         }
 

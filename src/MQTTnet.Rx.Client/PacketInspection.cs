@@ -26,7 +26,7 @@ internal static class PacketInspection
     internal static void Attach(IMqttClient client, Func<InspectMqttPacketEventArgs, Task> handler)
     {
         ArgumentNullException.ThrowIfNull(client);
-        Inspectors.GetValue(client, static value => new(value)).Attach(handler);
+        GetInspector(client).Attach(handler);
     }
 
     /// <summary>Detaches a handler.</summary>
@@ -34,7 +34,14 @@ internal static class PacketInspection
     /// <param name="handler">The handler to detach.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Detach(IMqttClient client, Func<InspectMqttPacketEventArgs, Task> handler) =>
-        Inspectors.GetValue(client, static value => new(value)).Detach(handler);
+        GetInspector(client).Detach(handler);
+
+    /// <summary>Gets the state of a client.</summary>
+    /// <param name="client">The client.</param>
+    /// <returns>The state.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Inspector GetInspector(IMqttClient client) =>
+        Inspectors.GetValue(client, static value => new(value));
 
     /// <summary>Manages the packet handlers of one client.</summary>
     /// <param name="client">The client.</param>

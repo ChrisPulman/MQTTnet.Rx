@@ -350,13 +350,21 @@ public static class Create
         return new(factory.CreateMqttClient(), factory.DefaultLogger);
     }
 
+    /// <summary>Creates the lifetime of an MQTT client that leaves the broker before its disposal.</summary>
+    /// <param name="clientFactory">Creates the client from the current MQTT factory.</param>
+    /// <returns>The shared lifetime.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static SharedClientLifetime<IMqttClient> CreateMqttClientLifetime(
+        Func<MqttClientFactory, IMqttClient> clientFactory) =>
+        new(() => clientFactory(MqttFactory), ClientShutdown.DisconnectAsync);
+
     /// <summary>Creates an observable sequence that provides a shared MQTT client from a factory callback.</summary>
     /// <param name="clientFactory">Creates the client from the current MQTT factory.</param>
     /// <returns>An observable sequence that emits a shared <see cref="IMqttClient"/> instance.</returns>
     private static IObservable<IMqttClient> CreateMqttClientObservable(
         Func<MqttClientFactory, IMqttClient> clientFactory)
     {
-        var lifetime = new SharedClientLifetime<IMqttClient>(() => clientFactory(MqttFactory), ClientShutdown.DisconnectAsync);
+        var lifetime = CreateMqttClientLifetime(clientFactory);
         return CreateObservable.RetryForever(
             Signal.Create<IMqttClient>(observer =>
             {
@@ -371,7 +379,7 @@ public static class Create
     private static IObservableAsync<IMqttClient> CreateMqttClientSignal(
         Func<MqttClientFactory, IMqttClient> clientFactory)
     {
-        var lifetime = new SharedClientLifetime<IMqttClient>(() => clientFactory(MqttFactory), ClientShutdown.DisconnectAsync);
+        var lifetime = CreateMqttClientLifetime(clientFactory);
         return SignalAsync
             .Create<IMqttClient>(
                 async (observer, cancellationToken) =>
