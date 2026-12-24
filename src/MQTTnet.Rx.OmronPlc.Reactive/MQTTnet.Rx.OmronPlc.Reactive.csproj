@@ -3,6 +3,7 @@
     <TargetFrameworks>$(MQTTnetRxTargetFrameworks)</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <IsAotCompatible>true</IsAotCompatible>
     <IsPackable>true</IsPackable>
     <PackageId>MQTTnet.Rx.OmronPlc.Reactive</PackageId>
     <DefineConstants>$(DefineConstants);REACTIVE_SHIM</DefineConstants>
