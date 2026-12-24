@@ -228,45 +228,68 @@ public sealed class ServerExpiryTests
     }
 
     /// <summary>Verifies that a client that starts a new session during a scan keeps it.</summary>
+    /// <param name="blocks">Whether the handler that lets the client return blocks the scan.</param>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
-    public async Task EnforceExpiry_KeepsSessionThatReplacedExpiredOneAsync()
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task EnforceExpiry_KeepsSessionThatReplacedExpiredOneAsync(bool blocks)
     {
         string[] clientIds = ["first", "second"];
-        var port = ServerTestSupport.ReservePort();
-        using var server = ServerTestSupport.CreateServer(port, static builder => builder.WithPersistentSessions());
-        await server.StartAsync();
-        foreach (var clientId in clientIds)
+        var (server, port) = await StartWithSessionsAsync(clientIds);
+        using var owner = server;
+        using var connected = new ManualResetEventSlim();
+        Task<IMqttClient>? returning = null;
+        server.SessionDeletedAsync += eventArgs =>
         {
-            await CreateSessionAsync(port, clientId, static builder => builder.WithSessionExpiryInterval(ExpirySeconds));
-        }
+            if (returning is not null)
+            {
+                return Task.CompletedTask;
+            }
 
-        var clients = new SignalRecorder<IReadOnlyList<MqttClientStatusProperties>>();
-        using (server.ClientsChanges().Subscribe(clients))
-        {
-            _ = await clients.NextAsync(static value => value.Count == 0);
-        }
-
-        var returned = new TaskCompletionSource<IMqttClient>(TaskCreationOptions.RunContinuationsAsynchronously);
-        server.SessionDeletedAsync += async eventArgs =>
-        {
             var other = eventArgs.Id == clientIds[0] ? clientIds[1] : clientIds[0];
-            _ = returned.TrySetResult(await ServerTestSupport.ConnectAsync(port, other, static builder => builder.WithCleanStart()));
+            returning = Task.Run(async () =>
+            {
+                var client = await ServerTestSupport.ConnectAsync(port, other, static builder => builder.WithCleanStart());
+                connected.Set();
+                return client;
+            });
+            return blocks && connected.Wait(ServerTestSupport.Timeout) ? Task.CompletedTask : returning;
         };
         var timeProvider = new ServerTimeProvider(TimeProvider.System.GetUtcNow() + Expiry);
         var recorder = new SignalRecorder<MqttExpiryEvent>();
         using var subscription = server.EnforceExpiry(ScanInterval, timeProvider).Subscribe(recorder);
         var expired = await recorder.NextAsync();
-        using var client = await returned.Task.WaitAsync(ServerTestSupport.Timeout);
-        await InjectAsync(server, FirstTopic, 1);
-        await ServerTestSupport.WaitUntilAsync(() => timeProvider.TimerCount == 1);
-        timeProvider.Advance(ScanInterval);
-        timeProvider.Advance(ScanInterval);
-        var next = await recorder.NextAsync();
+        using var client = await returning!.WaitAsync(ServerTestSupport.Timeout);
+        var next = await ExpireRetainedMessageAsync(server, timeProvider, recorder);
 
         await Assert.That(expired.Kind).IsEqualTo(MqttExpiryKind.Session);
         await Assert.That(next).IsEqualTo(new(MqttExpiryKind.RetainedMessage, FirstTopic));
         await Assert.That(client.IsConnected).IsTrue();
+    }
+
+    /// <summary>Verifies that a scan does not report a session that another caller deleted first.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task EnforceExpiry_SkipsSessionDeletedDuringScanAsync()
+    {
+        var (server, _) = await StartWithSessionsAsync("first", "second");
+        using var owner = server;
+        server.SessionDeletedAsync += async _ =>
+        {
+            foreach (var session in await server.GetSessionsAsync())
+            {
+                await session.DeleteAsync();
+            }
+        };
+        var timeProvider = new ServerTimeProvider(TimeProvider.System.GetUtcNow() + Expiry);
+        var recorder = new SignalRecorder<MqttExpiryEvent>();
+        using var subscription = server.EnforceExpiry(ScanInterval, timeProvider).Subscribe(recorder);
+        var expired = await recorder.NextAsync();
+        var next = await ExpireRetainedMessageAsync(server, timeProvider, recorder);
+
+        await Assert.That(expired.Kind).IsEqualTo(MqttExpiryKind.Session);
+        await Assert.That(next).IsEqualTo(new(MqttExpiryKind.RetainedMessage, FirstTopic));
     }
 
     /// <summary>Verifies that a late event of a replaced message does not change the interval of its successor.</summary>
@@ -390,6 +413,45 @@ public sealed class ServerExpiryTests
     {
         using var client = await ServerTestSupport.ConnectAsync(port, clientId, configure);
         await client.DisconnectAsync(new(), CancellationToken.None);
+    }
+
+    /// <summary>Starts a broker with sessions whose clients are away and whose interval has started.</summary>
+    /// <param name="clientIds">The client identifiers.</param>
+    /// <returns>The broker and its port.</returns>
+    private static async Task<(MqttServer Server, int Port)> StartWithSessionsAsync(params string[] clientIds)
+    {
+        var port = ServerTestSupport.ReservePort();
+        var server = ServerTestSupport.CreateServer(port, static builder => builder.WithPersistentSessions());
+        await server.StartAsync();
+        foreach (var clientId in clientIds)
+        {
+            await CreateSessionAsync(port, clientId, static builder => builder.WithSessionExpiryInterval(ExpirySeconds));
+        }
+
+        var clients = new SignalRecorder<IReadOnlyList<MqttClientStatusProperties>>();
+        using (server.ClientsChanges().Subscribe(clients))
+        {
+            _ = await clients.NextAsync(static value => value.Count == 0);
+        }
+
+        return (server, port);
+    }
+
+    /// <summary>Lets a retained message expire, which shows that every earlier removal was reported.</summary>
+    /// <param name="server">The broker.</param>
+    /// <param name="timeProvider">The clock of the scans.</param>
+    /// <param name="recorder">Receives the removals.</param>
+    /// <returns>The next reported removal.</returns>
+    private static async Task<MqttExpiryEvent> ExpireRetainedMessageAsync(
+        MqttServer server,
+        ServerTimeProvider timeProvider,
+        SignalRecorder<MqttExpiryEvent> recorder)
+    {
+        await InjectAsync(server, FirstTopic, 1);
+        await ServerTestSupport.WaitUntilAsync(() => timeProvider.TimerCount == 1);
+        timeProvider.Advance(ScanInterval);
+        timeProvider.Advance(ScanInterval);
+        return await recorder.NextAsync();
     }
 
     /// <summary>Injects a retained message.</summary>

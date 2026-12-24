@@ -88,45 +88,33 @@ internal sealed class ExpiryEnforcer : IServerTracker<MqttExpiryEvent>
     /// <summary>Deletes every expired session.</summary>
     /// <param name="now">The current time.</param>
     /// <returns>A task that completes when the sessions are deleted.</returns>
-    /// <remarks>
-    /// The broker deletes sessions by client identifier, so an outdated list could delete the new session of a client that
-    /// returned. The sessions are read again after every deletion that had to wait.
-    /// </remarks>
     private async Task DeleteSessionsAsync(DateTimeOffset now)
     {
-        var isOutdated = true;
-        while (isOutdated)
+        foreach (var session in await BrokerStatusReader.ReadSessionsAsync(_server).ConfigureAwait(false))
         {
-            isOutdated = await DeleteUntilOutdatedAsync(
-                await BrokerStatusReader.ReadSessionsAsync(_server).ConfigureAwait(false),
-                now).ConfigureAwait(false);
+            if (IsExpired(session, now) && await TryDeleteAsync(session.Id, now).ConfigureAwait(false))
+            {
+                _removed.Enqueue(new(MqttExpiryKind.Session, session.Id));
+            }
         }
     }
 
-    /// <summary>Deletes expired sessions until a deletion has to wait.</summary>
-    /// <param name="sessions">The sessions of the broker.</param>
+    /// <summary>Deletes the present session of a client when it is expired.</summary>
+    /// <param name="clientId">The client identifier.</param>
     /// <param name="now">The current time.</param>
-    /// <returns><see langword="true"/> when the list is outdated and can hold more expired sessions.</returns>
-    private async Task<bool> DeleteUntilOutdatedAsync(IList<MqttSessionStatus> sessions, DateTimeOffset now)
+    /// <returns><see langword="true"/> when the session was deleted, <see langword="false"/> when it is kept or gone.</returns>
+    private async Task<bool> TryDeleteAsync(string clientId, DateTimeOffset now)
     {
-        foreach (var session in sessions)
+        // The client can return with a new session while the scan waits for the deletion of another one, and the broker
+        // deletes by client identifier.
+        if (await BrokerStatusReader.ReadSessionAsync(_server, clientId).ConfigureAwait(false) is not { } session
+            || !IsExpired(session, now))
         {
-            if (!IsExpired(session, now))
-            {
-                continue;
-            }
-
-            var deletion = session.DeleteAsync();
-            var isOutdated = !deletion.IsCompleted;
-            await deletion.ConfigureAwait(false);
-            _removed.Enqueue(new(MqttExpiryKind.Session, session.Id));
-            if (isOutdated)
-            {
-                return true;
-            }
+            return false;
         }
 
-        return false;
+        await session.DeleteAsync().ConfigureAwait(false);
+        return true;
     }
 
     /// <summary>Clears every expired retained message.</summary>

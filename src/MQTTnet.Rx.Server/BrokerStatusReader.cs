@@ -28,6 +28,22 @@ internal static class BrokerStatusReader
     internal static Task<IList<MqttSessionStatus>> ReadSessionsAsync(MqttServer server) =>
         ReadAsync(server, static value => value.GetSessionsAsync());
 
+    /// <summary>Reads the present session of a client.</summary>
+    /// <param name="server">The broker.</param>
+    /// <param name="clientId">The client identifier.</param>
+    /// <returns>The session, or <see langword="null"/> when the client has none or the broker is stopped.</returns>
+    internal static async Task<MqttSessionStatus?> ReadSessionAsync(MqttServer server, string clientId)
+    {
+        try
+        {
+            return await server.GetSessionAsync(clientId).ConfigureAwait(false);
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Reads the retained messages.</summary>
     /// <param name="server">The broker.</param>
     /// <returns>The retained messages, or an empty list when the broker is stopped.</returns>
