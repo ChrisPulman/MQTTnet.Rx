@@ -21,14 +21,16 @@ internal sealed class RecordingResilientClient : IDisposable
     internal RecordingResilientClient(int count)
     {
         _ = Client.ApplicationMessageReceived.Returns(Messages);
-        _ = Client.SubscribeAsync(Arg.Do<IEnumerable<MqttTopicFilter>>(filters =>
-        {
-            Filters.AddRange(filters);
-            if (Filters.Count == count)
+        _ = Client.SubscribeAsync(
+            Arg.Do<IEnumerable<MqttTopicFilter>>(filters =>
             {
-                _subscribed.SetResult();
-            }
-        }));
+                Filters.AddRange(filters);
+                if (Filters.Count == count)
+                {
+                    _subscribed.SetResult();
+                }
+            }),
+            Arg.Any<CancellationToken>());
     }
 
     /// <summary>Gets the client.</summary>

@@ -77,7 +77,7 @@ public sealed class MqttTopicSubscriptionErrorPolicyTests
         {
             using var client = Substitute.For<IResilientMqttClient>();
             _ = client.ApplicationMessageReceived.Returns(Signal.Empty<MqttApplicationMessageReceivedEventArgs>());
-            _ = client.SubscribeAsync(Arg.Any<IEnumerable<MqttTopicFilter>>()).Returns(Task.FromException(failure));
+            _ = client.SubscribeAsync(Arg.Any<IEnumerable<MqttTopicFilter>>(), Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
             var source = Signal.Emit(client);
             var operation = asynchronous
                 ? source.ToSignal().SubscribeToTopic(Topic, false).ToObservable()
