@@ -18,18 +18,22 @@ The package family provides:
 
 - shared, reference-counted MQTT client and server lifetimes;
 - observable publish, subscribe, discovery, connection, packet, and broker-event APIs;
-- a resilient MQTT client with reconnect, queueing, storage, and subscription synchronization;
+- a resilient MQTT client with reconnect policies, an outbound queue, file storage, and subscription synchronization;
+- MQTT 5 request and response, shared subscriptions, topic aliases, manual acknowledgement, and broker limits;
 - topic filtering, named topic-value extraction, JSON conversion, and payload helpers;
 - low-allocation pooled-payload, batching, throttling, sampling, and back-pressure helpers;
-- TLS, WebSocket, Azure IoT Hub/Event Grid, session, connection, and Last Will helpers;
+- packet inspection, packet traces, and MQTTnet log messages as observables;
+- TLS, WebSocket, Azure IoT Hub/Event Grid, AWS IoT Core, enhanced authentication, session, connection, and Last Will helpers;
 - fluent ASP.NET Core dependency-injection, endpoint, connection, hosted-server, and reactive connection APIs;
+- RPC requests and responses, and topic templates;
 - MQTT bridges for Allen-Bradley, Mitsubishi, Modbus, Omron, Siemens S7, serial ports, and TwinCAT.
 
-MQTTnet 5 removed `ManagedClient`. Use the `IResilientMqttClient` implementation supplied by `MQTTnet.Rx.Client` when an application needs automatic reconnection and an outbound queue.
+MQTTnet 5 removed `ManagedClient`. Use the `IResilientMqttClient` implementation supplied by `MQTTnet.Rx.Client` when an application needs automatic reconnection and an outbound queue. All libraries are marked as compatible with [Native AOT](#native-aot-and-trimming).
 
 ## Contents
 
 - [Packages and compatibility](#packages-and-compatibility)
+  - [Native AOT and trimming](#native-aot-and-trimming)
 - [Install](#install)
 - [Core concepts](#core-concepts)
 - [MQTT client](#mqtt-client)
@@ -37,6 +41,7 @@ MQTTnet 5 removed `ManagedClient`. Use the `IResilientMqttClient` implementation
 - [Payloads, JSON, and topics](#payloads-json-and-topics)
 - [Connection configuration and Last Will](#connection-configuration-and-last-will)
 - [Low-allocation APIs](#low-allocation-apis)
+- [Diagnostics](#diagnostics)
 - [MQTT server](#mqtt-server)
 - [ASP.NET Core hosting](#aspnet-core-hosting)
 - [Industrial bridges](#industrial-bridges)
@@ -49,6 +54,7 @@ MQTTnet 5 removed `ManagedClient`. Use the `IResilientMqttClient` implementation
   - [`MQTTnet.Rx.Server`](#mqttnetrxserver-api)
   - [`MQTTnet.Rx.AspNetCore`](#mqttnetrxaspnetcore-api)
   - [Industrial packages](#industrial-package-api)
+- [Upgrade notes](#upgrade-notes)
 - [Building the repository](#building-the-repository)
 - [Contributing](#contributing)
 - [License](#license)
@@ -96,7 +102,7 @@ Both families use BCL `System.IObservable<T>`. The differences are the implement
 
 Use the lean package in a Primitives-first application. Use `.Reactive` in an application already based on System.Reactive. Most examples below use the lean family; for `.Reactive`, change the package and the `MQTTnet.Rx.*` namespace to its `.Reactive` counterpart, then import System.Reactive operators as usual.
 
-Industrial `.Reactive` packages also use the matching reactive driver namespace: `IoT.Driver.ABPlcRx.Reactive`, `IoT.Driver.MitsubishiRx.Reactive`, `IoT.Driver.ModbusRx.Reactive`, `IoT.Driver.OmronPlcRx.Reactive`, `IoT.Driver.S7PlcRx.Reactive`, `IoT.Driver.Serial.Reactive`, or `IoT.Driver.TwinCATRx.Reactive`. Keep `IoT.Driver.Core` imports unchanged.
+Industrial `.Reactive` packages also use the matching reactive driver namespace: `IoT.Driver.ABPlcRx.Reactive`, `IoT.Driver.MitsubishiRx.Reactive`, `IoT.Driver.ModbusRx.Reactive`, `IoT.Driver.OmronPlcRx.Reactive`, `IoT.Driver.S7PlcRx.Reactive`, `IoT.Driver.Serial.Reactive`, or `IoT.Driver.TwinCATRx.Reactive`. Keep `IoT.Driver.Core` and `ReactiveUI.Primitives.Async` imports unchanged, and replace `CP.Collections` with `CP.Collections.Reactive`.
 
 This is the System.Reactive counterpart of the basic connected-client pipeline:
 
@@ -105,9 +111,7 @@ using MQTTnet.Rx.Client.Reactive;
 using System.Reactive.Linq;
 
 var clients = Create.MqttClient()
-    .WithClientOptions(options => options.WithTcpServer("localhost", 1883))
-    .Publish()
-    .RefCount();
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
 
 using var status = clients.ConnectionStatus().Subscribe(
     connected => Console.WriteLine($"Connected: {connected}"),
@@ -130,6 +134,41 @@ static IObservable<string> GetClassicMessages() =>
 
 `ToSignal` and `ToObservable` preserve notification order and dispose the underlying subscription when the converted subscription ends.
 
+### Native AOT and trimming
+
+All library packages, lean and `.Reactive`, are marked as AOT compatible (`IsAotCompatible`), and their code builds without trim and AOT warnings. A few members need reflection. Use the alternative in a trimmed or Native AOT application:
+
+| Member | Reason | Alternative |
+| --- | --- | --- |
+| `ToObject<T>` with your own converter | A converter that calls the reflection-based `JsonSerializer` gets the compiler warning in your code. | `ToObject<T>(JsonTypeInfo<T>)` |
+| `WithLastWillJson<T>` without type information | Compiler warning | `WithLastWillJson<T>` with a `JsonTypeInfo<T>` |
+| Modbus `Serialize` and `DeSerialize<T>` without type information | Compiler warning | The overloads with a `JsonTypeInfo<T>` |
+| TwinCAT `PublishTcPlcTag` and `PublishTcPlcRead` with structures that your application defines | The value is not published. | The overloads with a `JsonTypeInfo<T>` |
+| TwinCAT `SubscribeTcStructWrite`, and `PublishTcStructure` with its own ADS connection | Compiler warning | none |
+| `PublishABPlcTags` and `PublishS7PlcTags` with types that your application defines | The value is not published. | The overloads with a payload formatter |
+
+The rows without a compiler warning matter only when reflection-based JSON is off, which is the default in a trimmed application.
+
+The device drivers come from other packages and are not annotated for trimming. Publishing an application with Native AOT gives these results:
+
+| Driver | Result |
+| --- | --- |
+| Modbus | No warnings |
+| Omron, Mitsubishi | No warnings, but the drivers make no promise |
+| Siemens S7 | Warnings for logical tags, structure and class types, and the import of a symbol table |
+| Allen-Bradley | Warnings for tags of types that your application defines |
+| Serial port | Warnings for the value converter of the driver |
+| TwinCAT | More than 100 warnings. The driver creates types at run time, so an ADS connection does not work in a Native AOT application. |
+
+Test these parts in the published application before you depend on them.
+
+The repository checks the client, server, RPC, and topic-template packages with `src/eng/aot-smoke.cs`. The program sends messages through a broker in the same process, answers an RPC request, and saves and restores both message stores. The build workflow publishes it as a native program and runs it:
+
+```bash
+dotnet publish src/eng/aot-smoke.cs --output artifacts/aot-smoke
+./artifacts/aot-smoke/aot-smoke
+```
+
 ## Install
 
 Install the smallest top-level package that supplies the required feature. NuGet restores its MQTTnet, Primitives, client, and driver dependencies.
@@ -138,6 +177,8 @@ Install the smallest top-level package that supplies the required feature. NuGet
 dotnet add package MQTTnet.Rx.Client
 dotnet add package MQTTnet.Rx.Server
 dotnet add package MQTTnet.Rx.AspNetCore
+dotnet add package MQTTnet.Rx.Extensions.Rpc
+dotnet add package MQTTnet.Rx.Extensions.TopicTemplate
 
 dotnet add package MQTTnet.Rx.ABPlc
 dotnet add package MQTTnet.Rx.Mitsubishi
@@ -2896,7 +2937,7 @@ static ModbusIpMaster GetConfiguredModbusMaster() => throw new NotImplementedExc
 
 ## Public API reference
 
-The signature reference below describes the established client, server, hosting and industrial APIs, including static compatibility forwarders. The subsequent bulk, low-level MQTT and extension-package sections describe the added surfaces. The XML documentation shipped with each assembly documents its public declarations and overloads.
+The signature reference below is generated from the source with `src/eng/export-public-api.cs`. It covers every public type of all twelve library packages. The XML documentation shipped with each assembly documents its public declarations and overloads.
 
 The collapsed blocks use compact signature notation rather than complete compilation units. In particular, C# 14 extension blocks are shown as `extension(receiver) { member; }`, and implementation bodies are omitted. Use the feature examples above for copy/paste programs.
 
@@ -4939,6 +4980,74 @@ session.Outputs.BrokerPackets.OnNext(
 await Assert.That(viewModel.Rows[0].ClientId).IsEqualTo("sensor-1");
 ```
 
+## Upgrade notes
+
+These changes since version 5.2.0 can be noticed by an existing application.
+
+### All packages
+
+- The packages target .NET 10 and .NET 11. .NET 8 and .NET 9 are no longer supported.
+- The packages use ReactiveUI.Primitives 11 and IoT-Driver 2.1.
+
+### Client package
+
+- `WithClientOptions` reports a failed connection through `OnError`. Before, the synchronous form reported nothing.
+- A broker that refuses a connection causes an `MqttClientConnectRejectedException`. Before, the sequence continued with a client that was not connected.
+- `MqttClientOptions.Timeout` applies to every connection attempt that the library starts.
+- `SubscribeToTopic` retries with a delay that grows from about 200 ms to 10 seconds. Before, it retried without a pause.
+- A refused subscription is an error and is retried, or ends the sequence with `retryOnError: false`.
+- An empty topic throws an `ArgumentException` when `SubscribeToTopic` or `SubscribeToTopics` is called.
+- Topic subscriptions are restored after a connection that starts a new session.
+- `WithAutoReconnect` counts a refused connection as a failed attempt.
+- `PublishMany` and `PublishMessage` keep messages that arrive before the first client, and send messages in flight again after a lost connection. A reconnected client does not publish the last message again.
+- `PublishMessage` with topic and payload pairs reports a message that failed three times and continues with the next one.
+- A factory client sends DISCONNECT before it is disposed, so a normal end no longer triggers the Last Will.
+- The TLS helpers of the options builder add to each other. Before, a later helper replaced the earlier settings.
+- `ToObject` gives the default value for an empty payload.
+- `Observe` subscribes to its source with the first observer and releases it with the last one.
+- The asynchronous `WithBackPressureDrop` and `WithBackPressureQueue` drop messages at their limit.
+- Topic groups continue after the subscription to `GroupByTopic` or `GroupByTopicLevel` ended.
+- The first `InspectPacket()` subscription on a connected client starts with its next connection.
+- The `WithLastWillJson` overloads without type information cause trim and AOT warnings.
+
+### Resilient client
+
+- A message that the broker refused has an exception in `ApplicationMessageProcessed`. Before, it was reported as a success.
+- Messages that cannot be delivered are dropped and reported by `ApplicationMessageSkipped`.
+- The client waits one second before it repeats a failed message.
+- A QoS 0 message that was lost with the connection is dropped and reported.
+- The time in the queue counts for the message expiry interval, and expired messages are skipped.
+- `EnqueueAsync` throws when the storage cannot save the message, and the message is not queued.
+- A queue restored from the storage is trimmed to `MaxPendingMessages`.
+- Exceptions of your event handlers are logged and no longer stop the client.
+- `ConnectionStateChanged` is raised when `StopAsync` closes the connection.
+- Disposing the subscription of `Start`, `Stop`, `Subscribe`, `Unsubscribe`, or `Ping` cancels the operation.
+
+### Server, ASP.NET Core, and extension packages
+
+- `MqttServerWithRetainedMessages` and its asynchronous form write `RetainedMessages.json` and restore it on the next start.
+- A retained-message file that is not valid is renamed, and the server starts without messages.
+- The asynchronous server factories retry a failed start.
+- An observer of `ObserveIsStartedChanges` that is slow or fails no longer holds up the server.
+- An RPC timeout ends the sequence with an `MqttCommunicationTimedOutException` instead of a `TaskCanceledException`.
+- Asynchronous RPC and topic-template operations report a failure as a failed completion, not as an exception of `SubscribeAsync`.
+
+### Industrial packages
+
+- A failed payload or device write no longer ends a bridge or throws into the MQTT client. It goes to `onError`, or to `System.Diagnostics.Trace`.
+- `SubscribeOmronPlcTagOrdered` continues after a failure.
+- `PublishABPlcTag`, `PublishS7PlcTag`, and the Omron bridge use the invariant culture instead of the current culture.
+- JSON payloads contain NaN and infinite numbers as strings.
+- `PublishS7PlcTags` publishes every change. Before, every second change was missing.
+- Modbus publishers no longer publish `null` while the device is disconnected, and never overlap two reads.
+- A message for a Modbus bridge that arrives without a connected master is reported and not written later.
+- Modbus sequences of `FromFactory` and `FromSerialFactory` stay open until the subscription ends.
+- `Serialize` and `DeSerialize` of the Modbus package without type information cause trim and AOT warnings.
+- The Mitsubishi bulk formatter no longer publishes failed reads as empty payloads.
+- TwinCAT logical-tag writes run one after the other and fail after 10 seconds without confirmation.
+- `PublishTcStructure` reports failures to `ErrorHandler` or `Trace`, and no longer to `OnError`.
+- `SubscribeTcStructWrite` causes a trim warning.
+
 ## Building the repository
 
 The repository builds with the release .NET 11 SDK. `global.json` pins SDK `11.0.101` and accepts later `11.0.1xx` patches, but never preview SDKs. The test matrix also needs the .NET 10 runtime. On Windows, use a Visual Studio version that supports the .NET 11 targets.
@@ -4972,6 +5081,8 @@ dotnet run src/eng/test-coverage.cs -- --dotnet-host "C:\Program Files\dotnet\do
 | `src/eng/verify-coverage.cs` | Runs only the coverage gate over existing reports |
 | `src/eng/export-coverage.cs` | Converts one binary coverage report to Cobertura |
 | `src/eng/verify-package-layout.cs` | Checks the identities of the packed NuGet family |
+| `src/eng/aot-smoke.cs` | Exercises the core packages as a native program |
+| `src/eng/export-public-api.cs` | Generates the public API reference of this README |
 
 ## Contributing
 
