@@ -208,11 +208,19 @@ public sealed class AcknowledgementTests
     {
         List<string> acknowledgements = [];
         var message = Receive(acknowledgements, "1");
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         async Task WaitAsync(CancellationToken cancellationToken)
         {
-            await using var registration = cancellationToken.Register(cancelled.SetResult);
-            await Task.Delay(System.Threading.Timeout.Infinite, cancellationToken);
+            started.SetResult();
+            try
+            {
+                await Task.Delay(System.Threading.Timeout.Infinite, cancellationToken);
+            }
+            finally
+            {
+                cancelled.SetResult();
+            }
         }
 
         using var source = new TestSignal<MqttApplicationMessageReceivedEventArgs>();
@@ -223,12 +231,14 @@ public sealed class AcknowledgementTests
             await using (await source.ToSignal().AcknowledgeAfter((_, token) => WaitAsync(token), reasonCode).SubscribeAsync(observer, CancellationToken.None))
             {
                 source.OnNext(message);
+                await started.Task.WaitAsync(Timeout);
             }
         }
         else
         {
             using var subscription = source.AcknowledgeAfter((_, token) => WaitAsync(token), reasonCode).Subscribe();
             source.OnNext(message);
+            await started.Task.WaitAsync(Timeout);
         }
 
         await cancelled.Task.WaitAsync(Timeout);
