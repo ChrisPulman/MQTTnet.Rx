@@ -27,6 +27,12 @@ internal static class ResilientClientStarter
         Func<Task> startAsync,
         CancellationToken cancellationToken)
     {
+        // A callback of the start can use the client again, so a started client must not wait for the lock.
+        if (client.IsStarted)
+        {
+            return client;
+        }
+
         var gate = Gates.GetValue(client, static _ => new(1, 1));
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try

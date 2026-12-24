@@ -278,6 +278,30 @@ public sealed class ClientConnectFailureTests
         }
     }
 
+    /// <summary>Verifies that a client which starts can be used again by a callback of its start.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task StartCallbackCanUseTheClientAgainAsync()
+    {
+        using var client = Substitute.For<IResilientMqttClient>();
+        IResilientMqttClient? nested = null;
+        _ = client.StartAsync(Arg.Any<ResilientMqttClientOptions>(), Arg.Any<CancellationToken>()).Returns(_ => StartAsync());
+
+        var started = await Start().FirstAsync(OperationTimeout);
+
+        await Assert.That(started).IsSameReferenceAs(client);
+        await Assert.That(nested).IsSameReferenceAs(client);
+
+        IObservable<IResilientMqttClient> Start() =>
+            Signal.Emit(client).ToAsyncSource().WithResilientClientOptions(ConfigureResilient).ToObservable();
+
+        async Task StartAsync()
+        {
+            _ = client.IsStarted.Returns(true);
+            nested = await Start().FirstAsync(OperationTimeout);
+        }
+    }
+
     /// <summary>Connects a client through the synchronous or asynchronous sequence.</summary>
     /// <param name="client">The client.</param>
     /// <param name="port">The broker port.</param>
