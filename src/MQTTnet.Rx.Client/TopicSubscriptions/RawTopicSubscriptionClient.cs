@@ -15,9 +15,6 @@ namespace MQTTnet.Rx.Client;
 /// <param name="client">The MQTT client.</param>
 internal sealed class RawTopicSubscriptionClient(IMqttClient client) : ITopicSubscriptionClient
 {
-    /// <summary>The time limit for clients without options, which matches the MQTTnet default.</summary>
-    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(100);
-
     /// <summary>Restores the topics of messages that carry only an alias.</summary>
     private readonly TopicAliasResolver _aliases = TopicAliasResolver.For(client);
 
@@ -48,26 +45,9 @@ internal sealed class RawTopicSubscriptionClient(IMqttClient client) : ITopicSub
     /// <inheritdoc/>
     /// <exception cref="MqttCommunicationTimedOutException">The broker did not answer within the timeout of the client options.</exception>
     /// <exception cref="MqttSubscriptionRejectedException">The broker refused the subscription.</exception>
-    public async Task SubscribeAsync(TopicSubscriptionRequest request, TimeProvider timeProvider, CancellationToken cancellationToken)
-    {
-        // MQTTnet applies its own time limit only to requests without a cancellable token.
-        using var timeout = new CancellationTokenSource(client.Options?.Timeout ?? DefaultTimeout, timeProvider);
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
-        MqttClientSubscribeResult result;
-        try
-        {
-            result = await client.SubscribeAsync(request.ToOptions(), linked.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException exception) when (timeout.IsCancellationRequested)
-        {
-            throw new MqttCommunicationTimedOutException(exception);
-        }
-
-        if (!result.IsSuccess)
-        {
-            throw new MqttSubscriptionRejectedException(result);
-        }
-    }
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public Task SubscribeAsync(TopicSubscriptionRequest request, TimeProvider timeProvider, CancellationToken cancellationToken) =>
+        MqttTopicSubscriptions.SubscribeAsync(client, request.ToOptions(), timeProvider, cancellationToken);
 
     /// <inheritdoc/>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]

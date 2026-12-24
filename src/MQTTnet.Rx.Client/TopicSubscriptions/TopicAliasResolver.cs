@@ -22,6 +22,9 @@ internal sealed class TopicAliasResolver
     /// <summary>Stores the topics that the broker assigned to aliases.</summary>
     private readonly Dictionary<ushort, string> _topics = [];
 
+    /// <summary>Whether this resolver sees every message of the client.</summary>
+    private bool _isAttached;
+
     /// <summary>Gets the resolver of a client.</summary>
     /// <param name="client">The MQTT client.</param>
     /// <returns>The resolver, which forgets its aliases when the client connects again.</returns>
@@ -60,21 +63,40 @@ internal sealed class TopicAliasResolver
     private static TopicAliasResolver Create(IMqttClient client)
     {
         var resolver = new TopicAliasResolver();
-
-        // Aliases end with the connection. The connecting event precedes every message of the next one.
-        client.ConnectingAsync += _ => resolver.ResetAsync();
+        client.ConnectingAsync += args => resolver.OnConnectingAsync(client, args.ClientOptions);
         return resolver;
     }
 
-    /// <summary>Forgets every alias.</summary>
+    /// <summary>Forgets every alias, because aliases end with their connection. The connecting event precedes every
+    /// message of the next one.</summary>
+    /// <param name="client">The MQTT client.</param>
+    /// <param name="options">The options of the new connection.</param>
     /// <returns>A completed task.</returns>
-    private Task ResetAsync()
+    private Task OnConnectingAsync(IMqttClient client, MqttClientOptions options)
     {
+        bool mustAttach;
         lock (_gate)
         {
             _topics.Clear();
+            mustAttach = options.TopicAliasMaximum != 0 && !_isAttached;
+            _isAttached |= mustAttach;
         }
 
+        // The broker can define an alias with a message that no pipeline waits for, and send only the alias later.
+        if (mustAttach)
+        {
+            client.ApplicationMessageReceivedAsync += OnMessageAsync;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Records or resolves the alias of a message.</summary>
+    /// <param name="args">The received message.</param>
+    /// <returns>A completed task.</returns>
+    private Task OnMessageAsync(MqttApplicationMessageReceivedEventArgs args)
+    {
+        _ = Resolve(args);
         return Task.CompletedTask;
     }
 }

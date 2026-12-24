@@ -58,6 +58,36 @@ public sealed class TopicAliasTests
         await Assert.That(GetTopics(recorder)).IsEqualTo($"{FirstTopic} {FirstTopic} {SecondTopic} {SecondTopic}");
     }
 
+    /// <summary>Verifies that an alias which the broker defined before a pipeline started still has its topic.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task PipelineKnowsAliasesOfEarlierMessagesAsync()
+    {
+        using var client = new ScriptedMqttClient();
+        client.ConnectHandler = async (options, _) =>
+        {
+            await client.RaiseConnectingAsync(options);
+            client.SetConnected(true);
+            return new();
+        };
+        var options = new MqttClientOptionsBuilder().WithTcpServer("localhost").WithTopicAliasMaximum(1).Build();
+        for (var connection = 0; connection < Two; connection++)
+        {
+            client.SetConnected(false);
+            _ = await client.Connect(options).FirstAsync(WaitLimit);
+        }
+
+        await client.RaiseApplicationMessageReceivedAsync(CreateMessage(FirstTopic, 1));
+        var handlers = client.GetMessageHandlerCount();
+        var recorder = new TopicStreamRecorder<MqttApplicationMessageReceivedEventArgs>();
+        using var subscription = new OpenSource<IMqttClient>(client).SubscribeToTopic(Filter).Subscribe(recorder);
+
+        await client.RaiseApplicationMessageReceivedAsync(CreateMessage(string.Empty, 1));
+
+        await Assert.That(GetTopics(recorder)).IsEqualTo(FirstTopic);
+        await Assert.That(handlers).IsEqualTo(1);
+    }
+
     /// <summary>Verifies that aliases do not outlive their connection.</summary>
     /// <returns>The test task.</returns>
     [Test]

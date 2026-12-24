@@ -34,11 +34,12 @@ internal static class MqttRequestExchange
         var responseTopic = options.ResponseTopic ?? $"{options.ResponseTopicPrefix.TrimEnd('/')}/{Guid.NewGuid():N}";
         var correlationData = request.CorrelationData ?? RandomNumberGenerator.GetBytes(CorrelationDataLength);
         var response = new TaskCompletionSource<MqttApplicationMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var aliases = TopicAliasResolver.For(client);
         var status = "No response arrived";
 
         Task OnMessage(MqttApplicationMessageReceivedEventArgs args)
         {
-            var message = args.ApplicationMessage;
+            var message = aliases.Resolve(args).ApplicationMessage;
             if (message.Topic == responseTopic && correlationData.AsSpan().SequenceEqual(message.CorrelationData))
             {
                 _ = response.TrySetResult(message);
@@ -54,7 +55,7 @@ internal static class MqttRequestExchange
         {
             await MqttTopicSubscriptions.SubscribeAsync(
                 client,
-                new() { Topic = responseTopic, QualityOfServiceLevel = options.ResponseQualityOfServiceLevel },
+                new() { TopicFilters = [new() { Topic = responseTopic, QualityOfServiceLevel = options.ResponseQualityOfServiceLevel }] },
                 linked.Token).ConfigureAwait(false);
             var result = await client.PublishAsync(
                 Address(request, request.Topic, responseTopic, correlationData),

@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using MQTTnet.Exceptions;
 using MQTTnet.Packets;
 
 #if REACTIVE_SHIM
@@ -15,6 +16,9 @@ internal sealed class MqttResponder : IDisposable
 {
     /// <summary>The MQTT client.</summary>
     private readonly IMqttClient _client;
+
+    /// <summary>Restores the topics of messages that carry only an alias.</summary>
+    private readonly TopicAliasResolver _aliases;
 
     /// <summary>The filter of the request topics.</summary>
     private readonly MqttTopicFilter _topicFilter;
@@ -46,6 +50,7 @@ internal sealed class MqttResponder : IDisposable
         IObserver<MqttRespondResult> observer)
     {
         _client = client;
+        _aliases = TopicAliasResolver.For(client);
         _topicFilter = topicFilter;
         _handler = handler;
         _observer = observer;
@@ -70,16 +75,20 @@ internal sealed class MqttResponder : IDisposable
 
     /// <summary>Subscribes again after each connection, because the broker may have dropped the session.</summary>
     /// <param name="args">The connection details.</param>
-    /// <returns>The task that completes when the subscription is active.</returns>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    private Task OnConnectedAsync(MqttClientConnectedEventArgs args) => SubscribeAsync();
+    /// <returns>A completed task. The client finishes its connection only after this event, so it must not wait for
+    /// the answer of the broker.</returns>
+    private Task OnConnectedAsync(MqttClientConnectedEventArgs args)
+    {
+        _ = SubscribeAsync();
+        return Task.CompletedTask;
+    }
 
     /// <summary>Starts the handler for a request without blocking the delivery of further messages.</summary>
     /// <param name="args">The received message.</param>
     /// <returns>A completed task.</returns>
     private Task OnMessageAsync(MqttApplicationMessageReceivedEventArgs args)
     {
-        var request = args.ApplicationMessage;
+        var request = _aliases.Resolve(args).ApplicationMessage;
         if (!string.IsNullOrEmpty(request.ResponseTopic) && TopicMatching.IsMatch(request.Topic, _topicFilter.Topic))
         {
             _ = RespondAsync(request);
@@ -122,12 +131,19 @@ internal sealed class MqttResponder : IDisposable
     {
         try
         {
-            await MqttTopicSubscriptions.SubscribeAsync(_client, _topicFilter, _stopping).ConfigureAwait(false);
+            await MqttTopicSubscriptions.SubscribeAsync(
+                _client,
+                new() { TopicFilters = [_topicFilter] },
+                TimeProvider.System,
+                _stopping).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
             // A lost connection is not reported, because the next connection subscribes again.
-            if (_client.IsConnected && !_stopping.IsCancellationRequested)
+            var isRefusedOrSilent = exception is not MqttCommunicationException
+                or MqttSubscriptionRejectedException
+                or MqttCommunicationTimedOutException;
+            if (isRefusedOrSilent && _client.IsConnected && !_stopping.IsCancellationRequested)
             {
                 lock (_gate)
                 {

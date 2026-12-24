@@ -213,7 +213,18 @@ internal sealed class ScriptedMqttClient : IMqttClient
 
     /// <summary>Raises the connecting event when handlers are registered.</summary>
     /// <returns>A task representing the asynchronous event invocation.</returns>
-    internal Task RaiseConnectingAsync() => _connectingAsync?.Invoke(new(new())) ?? Task.CompletedTask;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal Task RaiseConnectingAsync() => RaiseConnectingAsync(new());
+
+    /// <summary>Raises the connecting event with the options of the connection when handlers are registered.</summary>
+    /// <param name="options">The options of the connection.</param>
+    /// <returns>A task representing the asynchronous event invocation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal Task RaiseConnectingAsync(MqttClientOptions options) => _connectingAsync?.Invoke(new(options)) ?? Task.CompletedTask;
+
+    /// <summary>Gets the number of attached message handlers.</summary>
+    /// <returns>The number of handlers.</returns>
+    internal int GetMessageHandlerCount() => ApplicationMessageReceivedAsync?.GetInvocationList().Length ?? 0;
 
     /// <summary>Gets the number of attached disconnected handlers.</summary>
     /// <returns>The number of handlers.</returns>

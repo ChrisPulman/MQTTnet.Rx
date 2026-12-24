@@ -17,6 +17,9 @@ internal sealed class MqttRetainedMessageReader : IAsyncDisposable
     /// <summary>The MQTT client.</summary>
     private readonly IMqttClient _client;
 
+    /// <summary>Restores the topics of messages that carry only an alias.</summary>
+    private readonly TopicAliasResolver _aliases;
+
     /// <summary>The topic filter.</summary>
     private readonly string _topicFilter;
 
@@ -50,6 +53,7 @@ internal sealed class MqttRetainedMessageReader : IAsyncDisposable
         TimeProvider timeProvider)
     {
         _client = client;
+        _aliases = TopicAliasResolver.For(client);
         _topicFilter = topicFilter;
         _quietPeriod = quietPeriod;
         _timer = timeProvider.CreateTimer(
@@ -90,7 +94,8 @@ internal sealed class MqttRetainedMessageReader : IAsyncDisposable
         await using var reader = new MqttRetainedMessageReader(client, topicFilter, quietPeriod, timeProvider);
         await MqttTopicSubscriptions.SubscribeAsync(
             client,
-            new() { Topic = topicFilter, QualityOfServiceLevel = MqttQualityOfServiceLevel.AtLeastOnce },
+            new() { TopicFilters = [new() { Topic = topicFilter, QualityOfServiceLevel = MqttQualityOfServiceLevel.AtLeastOnce }] },
+            timeProvider,
             cancellationToken).ConfigureAwait(false);
         reader.StartQuietPeriod();
         var error = await reader._complete.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -122,7 +127,7 @@ internal sealed class MqttRetainedMessageReader : IAsyncDisposable
     /// <returns>A completed task.</returns>
     private Task OnMessageAsync(MqttApplicationMessageReceivedEventArgs args)
     {
-        var message = args.ApplicationMessage;
+        var message = _aliases.Resolve(args).ApplicationMessage;
         if (message.Retain && TopicMatching.IsMatch(message.Topic, _topicFilter))
         {
             lock (_gate)
