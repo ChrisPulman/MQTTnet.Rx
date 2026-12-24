@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.ABPlc.Reactive;
 #else
@@ -45,11 +47,28 @@ public static class ObservableAsyncCreateExtensionMixins
         /// <param name="plc">The configured PLC connection.</param>
         /// <param name="payloadFactory">Converts an MQTT payload into a PLC tag value.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeABPlcTag<T>(
             string topic,
             string plcVariable,
             IABPlcRx plc,
-            Func<string, T> payloadFactory)
+            Func<string, T> payloadFactory) =>
+            client.SubscribeABPlcTag(topic, plcVariable, plc, payloadFactory, null);
+
+        /// <summary>Subscribes to an MQTT topic, writes received values to an Allen-Bradley PLC tag, and reports failures.</summary>
+        /// <typeparam name="T">The PLC tag value type.</typeparam>
+        /// <param name="topic">The MQTT topic to subscribe to.</param>
+        /// <param name="plcVariable">The PLC variable to update.</param>
+        /// <param name="plc">The configured PLC connection.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a PLC tag value.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        public IDisposable SubscribeABPlcTag<T>(
+            string topic,
+            string plcVariable,
+            IABPlcRx plc,
+            Func<string, T> payloadFactory,
+            Action<Exception>? onError)
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentException.ThrowIfNullOrWhiteSpace(topic);
@@ -57,7 +76,7 @@ public static class ObservableAsyncCreateExtensionMixins
             ArgumentNullException.ThrowIfNull(plc);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return client.ToObservable().SubscribeABPlcTag(topic, plcVariable, plc, payloadFactory);
+            return client.ToObservable().SubscribeABPlcTag(topic, plcVariable, plc, payloadFactory, onError);
         }
     }
 
@@ -95,11 +114,28 @@ public static class ObservableAsyncCreateExtensionMixins
         /// <param name="plc">The configured PLC connection.</param>
         /// <param name="payloadFactory">Converts an MQTT payload into a PLC tag value.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeABPlcTag<T>(
             string topic,
             string plcVariable,
             IABPlcRx plc,
-            Func<string, T> payloadFactory)
+            Func<string, T> payloadFactory) =>
+            client.SubscribeABPlcTag(topic, plcVariable, plc, payloadFactory, null);
+
+        /// <summary>Subscribes to a topic, writes values to a configured Allen-Bradley PLC connection, and reports failures.</summary>
+        /// <typeparam name="T">The PLC tag value type.</typeparam>
+        /// <param name="topic">The MQTT topic to subscribe to.</param>
+        /// <param name="plcVariable">The PLC variable to update.</param>
+        /// <param name="plc">The configured PLC connection.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a PLC tag value.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        public IDisposable SubscribeABPlcTag<T>(
+            string topic,
+            string plcVariable,
+            IABPlcRx plc,
+            Func<string, T> payloadFactory,
+            Action<Exception>? onError)
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentException.ThrowIfNullOrWhiteSpace(topic);
@@ -107,7 +143,7 @@ public static class ObservableAsyncCreateExtensionMixins
             ArgumentNullException.ThrowIfNull(plc);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return client.ToObservable().SubscribeABPlcTag(topic, plcVariable, plc, payloadFactory);
+            return client.ToObservable().SubscribeABPlcTag(topic, plcVariable, plc, payloadFactory, onError);
         }
     }
 }

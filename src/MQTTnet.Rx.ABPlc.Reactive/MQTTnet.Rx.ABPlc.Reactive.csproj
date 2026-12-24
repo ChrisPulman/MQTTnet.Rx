@@ -3,6 +3,7 @@
     <TargetFrameworks>$(MQTTnetRxTargetFrameworks)</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <IsAotCompatible>true</IsAotCompatible>
     <IsPackable>true</IsPackable>
     <PackageId>MQTTnet.Rx.ABPlc.Reactive</PackageId>
     <DefineConstants>$(DefineConstants);REACTIVE_SHIM</DefineConstants>
@@ -12,24 +13,33 @@
     <PackageReference Include="ReactiveUI.Primitives.Reactive" />
     <PackageReference Include="ReactiveUI.Primitives.Async.Reactive" />
   </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\MQTTnet.Rx.Client.Reactive\MQTTnet.Rx.Client.Reactive.csproj" />
   </ItemGroup>
+
   <ItemGroup>
     <Using Include="IoT.Driver.ABPlcRx.Reactive" />
     <Using Include="IoT.Driver.Core" />
+    <Using Include="MQTTnet.Rx.Bridges.Reactive" />
     <Using Include="MQTTnet.Rx.Client.Reactive" />
     <Using Include="ReactiveUI.Primitives.Async" />
     <Using Include="ReactiveUI.Primitives.Reactive" />
     <Using Include="ReactiveUI.Primitives.Reactive.Advanced" />
     <Using Include="MQTTnet.Rx.Client.Reactive.ObservableBridgeCompatibilityExtensions" Alias="ObservableSignalConversion" />
-    <Using Include="System.Reactive.Observer" Alias="ObserverFactory" />
   </ItemGroup>
+
   <ItemGroup>
     <Compile Include="..\MQTTnet.Rx.ABPlc\**\*.cs"
              Exclude="..\MQTTnet.Rx.ABPlc\bin\**\*.cs;..\MQTTnet.Rx.ABPlc\obj\**\*.cs"
              Link="%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Shared\Plc\*.cs" Link="Shared\Plc\%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <InternalsVisibleTo Include="MQTTnet.Rx.Client.Tests" />
     <InternalsVisibleTo Include="MQTTnet.Rx.Client.Reactive.Tests" />

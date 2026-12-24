@@ -4,6 +4,7 @@
     <TargetFrameworks>$(MQTTnetRxTargetFrameworks)</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,12 +20,17 @@
   <ItemGroup>
     <Using Include="IoT.Driver.ABPlcRx" />
     <Using Include="IoT.Driver.Core" />
+    <Using Include="MQTTnet.Rx.Bridges" />
     <Using Include="MQTTnet.Rx.Client" />
     <Using Include="ReactiveUI.Primitives" />
     <Using Include="ReactiveUI.Primitives.Advanced" />
     <Using Include="ReactiveUI.Primitives.Async" />
     <Using Include="MQTTnet.Rx.Client.ObservableBridgeCompatibilityExtensions" Alias="ObservableSignalConversion" />
-    <Using Include="ReactiveUI.Primitives.Advanced.Witness" Alias="ObserverFactory" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\Shared\Plc\*.cs" Link="Shared\Plc\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>
