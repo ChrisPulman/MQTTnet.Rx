@@ -44,12 +44,19 @@ internal sealed class FaultyStreamProvider : IMqttClientStreamProvider
     private sealed class FaultyStream(FaultyStreamProvider owner, Socket socket) : NetworkStream(socket, true)
     {
         /// <inheritdoc/>
-        public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
-            await await Task.WhenAny(base.ReadAsync(buffer, offset, count, cancellationToken), owner._broken.Task);
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+            ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
 
         /// <inheritdoc/>
-        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
-            await await Task.WhenAny(base.ReadAsync(buffer, cancellationToken).AsTask(), owner._broken.Task);
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            var read = base.ReadAsync(buffer, cancellationToken).AsTask();
+            var completed = await Task.WhenAny(read, owner._broken.Task);
+
+            // The abandoned read fails when the socket closes. Nothing waits for that error.
+            _ = read.ContinueWith(static task => _ = task.Exception, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            return await completed;
+        }
 
         /// <inheritdoc/>
         public override Task WriteAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>

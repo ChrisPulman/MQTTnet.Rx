@@ -64,6 +64,38 @@ public sealed class SessionProtocolTests
         await Assert.That(session.LastConnect!.Result.ResultCode).IsEqualTo(MqttClientConnectResultCode.Success);
     }
 
+    /// <summary>Checks that a topic alias is replaced by the topic that the broker assigned to it.</summary>
+    /// <param name="cancellationToken">Ends the test.</param>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    [Timeout(TestTimeoutMilliseconds)]
+    public async Task TopicAliasIsResolvedAsync(CancellationToken cancellationToken)
+    {
+        const string last = "2";
+        const long expectedMessages = 2;
+        var sent = 0;
+        await using var broker = await LoopbackBroker.StartAsync(server => server.InterceptingOutboundPacketAsync += args =>
+        {
+            if (args.Packet is MqttPublishPacket packet)
+            {
+                packet.Topic = Interlocked.Increment(ref sent) == 1 ? packet.Topic : string.Empty;
+                packet.TopicAlias = 1;
+            }
+
+            return Task.CompletedTask;
+        });
+        await using var session = new MqttToolkitSessionService();
+        using var messages = new Recording<ObservedMessage>(session.Messages);
+        using var connection = CreateConnection(broker.Port);
+        await session.ConnectAsync(connection.BuildConnectRequest(), cancellationToken);
+        _ = await session.SubscribeAsync(Topic, cancellationToken);
+        _ = await session.PublishAsync(new MqttApplicationMessageBuilder().WithTopic(Topic).WithPayload("1").Build(), cancellationToken);
+        _ = await session.PublishAsync(new MqttApplicationMessageBuilder().WithTopic(Topic).WithPayload(last).Build(), cancellationToken);
+        var received = await messages.WaitForAsync(static message => message.Message.Payload == last, cancellationToken);
+        await Assert.That(received.Message.Topic).IsEqualTo(Topic);
+        await Assert.That(session.Subscriptions.Entries[0].MatchedMessages).IsEqualTo(expectedMessages);
+    }
+
     /// <summary>Checks that a message with an undefined topic alias is shown and reported.</summary>
     /// <param name="cancellationToken">Ends the test.</param>
     /// <returns>The asynchronous assertions.</returns>
