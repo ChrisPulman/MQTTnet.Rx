@@ -26,7 +26,7 @@ public static class TopicAliasExtensions
     extension(IMqttClient client)
     {
         /// <summary>Publishes messages one after another and replaces repeated topics with topic aliases.</summary>
-        /// <param name="messages">The messages. A message that already has an alias is published as it is.</param>
+        /// <param name="messages">The messages. A message that already has an alias is published as it is. Do not use both kinds on one connection, because they share the same numbers.</param>
         /// <param name="topicAliasMaximum">The <see cref="MqttClientConnectResult.TopicAliasMaximum"/> of the current connection, or 0 when the client connects later.</param>
         /// <returns>The publish results in the order of the messages.</returns>
         /// <remarks>Later connections start new aliases with the limit that the broker reports. Topics beyond the
@@ -43,7 +43,7 @@ public static class TopicAliasExtensions
         }
 
         /// <summary>Publishes messages one after another and replaces repeated topics with topic aliases.</summary>
-        /// <param name="messages">The messages. A message that already has an alias is published as it is.</param>
+        /// <param name="messages">The messages. A message that already has an alias is published as it is. Do not use both kinds on one connection, because they share the same numbers.</param>
         /// <param name="topicAliasMaximum">The <see cref="MqttClientConnectResult.TopicAliasMaximum"/> of the current connection, or 0 when the client connects later.</param>
         /// <returns>The publish results in the order of the messages.</returns>
         /// <remarks>Later connections start new aliases with the limit that the broker reports. Topics beyond the
