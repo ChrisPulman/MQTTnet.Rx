@@ -2,8 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Diagnostics.Logger;
-using MQTTnet.Exceptions;
 using MQTTnet.Protocol;
 
 #if REACTIVE_SHIM
@@ -15,156 +15,153 @@ namespace MQTTnet.Rx.Client.ResilientClient.Internal;
 /// <summary>Contains queued-message operations of the resilient MQTT client.</summary>
 internal sealed partial class ResilientMqttClient
 {
-    /// <summary>Enqueues an MQTT application message for asynchronous publishing by the managed client.</summary>
-    /// <param name="applicationMessage">The MQTT application message to enqueue. Cannot be null.</param>
-    /// <returns>A task that represents the asynchronous enqueue operation.</returns>
-    /// <remarks>The message is added to the internal queue and will be published according to the client's
-    /// configured delivery and retry policies. This method does not guarantee immediate delivery.</remarks>
-    public async Task EnqueueAsync(MqttApplicationMessage applicationMessage)
+    /// <summary>Queues a message for publication.</summary>
+    /// <param name="applicationMessage">The message.</param>
+    /// <returns>A task that completes when the message is queued and stored.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="applicationMessage"/> is <see langword="null"/>.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Task EnqueueAsync(MqttApplicationMessage applicationMessage) => EnqueueAsync(applicationMessage, CancellationToken.None);
+
+    /// <summary>Queues a message for publication.</summary>
+    /// <param name="applicationMessage">The message.</param>
+    /// <returns>A task that completes when the message is queued and stored.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="applicationMessage"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The client was never started.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Task EnqueueAsync(ResilientMqttApplicationMessage applicationMessage) => EnqueueAsync(applicationMessage, CancellationToken.None);
+
+    /// <summary>Queues a message for publication.</summary>
+    /// <param name="applicationMessage">The message.</param>
+    /// <param name="cancellationToken">Cancels the operation until the message is stored.</param>
+    /// <returns>A task that completes when the message is queued and stored.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="applicationMessage"/> is <see langword="null"/>.</exception>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Task EnqueueAsync(MqttApplicationMessage applicationMessage, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(applicationMessage);
+        return EnqueueAsync(new ResilientMqttApplicationMessage { ApplicationMessage = applicationMessage }, cancellationToken);
+    }
+
+    /// <summary>Queues a message for publication.</summary>
+    /// <param name="applicationMessage">The message.</param>
+    /// <param name="cancellationToken">Cancels the operation until the message is stored.</param>
+    /// <returns>A task that completes when the message is queued and stored.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="applicationMessage"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The client was never started.</exception>
+    /// <exception cref="ObjectDisposedException">The client is disposed.</exception>
+    /// <remarks>When the queue is full, the overflow strategy drops this message or the oldest one. The dropped message
+    /// is reported as skipped. An exception of the storage means that the message was not queued.</remarks>
+    public async Task EnqueueAsync(ResilientMqttApplicationMessage applicationMessage, CancellationToken cancellationToken)
     {
         ThrowIfDisposed();
-
         ArgumentNullException.ThrowIfNull(applicationMessage);
 
-        var managedMqttApplicationMessage =
-            new ResilientMqttApplicationMessageBuilder().WithApplicationMessage(applicationMessage);
-        await EnqueueAsync(managedMqttApplicationMessage.Build()).ConfigureAwait(false);
-    }
-
-    /// <summary>Enqueues a resilient application message for asynchronous publication.</summary>
-    /// <param name="applicationMessage">The application message to enqueue for publishing. Cannot be null.</param>
-    /// <returns>A task that represents the asynchronous enqueue operation.</returns>
-    /// <exception cref="InvalidOperationException">Thrown if the client has not been started. Call StartAsync before
-    /// publishing messages.</exception>
-    /// <remarks>If the internal message queue has reached its maximum capacity, the behavior depends on the
-    /// configured overflow strategy: the new message may be dropped, or the oldest queued message may be removed to
-    /// make space. If a message is skipped or removed due to overflow, the ApplicationMessageSkipped event is raised.
-    /// This method is thread-safe and can be called concurrently.</remarks>
-    public async Task EnqueueAsync(ResilientMqttApplicationMessage applicationMessage)
-    {
-        ThrowIfDisposed();
-
-        ArgumentNullException.ThrowIfNull(applicationMessage);
-
-        if (Options is null)
+        List<ResilientMqttApplicationMessage> skippedMessages;
+        using (await _messageQueueLock.EnterAsync(cancellationToken).ConfigureAwait(false))
         {
-            throw new InvalidOperationException("call StartAsync before publishing messages");
+            var options = Options ?? throw new InvalidOperationException("call StartAsync before publishing messages");
+            MqttTopicValidator.ThrowIfInvalid(applicationMessage.ApplicationMessage);
+            skippedMessages = await AddToQueueAsync(applicationMessage, options).ConfigureAwait(false);
         }
 
-        MqttTopicValidator.ThrowIfInvalid(applicationMessage.ApplicationMessage);
+        RaisePendingCountChanged();
+        await NotifySkippedAsync(skippedMessages, ApplicationMessageSkipReason.QueueFull).ConfigureAwait(false);
+    }
 
-        ResilientMqttApplicationMessage? removedMessage = null;
-        ApplicationMessageSkippedEventArgs? applicationMessageSkippedEventArgs = null;
-
-        try
+    /// <summary>Removes messages from a restored queue until it respects the configured limit.</summary>
+    /// <param name="messages">The messages, oldest first.</param>
+    /// <param name="options">The client options.</param>
+    /// <returns>The removed messages.</returns>
+    private static List<ResilientMqttApplicationMessage> TrimQueue(List<ResilientMqttApplicationMessage> messages, ResilientMqttClientOptions options)
+    {
+        var limit = Math.Max(options.MaxPendingMessages, 0);
+        var excess = messages.Count - limit;
+        if (excess <= 0)
         {
-            using (await _messageQueueLock.EnterAsync().ConfigureAwait(false))
+            return [];
+        }
+
+        var start = options.PendingMessagesOverflowStrategy == MqttPendingMessagesOverflowStrategy.DropOldestQueuedMessage ? 0 : limit;
+        var skippedMessages = messages.GetRange(start, excess);
+        messages.RemoveRange(start, excess);
+        return skippedMessages;
+    }
+
+    /// <summary>Adds a message and drops messages according to the overflow strategy.</summary>
+    /// <param name="message">The message.</param>
+    /// <param name="options">The client options.</param>
+    /// <returns>The dropped messages.</returns>
+    private async Task<List<ResilientMqttApplicationMessage>> AddToQueueAsync(ResilientMqttApplicationMessage message, ResilientMqttClientOptions options)
+    {
+        var isFull = _messageQueue.Count >= options.MaxPendingMessages;
+        if (options.MaxPendingMessages <= 0
+            || (isFull && options.PendingMessagesOverflowStrategy == MqttPendingMessagesOverflowStrategy.DropNewMessage))
+        {
+            _logger.Verbose("Skipping publish of new application message because internal queue is full.");
+            return [message];
+        }
+
+        message.EnqueuedAt ??= options.TimeProvider.GetUtcNow();
+        if (_storageManager is not null)
+        {
+            // The message counts as queued only after it is stored, so that a caller can repeat a failed call.
+            await _storageManager.AddAsync(message).ConfigureAwait(false);
+        }
+
+        List<ResilientMqttApplicationMessage> skippedMessages = [];
+        while (_messageQueue.Count >= options.MaxPendingMessages && _messageQueue.RemoveOldest() is { } oldest)
+        {
+            _logger.Verbose("Removed oldest application message from internal queue because it is full.");
+            skippedMessages.Add(oldest);
+        }
+
+        _messageQueue.Enqueue(message);
+        foreach (var skippedMessage in skippedMessages)
+        {
+            await RemoveStoredMessageAsync(skippedMessage).ConfigureAwait(false);
+        }
+
+        return skippedMessages;
+    }
+
+    /// <summary>Loads the stored messages and merges them with the messages that were queued without a run.</summary>
+    /// <param name="options">The options of the new run.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    /// <returns>The messages that exceed the queue limit.</returns>
+    /// <remarks>The client keeps its earlier state when the load fails or is canceled.</remarks>
+    private async Task<List<ResilientMqttApplicationMessage>> RestoreQueueAsync(ResilientMqttClientOptions options, CancellationToken cancellationToken)
+    {
+        List<ResilientMqttApplicationMessage> skippedMessages;
+        using (await _messageQueueLock.EnterAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var storageManager = options.Storage is null ? null : new ResilientMqttClientStorageManager(options.Storage);
+            List<ResilientMqttApplicationMessage> messages = storageManager is null
+                ? []
+                : [.. await storageManager.LoadQueuedMessagesAsync().WaitAsync(cancellationToken).ConfigureAwait(false)];
+            var loadedCount = messages.Count;
+            HashSet<Guid> loadedIds = [.. messages.ConvertAll(static message => message.Id)];
+            foreach (var message in _messageQueue.GetSnapshot())
             {
-                if (_messageQueue.Count >= Options.MaxPendingMessages)
+                if (loadedIds.Add(message.Id))
                 {
-                    if (
-                        Options.PendingMessagesOverflowStrategy
-                        == MqttPendingMessagesOverflowStrategy.DropNewMessage)
-                    {
-                        _logger.Verbose(
-                            "Skipping publish of new application message because internal queue is full.");
-                        applicationMessageSkippedEventArgs = new(applicationMessage);
-                        return;
-                    }
-
-                    if (
-                        Options.PendingMessagesOverflowStrategy
-                        == MqttPendingMessagesOverflowStrategy.DropOldestQueuedMessage)
-                    {
-                        removedMessage = _messageQueue.RemoveFirst();
-                        _logger.Verbose(
-                            "Removed oldest application message from internal queue because it is full.");
-                        applicationMessageSkippedEventArgs = new(removedMessage);
-                    }
-                }
-
-                _messageQueue.Enqueue(applicationMessage);
-
-                if (_storageManager is not null)
-                {
-                    if (removedMessage is not null)
-                    {
-                        await _storageManager.RemoveAsync(removedMessage).ConfigureAwait(false);
-                    }
-
-                    await _storageManager.AddAsync(applicationMessage).ConfigureAwait(false);
+                    messages.Add(message);
                 }
             }
-        }
-        finally
-        {
-            if (applicationMessageSkippedEventArgs is not null)
-            {
-                await PublishApplicationMessageSkippedAsync(applicationMessageSkippedEventArgs)
-                    .ConfigureAwait(false);
-            }
-        }
-    }
 
-    /// <summary>Publishes one queued message and raises processing notifications.</summary>
-    /// <param name="message">The queued MQTT application message to be published.</param>
-    /// <param name="cancellationToken">A cancellation token that can be used to cancel publishing.</param>
-    /// <returns>A task that represents the asynchronous publish operation.</returns>
-    internal async Task TryPublishQueuedMessageAsync(
-        ResilientMqttApplicationMessage message,
-        CancellationToken cancellationToken)
-    {
-        Exception? transmitException = null;
-        try
-        {
-            var acceptPublish = await ShouldPublishAsync(message).ConfigureAwait(false);
-            if (acceptPublish)
+            var isChanged = messages.Count != loadedCount;
+            skippedMessages = TrimQueue(messages, options);
+            if (storageManager is not null && (isChanged || skippedMessages.Count > 0))
             {
-                using var publishTimeout = NewTimeoutToken(cancellationToken);
-                await InternalClient
-                    .PublishAsync(message.ApplicationMessage, publishTimeout.Token)
-                    .ConfigureAwait(false);
+                await storageManager.ReplaceAsync(messages).ConfigureAwait(false);
             }
 
-            await RemoveQueuedMessageAsync(message).ConfigureAwait(false);
-        }
-        catch (MqttCommunicationException exception)
-        {
-            transmitException = exception;
-            _logger.Warning(exception, "Publishing application message ({0}) failed.", message.Id);
-
-            if (message.ApplicationMessage?.QualityOfServiceLevel == MqttQualityOfServiceLevel.AtMostOnce)
-            {
-                await RemoveQueuedMessageAsync(message).ConfigureAwait(false);
-            }
-        }
-        catch (Exception exception)
-        {
-            transmitException = exception;
-            _logger.Error(
-                exception,
-                "Error while publishing application message ({0}).",
-                message.Id);
-        }
-        finally
-        {
-            await PublishApplicationMessageProcessedAsync(message, transmitException).ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>Determines whether a queued message should be published.</summary>
-    /// <param name="message">The queued message being evaluated.</param>
-    /// <returns>A task that returns <c>true</c> when publishing is accepted.</returns>
-    private async Task<bool> ShouldPublishAsync(ResilientMqttApplicationMessage message)
-    {
-        if (!_interceptingPublishMessageEvent.HasHandlers)
-        {
-            return true;
+            _storageManager?.Dispose();
+            _storageManager = storageManager;
+            _messageQueue.Replace(messages);
+            Options = options;
         }
 
-        var interceptEventArgs = new InterceptingPublishMessageEventArgs(message);
-        await _interceptingPublishMessageEvent.InvokeAsync(interceptEventArgs).ConfigureAwait(false);
-        return interceptEventArgs.AcceptPublish;
+        return skippedMessages;
     }
 
     /// <summary>Removes a message from the in-memory and persistent queues.</summary>
@@ -174,40 +171,42 @@ internal sealed partial class ResilientMqttClient
     {
         using (await _messageQueueLock.EnterAsync(CancellationToken.None).ConfigureAwait(false))
         {
-            _messageQueue.RemoveFirst(item => item.Id.Equals(message.Id));
-
-            if (_storageManager is not null)
-            {
-                await _storageManager.RemoveAsync(message).ConfigureAwait(false);
-            }
+            _messageQueue.Remove(message.Id);
+            await RemoveStoredMessageAsync(message).ConfigureAwait(false);
         }
     }
 
-    /// <summary>Raises completion notifications for a queued-message publication attempt.</summary>
-    /// <param name="message">The message that was processed.</param>
-    /// <param name="transmitException">The exception raised while publishing, if any.</param>
-    /// <returns>A task that represents the asynchronous notification operation.</returns>
-    private async Task PublishApplicationMessageProcessedAsync(
-        ResilientMqttApplicationMessage message,
-        Exception? transmitException)
+    /// <summary>Removes a message from the storage and logs a failure.</summary>
+    /// <param name="message">The message.</param>
+    /// <returns>A task that completes after the storage was written.</returns>
+    /// <remarks>The next successful write repeats a failed removal.</remarks>
+    private async Task RemoveStoredMessageAsync(ResilientMqttApplicationMessage message)
     {
-        var eventArgs = new ApplicationMessageProcessedEventArgs(message, transmitException);
-        ApplicationMessageProcessedEvent?.Invoke(this, eventArgs);
-        if (_applicationMessageProcessedEvent.HasHandlers)
+        if (_storageManager is null)
         {
-            await _applicationMessageProcessedEvent.InvokeAsync(eventArgs).ConfigureAwait(false);
+            return;
+        }
+
+        try
+        {
+            await _storageManager.RemoveAsync(message).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            _logger.Error(exception, "The stored application message ({0}) could not be removed.", message.Id);
         }
     }
 
-    /// <summary>Raises skip notifications for a queued application message.</summary>
-    /// <param name="eventArgs">The details of the skipped message.</param>
-    /// <returns>A task that represents the asynchronous notification operation.</returns>
-    private async Task PublishApplicationMessageSkippedAsync(ApplicationMessageSkippedEventArgs eventArgs)
+    /// <summary>Reports messages that left the queue without a publication attempt.</summary>
+    /// <param name="messages">The messages.</param>
+    /// <param name="reason">The reason.</param>
+    /// <returns>A task that completes after the observers were notified.</returns>
+    private async Task NotifySkippedAsync(List<ResilientMqttApplicationMessage> messages, ApplicationMessageSkipReason reason)
     {
-        ApplicationMessageSkippedEvent?.Invoke(this, eventArgs);
-        if (_applicationMessageSkippedEvent.HasHandlers)
+        foreach (var message in messages)
         {
-            await _applicationMessageSkippedEvent.InvokeAsync(eventArgs).ConfigureAwait(false);
+            var eventArgs = new ApplicationMessageSkippedEventArgs(message, reason);
+            await RaiseAsync(ApplicationMessageSkippedEvent, _applicationMessageSkippedEvent, eventArgs, false).ConfigureAwait(false);
         }
     }
 }

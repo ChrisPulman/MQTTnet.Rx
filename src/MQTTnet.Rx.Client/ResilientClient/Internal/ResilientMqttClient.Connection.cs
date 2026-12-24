@@ -1,0 +1,206 @@
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using MQTTnet.Diagnostics.Logger;
+using MQTTnet.Exceptions;
+
+#if REACTIVE_SHIM
+namespace MQTTnet.Rx.Client.Reactive.ResilientClient.Internal;
+#else
+namespace MQTTnet.Rx.Client.ResilientClient.Internal;
+#endif
+
+/// <summary>Contains the connection maintenance of the resilient MQTT client.</summary>
+internal sealed partial class ResilientMqttClient
+{
+    /// <summary>Counts the connection attempts that failed since the last connection.</summary>
+    private int _failedConnectAttempts;
+
+    /// <summary>The delay before the next attempt, or <see langword="null"/> when no attempt follows.</summary>
+    private TimeSpan? _reconnectDelay;
+
+    /// <summary>Indicates whether the reconnect policy ended the run.</summary>
+    private volatile bool _hasGivenUp;
+
+    /// <summary>The largest packet that the server accepts, or 0 when it has no limit.</summary>
+    private uint _maximumPacketSize;
+
+    /// <summary>Maintains the connection until cancellation is requested or the reconnect policy gives up.</summary>
+    /// <param name="cancellationToken">Ends the maintenance.</param>
+    /// <returns>A task that completes when the maintenance ended.</returns>
+    internal async Task MaintainConnectionAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            while (!cancellationToken.IsCancellationRequested && !_hasGivenUp)
+            {
+                await TryMaintainConnectionAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception exception)
+        {
+            _logger.Error(exception, "Error exception while maintaining connection.");
+        }
+    }
+
+    /// <summary>Connects the client when it is not connected.</summary>
+    /// <param name="cancellationToken">Cancels the attempt.</param>
+    /// <returns>The outcome. A failed attempt is reported to the observers and returned as
+    /// <see cref="ReconnectionResult.NotConnected"/>.</returns>
+    /// <exception cref="MqttClientConnectRejectedException">The server refused the connection. The exception is handled inside this method.</exception>
+    internal async Task<ReconnectionResult> ReconnectIfRequiredAsync(CancellationToken cancellationToken)
+    {
+        if (InternalClient.IsConnected)
+        {
+            return ReconnectionResult.StillConnected;
+        }
+
+        MqttClientConnectResult? connectResult = null;
+        try
+        {
+            connectResult = await ConnectAsync(cancellationToken).ConfigureAwait(false);
+            if (connectResult.ResultCode != MqttClientConnectResultCode.Success)
+            {
+                throw new MqttClientConnectRejectedException(connectResult);
+            }
+
+            _failedConnectAttempts = 0;
+            _maximumPacketSize = connectResult.MaximumPacketSize.GetValueOrDefault();
+            return connectResult.IsSessionPresent
+                ? ReconnectionResult.Recovered
+                : ReconnectionResult.Reconnected;
+        }
+        catch (Exception exception)
+        {
+            _reconnectDelay = GetReconnectDelay(connectResult, exception);
+            var eventArgs = new ConnectingFailedEventArgs(connectResult, exception, _failedConnectAttempts, _reconnectDelay);
+            await RaiseAsync(ConnectingFailedEvent, _connectingFailedEvent, eventArgs, true).ConfigureAwait(false);
+            return ReconnectionResult.NotConnected;
+        }
+    }
+
+    /// <summary>Runs one maintenance step: connects, synchronizes subscriptions and controls the publisher.</summary>
+    /// <param name="cancellationToken">Cancels the step.</param>
+    /// <returns>A task that completes when the step ended.</returns>
+    internal async Task TryMaintainConnectionAsync(CancellationToken cancellationToken)
+    {
+        var wasConnected = InternalClient.IsConnected;
+        try
+        {
+            var connectionState = await ReconnectIfRequiredAsync(cancellationToken).ConfigureAwait(false);
+            if (connectionState == ReconnectionResult.NotConnected)
+            {
+                _ = StopPublishing();
+                await WaitForReconnectAsync(cancellationToken).ConfigureAwait(false);
+            }
+            else if (connectionState == ReconnectionResult.Reconnected)
+            {
+                await RestoreSubscriptionsAsync(cancellationToken).ConfigureAwait(false);
+                StartPublishing();
+            }
+            else if (connectionState == ReconnectionResult.Recovered)
+            {
+                await PublishPendingSubscriptionsAsync(cancellationToken).ConfigureAwait(false);
+                StartPublishing();
+            }
+            else
+            {
+                await SynchronizeAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception exception)
+        {
+            _logger.Error(exception, "Error exception while maintaining connection.");
+        }
+
+        await ReportConnectionStateAsync(wasConnected).ConfigureAwait(false);
+    }
+
+    /// <summary>Sends one connection request.</summary>
+    /// <param name="cancellationToken">Cancels the attempt.</param>
+    /// <returns>The answer of the server.</returns>
+    private async Task<MqttClientConnectResult> ConnectAsync(CancellationToken cancellationToken)
+    {
+        using var connectTimeout = NewTimeoutToken(cancellationToken);
+
+        // Handlers of the underlying client run inside this call.
+        using var scope = EnterCallback();
+        var connecting = InternalClient.ConnectAsync(Options!.ClientOptions, connectTimeout.Token);
+        scope.MarkAwaited();
+        return await connecting.ConfigureAwait(false);
+    }
+
+    /// <summary>Gets the delay before the next connection attempt.</summary>
+    /// <param name="connectResult">The answer of the server, if any.</param>
+    /// <param name="exception">The failure.</param>
+    /// <returns>The delay, or <see langword="null"/> when no attempt follows.</returns>
+    private TimeSpan? GetReconnectDelay(MqttClientConnectResult? connectResult, Exception exception)
+    {
+        var options = Options!;
+        _failedConnectAttempts++;
+        if (options.ReconnectPolicy is not { } policy)
+        {
+            return options.AutoReconnectDelay;
+        }
+
+        try
+        {
+            var context = new MqttReconnectContext(_failedConnectAttempts, exception, connectResult?.ResultCode);
+            return policy.AllowsRetry(context) ? policy.GetDelay(_failedConnectAttempts) : null;
+        }
+        catch (Exception policyException)
+        {
+            _logger.Error(policyException, "The reconnect policy failed.");
+            return options.AutoReconnectDelay;
+        }
+    }
+
+    /// <summary>Waits before the next connection attempt or ends the run.</summary>
+    /// <param name="cancellationToken">Cancels the wait.</param>
+    /// <returns>A task that completes when the next attempt is due.</returns>
+    private async Task WaitForReconnectAsync(CancellationToken cancellationToken)
+    {
+        if (_reconnectDelay is { } delay)
+        {
+            await Task.Delay(delay, Options!.TimeProvider, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        _logger.Warning("The reconnect policy ended the connection attempts.");
+        _hasGivenUp = true;
+    }
+
+    /// <summary>Sends pending subscription changes and restarts the publisher when it ended.</summary>
+    /// <param name="cancellationToken">Cancels the synchronization.</param>
+    /// <returns>A task that completes after the connection check interval.</returns>
+    private async Task SynchronizeAsync(CancellationToken cancellationToken)
+    {
+        var options = Options!;
+        var needsPublisher = _publisher is null or { IsCompleted: true };
+        if (needsPublisher || IsSubscriptionRetryDue(options))
+        {
+            await PublishPendingSubscriptionsAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        if (needsPublisher)
+        {
+            StartPublishing();
+        }
+
+        await PublishSubscriptionsAsync(options.ConnectionCheckInterval, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Raises the state notification when the connection state changed.</summary>
+    /// <param name="wasConnected">The earlier state.</param>
+    /// <returns>A task that completes after the observers were notified.</returns>
+    private async Task ReportConnectionStateAsync(bool wasConnected)
+    {
+        if (wasConnected != InternalClient.IsConnected)
+        {
+            await RaiseAsync(ConnectionStateChangedEvent, _connectionStateChangedEvent, EventArgs.Empty, true).ConfigureAwait(false);
+        }
+    }
+}

@@ -145,6 +145,61 @@ public class ResilientMqttClientOptionsBuilder
         return this;
     }
 
+    /// <summary>Sets the interval at which the connection status is checked.</summary>
+    /// <param name="value">The interval.</param>
+    /// <returns>The current builder.</returns>
+    public ResilientMqttClientOptionsBuilder WithConnectionCheckInterval(in TimeSpan value)
+    {
+        _options.ConnectionCheckInterval = value;
+        return this;
+    }
+
+    /// <summary>Sets the policy for the delay and number of reconnection attempts.</summary>
+    /// <param name="value">The policy.</param>
+    /// <returns>The current builder.</returns>
+    public ResilientMqttClientOptionsBuilder WithReconnectPolicy(MqttReconnectPolicy value)
+    {
+        _options.ReconnectPolicy = value;
+        return this;
+    }
+
+    /// <summary>Sets the delay before a message is sent again after a failed attempt.</summary>
+    /// <param name="value">The delay.</param>
+    /// <returns>The current builder.</returns>
+    public ResilientMqttClientOptionsBuilder WithPublishRetryDelay(in TimeSpan value)
+    {
+        _options.PublishRetryDelay = value;
+        return this;
+    }
+
+    /// <summary>Sets the number of failed attempts after which a message is dropped.</summary>
+    /// <param name="value">The number of attempts, or 0 for no limit.</param>
+    /// <returns>The current builder.</returns>
+    public ResilientMqttClientOptionsBuilder WithMaxPublishAttempts(int value)
+    {
+        _options.MaxPublishAttempts = value;
+        return this;
+    }
+
+    /// <summary>Sets the decision to send a refused message again.</summary>
+    /// <param name="value">Returns <see langword="true"/> to send the message again.</param>
+    /// <returns>The current builder.</returns>
+    public ResilientMqttClientOptionsBuilder WithPublishRetryPolicy(Func<MqttClientPublishResult, bool> value)
+    {
+        _options.ShouldRetryPublish = value;
+        return this;
+    }
+
+    /// <summary>Sets the clock for reconnect delays, retry delays and message expiry.</summary>
+    /// <param name="value">The clock.</param>
+    /// <returns>The current builder.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> is <see langword="null"/>.</exception>
+    public ResilientMqttClientOptionsBuilder WithTimeProvider(TimeProvider value)
+    {
+        _options.TimeProvider = value ?? throw new ArgumentNullException(nameof(value));
+        return this;
+    }
+
     /// <summary>Builds and returns a configured instance of the resilient MQTT client options.</summary>
     /// <returns>A <see cref="ResilientMqttClientOptions"/> instance containing the configured client options.</returns>
     /// <exception cref="InvalidOperationException">Thrown if the client options are not set or are null.</exception>

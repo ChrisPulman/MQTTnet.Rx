@@ -147,11 +147,11 @@ public static class CreateExtensions
             optionsBuilder(options);
 
             return client.Select(
-                async (c, _) =>
+                async (c, cancellationToken) =>
                 {
                     if (!c.IsStarted)
                     {
-                        await c.StartAsync(options.Build()).ConfigureAwait(false);
+                        await c.StartAsync(options.Build(), cancellationToken).ConfigureAwait(false);
                     }
 
                     return c;

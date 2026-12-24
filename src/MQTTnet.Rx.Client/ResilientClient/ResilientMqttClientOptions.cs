@@ -19,6 +19,9 @@ public sealed class ResilientMqttClientOptions
     /// <summary>Provides the default delay before a reconnect attempt.</summary>
     private static readonly TimeSpan DefaultAutoReconnectDelay = TimeSpan.FromSeconds(5);
 
+    /// <summary>Provides the default delay before a failed message is sent again.</summary>
+    private static readonly TimeSpan DefaultPublishRetryDelay = TimeSpan.FromSeconds(1);
+
     /// <summary>Gets or sets the options used to configure the MQTT client connection.</summary>
     public MqttClientOptions? ClientOptions { get; set; }
 
@@ -27,6 +30,12 @@ public sealed class ResilientMqttClientOptions
     /// reconnection attempt. Adjusting this value can help balance responsiveness and resource usage in environments
     /// with frequent connection interruptions.</remarks>
     public TimeSpan AutoReconnectDelay { get; set; } = DefaultAutoReconnectDelay;
+
+    /// <summary>Gets or sets the policy for the delay and number of reconnection attempts.</summary>
+    /// <remarks>Without a policy the client waits <see cref="AutoReconnectDelay"/> after every failed attempt and never
+    /// gives up. When the policy refuses another attempt, the client is no longer started, but it keeps its queue and
+    /// subscriptions for the next start.</remarks>
+    public MqttReconnectPolicy? ReconnectPolicy { get; set; }
 
     /// <summary>Gets or sets the interval at which the connection status is checked.</summary>
     public TimeSpan ConnectionCheckInterval { get; set; } = TimeSpan.FromSeconds(1);
@@ -53,4 +62,19 @@ public sealed class ResilientMqttClientOptions
     /// the number of topic filters that may be included in a single SUBSCRIBE or UNSUBSCRIBE operation. Setting this
     /// value to a lower number may help prevent excessively large packets or resource exhaustion.</remarks>
     public int MaxTopicFiltersInSubscribeUnsubscribePackets { get; set; } = int.MaxValue;
+
+    /// <summary>Gets or sets the delay before a message is sent again after a failed attempt.</summary>
+    public TimeSpan PublishRetryDelay { get; set; } = DefaultPublishRetryDelay;
+
+    /// <summary>Gets or sets the number of failed attempts after which a message is dropped, or 0 for no limit.</summary>
+    /// <remarks>Attempts without a connection do not count.</remarks>
+    public int MaxPublishAttempts { get; set; }
+
+    /// <summary>Gets or sets the decision to send a refused message again, or <see langword="null"/> for the default.</summary>
+    /// <remarks>By default the client repeats messages that were refused with an unspecified or implementation specific
+    /// error, an exceeded quota or a used packet identifier. It drops messages that were refused for other reasons.</remarks>
+    public Func<MqttClientPublishResult, bool>? ShouldRetryPublish { get; set; }
+
+    /// <summary>Gets or sets the clock for reconnect delays, retry delays and message expiry.</summary>
+    public TimeProvider TimeProvider { get; set; } = TimeProvider.System;
 }

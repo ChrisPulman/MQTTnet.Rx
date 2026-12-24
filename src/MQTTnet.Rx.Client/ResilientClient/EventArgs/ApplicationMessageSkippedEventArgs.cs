@@ -10,11 +10,24 @@ namespace MQTTnet.Rx.Client;
 
 /// <summary>Provides data for the event that occurs when an application message is skipped during processing.</summary>
 /// <param name="applicationMessage">The application message that was skipped. Cannot be null.</param>
+/// <param name="reason">The reason why the message was dropped.</param>
 [System.Diagnostics.DebuggerDisplay("ApplicationMessageSkippedEventArgs: {ApplicationMessage}")]
 public sealed class ApplicationMessageSkippedEventArgs(
-    ResilientMqttApplicationMessage applicationMessage) : EventArgs
+    ResilientMqttApplicationMessage applicationMessage,
+    ApplicationMessageSkipReason reason) : EventArgs
 {
+    /// <summary>Initializes a new instance of the <see cref="ApplicationMessageSkippedEventArgs"/> class for a full queue.</summary>
+    /// <param name="applicationMessage">The skipped message.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="applicationMessage"/> is <see langword="null"/>.</exception>
+    public ApplicationMessageSkippedEventArgs(ResilientMqttApplicationMessage applicationMessage)
+        : this(applicationMessage, ApplicationMessageSkipReason.QueueFull)
+    {
+    }
+
     /// <summary>Gets the MQTT application message associated with this instance.</summary>
     public ResilientMqttApplicationMessage ApplicationMessage { get; } =
         applicationMessage ?? throw new ArgumentNullException(nameof(applicationMessage));
+
+    /// <summary>Gets the reason why the message was dropped.</summary>
+    public ApplicationMessageSkipReason Reason { get; } = reason;
 }

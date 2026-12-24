@@ -41,6 +41,9 @@ public sealed class FinalResilientCoverageClosureTests
     /// reconnect.</remarks>
     private const int ExpectedEventCalls = 10;
 
+    /// <summary>The number of messages whose processed-message handler fails.</summary>
+    private const int ExpectedProcessedMessages = 2;
+
     /// <summary>Exercises both outer connection-maintenance exception handlers.</summary>
     /// <param name="throwCancellation">Whether the one-shot logger throws cancellation.</param>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -61,7 +64,7 @@ public sealed class FinalResilientCoverageClosureTests
         await Assert.That(internalClient.ConnectCount).IsEqualTo(0);
     }
 
-    /// <summary>Exercises the queued-publisher general exception handler.</summary>
+    /// <summary>Verifies that a failing processed-message handler does not end the queued publisher.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
     public async Task FinalResilientCoverageClosure_PublisherHandlesProcessedEventFailureAsync()
@@ -70,14 +73,25 @@ public sealed class FinalResilientCoverageClosureTests
         using var client = CreateClient(internalClient);
         SetOptions(client, CreateOptions());
         internalClient.SetConnected(true);
+        using var stop = new CancellationTokenSource();
+        var processedCount = 0;
         using var processedRegistration = client.RegisterApplicationMessageProcessedHandler(
-            static (_, _) => ValueTask.FromException(
-                new InvalidOperationException("final resilient processed-event failure")));
+            async (_, _) =>
+            {
+                processedCount++;
+                if (processedCount == ExpectedProcessedMessages)
+                {
+                    await stop.CancelAsync();
+                }
+
+                throw new InvalidOperationException("final resilient processed-event failure");
+            });
+        await client.EnqueueAsync(new MqttApplicationMessage { Topic = CoverageTopic });
         await client.EnqueueAsync(new MqttApplicationMessage { Topic = CoverageTopic });
 
-        await InvokeTaskAsync(client, PublishQueuedMessagesMethodName, CancellationToken.None);
+        await InvokeTaskAsync(client, PublishQueuedMessagesMethodName, stop.Token);
 
-        await Assert.That(internalClient.PublishedMessages).HasSingleItem();
+        await Assert.That(internalClient.PublishedMessages.Count).IsEqualTo(ExpectedProcessedMessages);
     }
 
     /// <summary>Exercises all remaining synchronous resilient-client event branches.</summary>

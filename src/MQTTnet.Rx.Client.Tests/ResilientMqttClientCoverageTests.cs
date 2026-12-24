@@ -283,7 +283,7 @@ public class ResilientMqttClientCoverageTests
         var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var registration = client.RegisterApplicationMessageProcessedHandler(async (_, _) =>
         {
-            await client.StopAsync(cleanDisconnect: false);
+            await client.StopAsync(cleanDisconnect: false, CancellationToken.None);
             stopped.SetResult();
         });
 
@@ -557,7 +557,7 @@ public class ResilientMqttClientCoverageTests
     /// <returns>A task representing the internal operation.</returns>
     /// <exception cref="InvalidOperationException">Thrown when <c>method.Invoke(client, arguments) is not Task task</c>.</exception>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    private static Task InvokePrivateTaskAsync(
+    private static Task<bool> InvokePrivateTaskAsync(
         IResilientMqttClient client,
         params object?[] arguments) => ((ClientImplementation)client).TryPublishQueuedMessageAsync(
             (ResilientMqttApplicationMessage)arguments[0]!,

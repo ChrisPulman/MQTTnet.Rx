@@ -56,10 +56,10 @@ internal sealed class ResilientMqttClientStorageManager(IResilientMqttClientStor
         return _messages;
     }
 
-    /// <summary>Adds a message to the queue and persists it.</summary>
+    /// <summary>Adds a message and stores it.</summary>
     /// <param name="applicationMessage">The application message to add. Cannot be null.</param>
-    /// <returns>A task that represents the asynchronous add operation.</returns>
-    /// <remarks>The operation is thread-safe when the underlying storage and message queue are thread-safe.</remarks>
+    /// <returns>A task that completes when the message is stored.</returns>
+    /// <remarks>The message is not added when the storage fails.</remarks>
     internal async Task AddAsync(ResilientMqttApplicationMessage applicationMessage)
     {
         ArgumentNullException.ThrowIfNull(applicationMessage);
@@ -67,20 +67,41 @@ internal sealed class ResilientMqttClientStorageManager(IResilientMqttClientStor
         using (await _messagesLock.EnterAsync().ConfigureAwait(false))
         {
             _messages.Add(applicationMessage);
+            try
+            {
+                await SaveAsync().ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                _messages.RemoveAt(_messages.Count - 1);
+                throw;
+            }
+        }
+    }
+
+    /// <summary>Replaces all messages and stores them.</summary>
+    /// <param name="applicationMessages">The messages, oldest first.</param>
+    /// <returns>A task that completes when the messages are stored.</returns>
+    internal async Task ReplaceAsync(List<ResilientMqttApplicationMessage> applicationMessages)
+    {
+        using (await _messagesLock.EnterAsync().ConfigureAwait(false))
+        {
+            _messages.Clear();
+            _messages.AddRange(applicationMessages);
             await SaveAsync().ConfigureAwait(false);
         }
     }
 
-    /// <summary>Asynchronously removes the specified application message from the collection, if it exists.</summary>
-    /// <param name="applicationMessage">The application message to remove from the collection. Cannot be null.</param>
-    /// <returns>A task that represents the asynchronous remove operation.</returns>
+    /// <summary>Removes the message with the same identifier and stores the remaining messages.</summary>
+    /// <param name="applicationMessage">The application message to remove. Cannot be null.</param>
+    /// <returns>A task that completes when the remaining messages are stored.</returns>
     internal async Task RemoveAsync(ResilientMqttApplicationMessage applicationMessage)
     {
         ArgumentNullException.ThrowIfNull(applicationMessage);
 
         using (await _messagesLock.EnterAsync().ConfigureAwait(false))
         {
-            var index = _messages.IndexOf(applicationMessage);
+            var index = _messages.FindIndex(message => message.Id == applicationMessage.Id);
             if (index == -1)
             {
                 return;
