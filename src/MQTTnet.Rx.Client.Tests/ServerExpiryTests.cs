@@ -4,6 +4,7 @@
 
 using System.Runtime.CompilerServices;
 using MQTTnet.Formatter;
+using MQTTnet.Protocol;
 using MQTTnet.Rx.Client.Tests.Helpers;
 #if REACTIVE_SHIM
 using MQTTnet.Rx.Server.Reactive;
@@ -144,6 +145,175 @@ public sealed class ServerExpiryTests
         await Assert.That(repeated.Name).IsEqualTo(SecondTopic);
     }
 
+    /// <summary>Verifies that a rejected message does not change when the retained message of its topic expires.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task EnforceExpiry_IgnoresRejectedMessagesAsync()
+    {
+        using var server = ServerTestSupport.CreateServer();
+        await server.StartAsync();
+        await InjectAsync(server, PermanentTopic, 0);
+        await InjectAsync(server, FirstTopic, 1);
+        var timeProvider = new ServerTimeProvider(DateTimeOffset.UnixEpoch);
+        var recorder = new SignalRecorder<MqttExpiryEvent>();
+        using var subscription = server.EnforceExpiry(ScanInterval, timeProvider).Subscribe(recorder);
+        await ServerTestSupport.WaitUntilAsync(() => timeProvider.TimerCount == 1);
+        server.InterceptingPublishAsync += static eventArgs =>
+        {
+            eventArgs.ProcessPublish = false;
+            return Task.CompletedTask;
+        };
+        await InjectAsync(server, PermanentTopic, 1);
+
+        timeProvider.Advance(ScanInterval);
+        var expired = await recorder.NextAsync();
+
+        await Assert.That(expired).IsEqualTo(new(MqttExpiryKind.RetainedMessage, FirstTopic));
+        await Assert.That(await GetRetainedTopicsAsync(server)).IsEquivalentTo([PermanentTopic]);
+    }
+
+    /// <summary>Verifies that a message set through the server API starts its own interval.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task EnforceExpiry_FollowsMessagesSetThroughServerAsync()
+    {
+        using var server = ServerTestSupport.CreateServer();
+        await server.StartAsync();
+        await InjectAsync(server, FirstTopic, 1);
+        await InjectAsync(server, PermanentTopic, 0);
+        await InjectAsync(server, SecondTopic, 1);
+        var timeProvider = new ServerTimeProvider(DateTimeOffset.UnixEpoch);
+        var recorder = new SignalRecorder<MqttExpiryEvent>();
+        using var subscription = server.EnforceExpiry(ScanInterval, timeProvider).Subscribe(recorder);
+        await ServerTestSupport.WaitUntilAsync(() => timeProvider.TimerCount == 1);
+        await server.UpdateRetainedMessageAsync(CreateMessage(FirstTopic, ExpirySeconds, true, "2"));
+        await server.UpdateRetainedMessageAsync(CreateMessage(PermanentTopic, ExpirySeconds, true, "2"));
+
+        timeProvider.Advance(ScanInterval);
+        var first = await recorder.NextAsync();
+        var afterFirst = await GetRetainedTopicsAsync(server);
+        timeProvider.Advance(Expiry);
+        string[] expired = [(await recorder.NextAsync()).Name, (await recorder.NextAsync()).Name];
+
+        await Assert.That(first.Name).IsEqualTo(SecondTopic);
+        await Assert.That(afterFirst).IsEquivalentTo([FirstTopic, PermanentTopic]);
+        await Assert.That(expired).IsEquivalentTo([FirstTopic, PermanentTopic]);
+    }
+
+    /// <summary>Verifies that a client that starts a new session during a scan keeps it.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task EnforceExpiry_KeepsSessionThatReplacedExpiredOneAsync()
+    {
+        string[] clientIds = ["first", "second"];
+        var port = ServerTestSupport.ReservePort();
+        using var server = ServerTestSupport.CreateServer(port, static builder => builder.WithPersistentSessions());
+        await server.StartAsync();
+        foreach (var clientId in clientIds)
+        {
+            await CreateSessionAsync(port, clientId, static builder => builder.WithSessionExpiryInterval(ExpirySeconds));
+        }
+
+        var clients = new SignalRecorder<IReadOnlyList<MqttClientStatusProperties>>();
+        using (server.ClientsChanges().Subscribe(clients))
+        {
+            _ = await clients.NextAsync(static value => value.Count == 0);
+        }
+
+        var returned = new TaskCompletionSource<IMqttClient>(TaskCreationOptions.RunContinuationsAsynchronously);
+        server.SessionDeletedAsync += async eventArgs =>
+        {
+            var other = eventArgs.Id == clientIds[0] ? clientIds[1] : clientIds[0];
+            _ = returned.TrySetResult(await ServerTestSupport.ConnectAsync(port, other, static builder => builder.WithCleanStart()));
+        };
+        var timeProvider = new ServerTimeProvider(TimeProvider.System.GetUtcNow() + Expiry);
+        var recorder = new SignalRecorder<MqttExpiryEvent>();
+        using var subscription = server.EnforceExpiry(ScanInterval, timeProvider).Subscribe(recorder);
+        var expired = await recorder.NextAsync();
+        using var client = await returned.Task.WaitAsync(ServerTestSupport.Timeout);
+        await InjectAsync(server, FirstTopic, 1);
+        await ServerTestSupport.WaitUntilAsync(() => timeProvider.TimerCount == 1);
+        timeProvider.Advance(ScanInterval);
+        timeProvider.Advance(ScanInterval);
+        var next = await recorder.NextAsync();
+
+        await Assert.That(expired.Kind).IsEqualTo(MqttExpiryKind.Session);
+        await Assert.That(next).IsEqualTo(new(MqttExpiryKind.RetainedMessage, FirstTopic));
+        await Assert.That(client.IsConnected).IsTrue();
+    }
+
+    /// <summary>Verifies that a late event of a replaced message does not change the interval of its successor.</summary>
+    /// <param name="payload">The payload of the successor.</param>
+    /// <param name="qualityOfServiceLevel">The quality of service of the successor.</param>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    [Arguments("2", MqttQualityOfServiceLevel.AtMostOnce)]
+    [Arguments("1", MqttQualityOfServiceLevel.AtLeastOnce)]
+    public async Task EnforceExpiry_IgnoresLateEventsOfReplacedMessageAsync(
+        string payload,
+        MqttQualityOfServiceLevel qualityOfServiceLevel)
+    {
+        using var server = ServerTestSupport.CreateServer();
+        var successor = CreateMessage(FirstTopic, 1, true, payload);
+        successor.QualityOfServiceLevel = qualityOfServiceLevel;
+        server.ApplicationMessageNotConsumedAsync += eventArgs => ReferenceEquals(eventArgs.ApplicationMessage, successor)
+            ? Task.CompletedTask
+            : server.InjectApplicationMessage(new(successor), CancellationToken.None);
+        var timeProvider = new ServerTimeProvider(DateTimeOffset.UnixEpoch);
+        var recorder = new SignalRecorder<MqttExpiryEvent>();
+        using var subscription = server.EnforceExpiry(ScanInterval, timeProvider).Subscribe(recorder);
+        await server.StartAsync();
+        await ServerTestSupport.WaitUntilAsync(() => timeProvider.TimerCount == 1);
+        await InjectAsync(server, FirstTopic, ExpirySeconds);
+
+        timeProvider.Advance(ScanInterval);
+        var expired = await recorder.NextAsync();
+
+        await Assert.That(expired.Name).IsEqualTo(FirstTopic);
+    }
+
+    /// <summary>Verifies that a scan notices when another handler removes or replaces the next message.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task EnforceExpiry_NoticesChangesDuringScanAsync()
+    {
+        using var server = ServerTestSupport.CreateServer();
+        await server.StartAsync();
+        string[] topics = [FirstTopic, SecondTopic, PermanentTopic];
+        foreach (var topic in topics)
+        {
+            await InjectAsync(server, topic, 1);
+        }
+
+        var timeProvider = new ServerTimeProvider(DateTimeOffset.UnixEpoch);
+        var recorder = new SignalRecorder<MqttExpiryEvent>();
+        using var subscription = server.EnforceExpiry(ScanInterval, timeProvider).Subscribe(recorder);
+        await ServerTestSupport.WaitUntilAsync(() => timeProvider.TimerCount == 1);
+        var changes = Task.CompletedTask;
+        server.RetainedMessageChangedAsync += eventArgs =>
+        {
+            if (eventArgs.ChangedRetainedMessage.Topic == FirstTopic)
+            {
+                changes = Task.WhenAll(
+                    server.UpdateRetainedMessageAsync(new() { Topic = SecondTopic }),
+                    server.UpdateRetainedMessageAsync(CreateMessage(PermanentTopic, 0, true, "2")));
+            }
+
+            return Task.CompletedTask;
+        };
+
+        timeProvider.Advance(ScanInterval);
+        var first = await recorder.NextAsync();
+        await changes;
+        await InjectAsync(server, FirstTopic, 1);
+        timeProvider.Advance(ScanInterval);
+        var second = await recorder.NextAsync();
+
+        await Assert.That(first.Name).IsEqualTo(FirstTopic);
+        await Assert.That(second.Name).IsEqualTo(FirstTopic);
+        await Assert.That(await GetRetainedTopicsAsync(server)).IsEquivalentTo([PermanentTopic]);
+    }
+
     /// <summary>Verifies that a broker that stops during a scan does not end the sequence.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
@@ -211,9 +381,19 @@ public sealed class ServerExpiryTests
     /// <returns>The message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static MqttApplicationMessage CreateMessage(string topic, uint expirySeconds, bool retain) =>
+        CreateMessage(topic, expirySeconds, retain, "1");
+
+    /// <summary>Creates a message with a chosen payload.</summary>
+    /// <param name="topic">The topic.</param>
+    /// <param name="expirySeconds">The expiry interval, or zero.</param>
+    /// <param name="retain">Whether the broker keeps the message.</param>
+    /// <param name="payload">The payload.</param>
+    /// <returns>The message.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static MqttApplicationMessage CreateMessage(string topic, uint expirySeconds, bool retain, string payload) =>
         new MqttApplicationMessageBuilder()
             .WithTopic(topic)
-            .WithPayload("1")
+            .WithPayload(payload)
             .WithRetainFlag(retain)
             .WithMessageExpiryInterval(expirySeconds)
             .Build();

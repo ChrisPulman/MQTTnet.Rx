@@ -2,8 +2,6 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Collections.Concurrent;
-using System.Runtime.CompilerServices;
 using MQTTnet.Server;
 
 #if REACTIVE_SHIM
@@ -15,8 +13,8 @@ namespace MQTTnet.Rx.Server;
 /// <summary>Removes expired sessions and expired retained messages from a broker.</summary>
 internal sealed class ExpiryEnforcer : IServerTracker<MqttExpiryEvent>
 {
-    /// <summary>The time at which the retained message of a topic expires.</summary>
-    private readonly ConcurrentDictionary<string, DateTimeOffset> _deadlines = new(StringComparer.Ordinal);
+    /// <summary>Records when the retained messages expire.</summary>
+    private readonly RetainedMessageDeadlines _deadlines;
 
     /// <summary>Holds the removals that are not reported yet.</summary>
     private readonly Queue<MqttExpiryEvent> _removed = new();
@@ -42,13 +40,13 @@ internal sealed class ExpiryEnforcer : IServerTracker<MqttExpiryEvent>
         _server = server;
         _timer = new(scanInterval, timeProvider);
         _timeProvider = timeProvider;
-        server.InterceptingPublishAsync += OnPublishAsync;
+        _deadlines = new(server, timeProvider);
     }
 
     /// <inheritdoc/>
     public void Dispose()
     {
-        _server.InterceptingPublishAsync -= OnPublishAsync;
+        _deadlines.Dispose();
         _timer.Dispose();
     }
 
@@ -90,18 +88,45 @@ internal sealed class ExpiryEnforcer : IServerTracker<MqttExpiryEvent>
     /// <summary>Deletes every expired session.</summary>
     /// <param name="now">The current time.</param>
     /// <returns>A task that completes when the sessions are deleted.</returns>
+    /// <remarks>
+    /// The broker deletes sessions by client identifier, so an outdated list could delete the new session of a client that
+    /// returned. The sessions are read again after every deletion that had to wait.
+    /// </remarks>
     private async Task DeleteSessionsAsync(DateTimeOffset now)
     {
-        foreach (var session in await BrokerStatusReader.ReadSessionsAsync(_server).ConfigureAwait(false))
+        var isOutdated = true;
+        while (isOutdated)
+        {
+            isOutdated = await DeleteUntilOutdatedAsync(
+                await BrokerStatusReader.ReadSessionsAsync(_server).ConfigureAwait(false),
+                now).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Deletes expired sessions until a deletion has to wait.</summary>
+    /// <param name="sessions">The sessions of the broker.</param>
+    /// <param name="now">The current time.</param>
+    /// <returns><see langword="true"/> when the list is outdated and can hold more expired sessions.</returns>
+    private async Task<bool> DeleteUntilOutdatedAsync(IList<MqttSessionStatus> sessions, DateTimeOffset now)
+    {
+        foreach (var session in sessions)
         {
             if (!IsExpired(session, now))
             {
                 continue;
             }
 
-            await session.DeleteAsync().ConfigureAwait(false);
+            var deletion = session.DeleteAsync();
+            var isOutdated = !deletion.IsCompleted;
+            await deletion.ConfigureAwait(false);
             _removed.Enqueue(new(MqttExpiryKind.Session, session.Id));
+            if (isOutdated)
+            {
+                return true;
+            }
         }
+
+        return false;
     }
 
     /// <summary>Clears every expired retained message.</summary>
@@ -109,33 +134,41 @@ internal sealed class ExpiryEnforcer : IServerTracker<MqttExpiryEvent>
     /// <returns>A task that completes when the messages are cleared.</returns>
     private async Task ClearRetainedMessagesAsync(DateTimeOffset now)
     {
+        var known = _deadlines.Topics;
         var retained = new HashSet<string>(StringComparer.Ordinal);
         foreach (var message in await BrokerStatusReader.ReadRetainedMessagesAsync(_server).ConfigureAwait(false))
         {
             _ = retained.Add(message.Topic);
-            var deadline = _deadlines.GetOrAdd(message.Topic, GetDeadline(message));
-            if (now >= deadline && await TryClearAsync(message.Topic).ConfigureAwait(false))
+            if (await TryClearAsync(message.Topic, now).ConfigureAwait(false))
             {
                 _removed.Enqueue(new(MqttExpiryKind.RetainedMessage, message.Topic));
             }
         }
 
-        foreach (var (topic, _) in _deadlines)
+        foreach (var topic in known)
         {
             if (!retained.Contains(topic))
             {
-                _ = _deadlines.TryRemove(topic, out _);
+                _deadlines.Forget(topic);
             }
         }
     }
 
-    /// <summary>Clears one retained message.</summary>
+    /// <summary>Clears one retained message when it is expired.</summary>
     /// <param name="topic">The topic.</param>
-    /// <returns><see langword="true"/> when the message was cleared, <see langword="false"/> when the broker stopped.</returns>
-    private async Task<bool> TryClearAsync(string topic)
+    /// <param name="now">The current time.</param>
+    /// <returns><see langword="true"/> when the message was cleared, <see langword="false"/> when it is kept or the broker stopped.</returns>
+    private async Task<bool> TryClearAsync(string topic, DateTimeOffset now)
     {
         try
         {
+            // The message can change while the scan waits for the removal of another one.
+            if (await _server.GetRetainedMessageAsync(topic).ConfigureAwait(false) is not { } message
+                || now < _deadlines.GetDeadline(message))
+            {
+                return false;
+            }
+
             // The broker removes a retained message when it receives an empty payload.
             await _server.UpdateRetainedMessageAsync(new() { Topic = topic }).ConfigureAwait(false);
             return true;
@@ -145,29 +178,4 @@ internal sealed class ExpiryEnforcer : IServerTracker<MqttExpiryEvent>
             return false;
         }
     }
-
-    /// <summary>Records when a published message expires.</summary>
-    /// <param name="eventArgs">The event data.</param>
-    /// <returns>A completed task.</returns>
-    /// <remarks>
-    /// The broker reports no change when a message is published again with the same payload, although this restarts the
-    /// expiry interval. The publish event covers this case.
-    /// </remarks>
-    private Task OnPublishAsync(InterceptingPublishEventArgs eventArgs)
-    {
-        var message = eventArgs.ApplicationMessage;
-        if (message.Retain)
-        {
-            _deadlines[message.Topic] = GetDeadline(message);
-        }
-
-        return Task.CompletedTask;
-    }
-
-    /// <summary>Calculates when a message expires that arrives now.</summary>
-    /// <param name="message">The message.</param>
-    /// <returns>The time of the expiry.</returns>
-    private DateTimeOffset GetDeadline(MqttApplicationMessage message) => message.MessageExpiryInterval == 0
-        ? DateTimeOffset.MaxValue
-        : _timeProvider.GetUtcNow().AddSeconds(message.MessageExpiryInterval);
 }
