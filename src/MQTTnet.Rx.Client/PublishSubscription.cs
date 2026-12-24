@@ -24,6 +24,9 @@ internal sealed class PublishSubscription<TClient, TResult> : IDisposable
     /// <summary>The number of times a connected client may fail to publish a message.</summary>
     private const int MaximumAttempts = 3;
 
+    /// <summary>The time that messages in flight have to finish after disposal.</summary>
+    private static readonly TimeSpan CompletionTime = TimeSpan.FromSeconds(2);
+
     /// <summary>Guards the state of the pipeline.</summary>
 #if NET9_0_OR_GREATER
     private readonly Lock _gate = new();
@@ -124,6 +127,8 @@ internal sealed class PublishSubscription<TClient, TResult> : IDisposable
     }
 
     /// <inheritdoc/>
+    /// <remarks>Messages in flight have a short time to finish. MQTTnet sends a packet in parts, so an immediate
+    /// cancellation can leave a part of it on the connection, which the broker then closes.</remarks>
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0)
@@ -132,10 +137,18 @@ internal sealed class PublishSubscription<TClient, TResult> : IDisposable
         }
 
         _ = TryStop();
-        _cancellation.Cancel();
         _timer.Dispose();
         _sources.Dispose();
-        _cancellation.Dispose();
+        lock (_gate)
+        {
+            if (_inFlight == 0)
+            {
+                _cancellation.Dispose();
+                return;
+            }
+        }
+
+        _cancellation.CancelAfter(CompletionTime);
     }
 
     /// <summary>Subscribes to the sources.</summary>

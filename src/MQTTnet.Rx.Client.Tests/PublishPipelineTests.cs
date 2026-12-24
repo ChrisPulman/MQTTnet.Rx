@@ -44,6 +44,9 @@ public sealed class PublishPipelineTests
     /// <summary>The number of times a connected client may fail to publish a message.</summary>
     private const int MaximumAttempts = 3;
 
+    /// <summary>The size of a payload that a socket cannot take at once, in bytes.</summary>
+    private const int LargePayloadSize = 1024 * 1024;
+
     /// <summary>The longest time to wait for a result.</summary>
     private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(15);
 
@@ -52,6 +55,29 @@ public sealed class PublishPipelineTests
 
     /// <summary>The topics in the order of their messages.</summary>
     private static readonly string[] Topics = [FirstTopic, SecondTopic, ThirdTopic];
+
+    /// <summary>Verifies that disposal does not cut a packet that is being sent.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task DisposalCompletesAStartedMessageAsync()
+    {
+        await using var broker = await LiveMqttBroker.StartAsync();
+        _ = await broker.ConnectClientsAsync();
+        await using var probe = await broker.SubscribeProbeAsync(FirstTopic);
+        await probe.SubscriptionReady.WaitAsync(OperationTimeout);
+        var large = new MqttApplicationMessageBuilder().WithTopic(FirstTopic).WithPayload(new byte[LargePayloadSize]).Build();
+        var small = new MqttApplicationMessageBuilder()
+            .WithTopic(SecondTopic)
+            .WithPayload(Payload)
+            .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce)
+            .Build();
+
+        broker.Bridge.PublishMany(Signal.Emit(large)).Subscribe(static _ => { }).Dispose();
+        var result = await broker.BridgeClient.PublishAsync(small).WaitAsync(OperationTimeout);
+
+        await Assert.That(result.IsSuccess).IsTrue();
+        await Assert.That((await probe.MessageReceived.WaitAsync(OperationTimeout)).Payload.Length).IsEqualTo(LargePayloadSize);
+    }
 
     /// <summary>Verifies that messages wait for the first client and are not repeated for later clients.</summary>
     /// <param name="kind">The operation to verify.</param>
