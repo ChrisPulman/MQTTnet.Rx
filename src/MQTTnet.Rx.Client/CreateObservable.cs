@@ -103,6 +103,32 @@ internal static class CreateObservable
             .Publish()
             .RefCount();
 
+    /// <summary>Creates an asynchronous sequence from an event that is raised on several threads at the same time.</summary>
+    /// <typeparam name="T">The type of event data to observe.</typeparam>
+    /// <param name="addHandler">Attaches the asynchronous event handler.</param>
+    /// <param name="removeHandler">Detaches the asynchronous event handler.</param>
+    /// <returns>A sequence that delivers every event, one after another. Events wait in memory while the observer is
+    /// busy.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IObservableAsync<T> FromConcurrentEventSignal<T>(
+        Action<Func<T, Task>> addHandler,
+        Action<Func<T, Task>> removeHandler) =>
+        SignalAsync
+            .Create<T>(
+                (observer, cancellationToken) =>
+                {
+                    Func<T, Task> handler = new ConcurrentEventHandler<T>(observer, cancellationToken).HandleAsync;
+                    addHandler(handler);
+                    return new ValueTask<IAsyncDisposable>(
+                        DisposableAsync.Create(
+                            (removeHandler, handler),
+                            static state =>
+                            {
+                                state.removeHandler(state.handler);
+                                return default;
+                            }));
+                });
+
     /// <summary>Creates an asynchronous observable sequence from an asynchronous event pattern.</summary>
     /// <typeparam name="T">The type of event data to observe.</typeparam>
     /// <param name="addHandler">Attaches the asynchronous event handler.</param>
