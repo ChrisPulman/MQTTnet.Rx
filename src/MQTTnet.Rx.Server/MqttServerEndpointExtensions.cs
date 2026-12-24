@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Net;
-using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using MQTTnet.Server;
 
@@ -20,8 +19,8 @@ public static class MqttServerEndpointExtensions
     /// <param name="options">The server options to adapt.</param>
     extension(MqttServerOptions options)
     {
-        /// <summary>Turns off the default IPv6 listeners when the operating system cannot open them.</summary>
-        /// <param name="isIPv6Supported">Whether the operating system supports IPv6.</param>
+        /// <summary>Turns off the default IPv6 listeners when this machine cannot open them.</summary>
+        /// <param name="isIPv6Supported">Whether this machine can open IPv6 listeners.</param>
         /// <returns>The original options.</returns>
         /// <remarks>An explicitly chosen IPv6 address is kept, so an impossible binding still fails to start.</remarks>
         internal MqttServerOptions AdaptToHost(bool isIPv6Supported)
@@ -45,14 +44,14 @@ public static class MqttServerEndpointExtensions
         /// <summary>Enables an unencrypted endpoint that accepts connections from this machine only.</summary>
         /// <param name="port">The TCP port to listen on.</param>
         /// <returns>The original builder.</returns>
-        /// <remarks>The endpoint listens on IPv4, and on IPv6 when the operating system supports it.</remarks>
+        /// <remarks>The endpoint listens on IPv4, and on IPv6 when this machine can bind the IPv6 loopback address.</remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public MqttServerOptionsBuilder WithLoopbackEndpoint(int port) =>
-            builder.WithLoopbackEndpoint(port, Socket.OSSupportsIPv6);
+            builder.WithLoopbackEndpoint(port, ListenerProbe.CanBind(IPAddress.IPv6Loopback));
 
         /// <summary>Enables an unencrypted loopback endpoint for a known level of IPv6 support.</summary>
         /// <param name="port">The TCP port to listen on.</param>
-        /// <param name="isIPv6Supported">Whether the operating system supports IPv6.</param>
+        /// <param name="isIPv6Supported">Whether this machine can open IPv6 listeners.</param>
         /// <returns>The original builder.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal MqttServerOptionsBuilder WithLoopbackEndpoint(int port, bool isIPv6Supported) => builder

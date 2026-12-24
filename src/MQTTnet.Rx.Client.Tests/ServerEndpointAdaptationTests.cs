@@ -77,4 +77,29 @@ public sealed class ServerEndpointAdaptationTests
         await Assert.That(endpoint.BoundInterNetworkV6Address)
             .IsEqualTo(isIPv6Supported ? IPAddress.IPv6Loopback : IPAddress.None);
     }
+
+    /// <summary>Verifies that the probe distinguishes addresses of this machine from other addresses.</summary>
+    /// <param name="address">The probed address. The second one is reserved for documentation.</param>
+    /// <param name="isExpected">Whether a listener can use the address.</param>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    [Arguments("127.0.0.1", true)]
+    [Arguments("192.0.2.1", false)]
+    public async Task ListenerProbe_ReportsUsableAddressesAsync(string address, bool isExpected) =>
+        await Assert.That(ListenerProbe.CanBind(IPAddress.Parse(address))).IsEqualTo(isExpected);
+
+    /// <summary>Verifies that the loopback endpoint opens with the network stack of this machine.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task WithLoopbackEndpoint_StartsOnThisMachineAsync()
+    {
+        var options = new MqttServerOptionsBuilder().WithLoopbackEndpoint(0).Build();
+        using var server = new MqttServerFactory().CreateMqttServer(options);
+
+        await server.StartAsync();
+
+        await Assert.That(options.DefaultEndpointOptions.BoundInterNetworkV6Address)
+            .IsEqualTo(ListenerProbe.CanBind(IPAddress.IPv6Loopback) ? IPAddress.IPv6Loopback : IPAddress.None);
+        await server.StopAsync(new());
+    }
 }

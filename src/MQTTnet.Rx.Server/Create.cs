@@ -2,7 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Net.Sockets;
+using System.Net;
 using System.Runtime.CompilerServices;
 using MQTTnet.Diagnostics.Logger;
 using MQTTnet.Server;
@@ -459,7 +459,7 @@ public static class Create
         ArgumentNullException.ThrowIfNull(options);
 
         var factory = MqttFactory;
-        var serverOptions = builder(factory.CreateServerOptionsBuilder()).AdaptToHost(Socket.OSSupportsIPv6);
+        var serverOptions = builder(factory.CreateServerOptionsBuilder()).AdaptToHost(ListenerProbe.CanBind(IPAddress.IPv6Any));
         return new(factory, serverOptions, options);
     }
 
