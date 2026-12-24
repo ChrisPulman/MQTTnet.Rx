@@ -771,13 +771,13 @@ Console.ReadLine();
 
 - A failed message stays unacknowledged, and the result sequence continues. The broker delivers the message again when the client resumes its session, so keep the session as in the example.
 - `AcknowledgeAfter(process, reasonCode)` refuses a failed message with a reason code instead. The broker does not deliver it again.
-- For full control use `WithManualAcknowledge()` and call `Acknowledge()` or `Reject(reasonCode, reason)` once for each message.
+- For full control use `WithManualAcknowledge()` and call `Acknowledge()` or `Reject(reasonCode, reason)` once for each message. `ObserveAcknowledge` and `ObserveReject` are the asynchronous forms.
 - Apply these operators directly to the received messages. Operators that queue messages, such as `ToSignal`, let MQTTnet acknowledge early unless `WithManualAcknowledge()` comes first.
 - A message has one acknowledgement. When several observers share a client, let one of them acknowledge a message.
 
 ### Retained messages
 
-`GetRetainedMessages` subscribes to a topic filter, collects the retained messages, and unsubscribes. It emits one list after the quiet period has passed without a further retained message. `ClearRetainedMessage` removes the retained message of one topic. Both exist for `IMqttClient` and for raw-client sequences.
+`GetRetainedMessages` subscribes to a topic filter, collects the retained messages, and unsubscribes. It emits one list after the quiet period has passed without a further retained message. `ClearRetainedMessage` removes the retained message of one topic. Both exist for `IMqttClient` and for raw-client sequences, and have an `Observe...` asynchronous form.
 
 ```csharp
 using MQTTnet;
@@ -843,7 +843,7 @@ if (violations.Count == 0)
 }
 ```
 
-Subscribe to `ServerCapabilities()` before the client connects, because MQTTnet does not keep the connect result. On a sequence that `WithClientOptions` has already connected, it emits only from the next connection on.
+Subscribe to `ServerCapabilities()` before the client connects, because MQTTnet does not keep the connect result. On a sequence that `WithClientOptions` has already connected, it emits only from the next connection on. `ObserveServerCapabilities()` is the async-observable form.
 
 ### Raw client event streams
 
