@@ -175,18 +175,28 @@ public sealed class QueueStorageJsonContextTests
     /// <typeparam name="T">The described type.</typeparam>
     /// <param name="typeInfo">The metadata.</param>
     /// <param name="source">The object to copy.</param>
-    /// <param name="copy">Receives the values.</param>
+    /// <param name="copy">Receives the values, if the generated code can write them.</param>
     /// <returns>The asynchronous assertions.</returns>
     private static async Task VerifyMetadataAsync<T>(JsonTypeInfo<T> typeInfo, T source, T copy)
         where T : class
     {
         foreach (var property in typeInfo.Properties)
         {
-            property.Set!(copy, property.Get!(source));
+            var value = property.Get!(source);
+#if NET11_0_OR_GREATER
+            property.Set!(copy, value);
+#else
+            // The generator of .NET 10 sets init-only members only while it creates an object.
+            await Assert.That(() => property.Set!(copy, value)).Throws<InvalidOperationException>();
+#endif
             await Assert.That(property.AttributeProvider).IsNotNull();
         }
 
-        await Assert.That(JsonSerializer.Serialize(copy, typeInfo)).IsEqualTo(JsonSerializer.Serialize(source, typeInfo));
+        var json = JsonSerializer.Serialize(source, typeInfo);
+#if !NET11_0_OR_GREATER
+        copy = JsonSerializer.Deserialize(json, typeInfo)!;
+#endif
+        await Assert.That(JsonSerializer.Serialize(copy, typeInfo)).IsEqualTo(json);
         await Assert.That(typeInfo.ConstructorAttributeProvider).IsNotNull();
     }
 
