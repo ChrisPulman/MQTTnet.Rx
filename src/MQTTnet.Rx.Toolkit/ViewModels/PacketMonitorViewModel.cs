@@ -21,6 +21,9 @@ internal sealed partial class PacketMonitorViewModel : ViewModelBase, IDisposabl
     /// <summary>The number of kept packets.</summary>
     internal const int Capacity = 5_000;
 
+    /// <summary>The time between two updates of the table.</summary>
+    internal static readonly TimeSpan RefreshInterval = TimeSpan.FromMilliseconds(250);
+
     /// <summary>Stores the shared Toolkit services.</summary>
     private readonly ToolkitContext _context;
 
@@ -82,10 +85,8 @@ internal sealed partial class PacketMonitorViewModel : ViewModelBase, IDisposabl
         _context = context;
         _selectedGroup = Groups[0];
         _selectedOrigin = Origins[0];
-        _refresh = new(context.TimeProvider, context.Ui, Refresh);
-        var feed = new PacketFeed(context.Session);
-        _subscriptions.Add(feed);
-        _subscriptions.Add(feed.Packets.SubscribePrimitives(entry =>
+        _refresh = new(context.TimeProvider, context.Ui, RefreshInterval, Refresh);
+        _subscriptions.Add(context.PacketFeed.Packets.SubscribePrimitives(entry =>
         {
             _pending.Add(entry);
             _refresh.Request();
@@ -119,10 +120,10 @@ internal sealed partial class PacketMonitorViewModel : ViewModelBase, IDisposabl
     /// <summary>Gets or sets the selected packet.</summary>
     public PacketEntry? SelectedPacket
     {
-        get => _rows.TableSelection;
+        get => _rows.Selection.InTable;
         set
         {
-            if (_rows.Select(value))
+            if (_rows.Selection.Select(value))
             {
                 ShowSelection();
             }
@@ -216,7 +217,7 @@ internal sealed partial class PacketMonitorViewModel : ViewModelBase, IDisposabl
     /// <summary>Shows the content of the selected packet, which stays readable after the packet has left the table.</summary>
     private void ShowSelection()
     {
-        var packet = _rows.Selected;
+        var packet = _rows.Selection.Selected;
         Fields = packet is null ? [] : PacketDetails.GetFields(packet);
         PayloadText = packet is null ? string.Empty : PacketDetails.GetPayloadText(packet);
         HexView = packet is null ? string.Empty : PacketDetails.GetHexView(packet);

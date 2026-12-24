@@ -10,7 +10,7 @@ namespace MQTTnet.Rx.Toolkit.Monitoring;
 internal sealed class RefreshTimer : IDisposable
 {
     /// <summary>The time between two updates.</summary>
-    internal static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(250);
+    private readonly TimeSpan _interval;
 
     /// <summary>Runs after the delay.</summary>
     private readonly ITimer _timer;
@@ -21,8 +21,11 @@ internal sealed class RefreshTimer : IDisposable
     /// <summary>Initializes a new instance of the <see cref="RefreshTimer"/> class.</summary>
     /// <param name="timeProvider">Supplies the timer.</param>
     /// <param name="ui">Runs the update on the UI thread.</param>
+    /// <param name="interval">The time between two updates.</param>
     /// <param name="refresh">Updates the window.</param>
-    internal RefreshTimer(TimeProvider timeProvider, UiEventQueue ui, Action refresh) =>
+    internal RefreshTimer(TimeProvider timeProvider, UiEventQueue ui, TimeSpan interval, Action refresh)
+    {
+        _interval = interval;
         _timer = timeProvider.CreateTimer(
             _ => ui.Post(() =>
             {
@@ -33,6 +36,7 @@ internal sealed class RefreshTimer : IDisposable
             null,
             Timeout.InfiniteTimeSpan,
             Timeout.InfiniteTimeSpan);
+    }
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -43,7 +47,7 @@ internal sealed class RefreshTimer : IDisposable
     {
         if (Interlocked.Exchange(ref _isPlanned, 1) == 0)
         {
-            _ = _timer.Change(Interval, Timeout.InfiniteTimeSpan);
+            _ = _timer.Change(_interval, Timeout.InfiniteTimeSpan);
         }
     }
 }

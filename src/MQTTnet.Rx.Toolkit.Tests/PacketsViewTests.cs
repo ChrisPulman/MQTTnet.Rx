@@ -11,7 +11,6 @@ using MQTTnet.Formatter;
 using MQTTnet.Packets;
 using MQTTnet.Protocol;
 using MQTTnet.Rx.Toolkit.Controls;
-using MQTTnet.Rx.Toolkit.Monitoring;
 using MQTTnet.Rx.Toolkit.Packets;
 using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
@@ -112,7 +111,7 @@ public sealed class PacketsViewTests
         host.Session.Outputs.BrokerPackets.OnNext(new(clock.GetLocalNow(), MqttPacketFlowDirection.Inbound, PacketFactory.ClientId, publish));
         host.Session.Outputs.ClientPackets.OnNext(
             PacketFactory.Encode(clock.GetLocalNow(), MqttPacketFlowDirection.Outbound, MqttProtocolVersion.V500, new MqttDisconnectPacket()));
-        clock.Advance(RefreshTimer.Interval);
+        clock.Advance(PacketMonitorViewModel.RefreshInterval);
         Dispatcher.UIThread.RunJobs();
         var grid = window.FindNamed<DataGrid>(Table);
         await Assert.That(grid.Columns).Count().IsEqualTo(columns);
@@ -172,7 +171,7 @@ public sealed class PacketsViewTests
                 PacketFactory.CreatePublish(topic, MqttQualityOfServiceLevel.AtMostOnce, 0)));
         }
 
-        clock.Advance(RefreshTimer.Interval);
+        clock.Advance(PacketMonitorViewModel.RefreshInterval);
         Dispatcher.UIThread.RunJobs();
     }
 }

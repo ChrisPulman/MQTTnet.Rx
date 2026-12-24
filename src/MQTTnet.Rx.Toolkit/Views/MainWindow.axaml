@@ -63,6 +63,9 @@
         <TabItem Header="Packets">
           <views:PacketsView DataContext="{Binding Packets}" />
         </TabItem>
+        <TabItem Header="Exchanges">
+          <views:ExchangesView DataContext="{Binding Exchanges}" />
+        </TabItem>
         <TabItem Header="Devices">
           <views:DevicesView />
         </TabItem>

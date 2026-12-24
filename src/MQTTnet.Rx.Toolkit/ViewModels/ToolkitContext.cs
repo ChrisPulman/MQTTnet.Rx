@@ -4,6 +4,7 @@
 
 using MQTTnet.Rx.Toolkit.Models;
 using MQTTnet.Rx.Toolkit.Monitoring;
+using MQTTnet.Rx.Toolkit.Packets;
 
 namespace MQTTnet.Rx.Toolkit.ViewModels;
 
@@ -30,6 +31,7 @@ internal sealed class ToolkitContext : IAsyncDisposable
             postToUi,
             dropped => Log.Add(ToolkitLogLevel.Warning, "Toolkit", $"{dropped} observed events were not shown, because they arrived faster than the window can display them."));
         Operations = Own(new OperationRunner(Ui, Log));
+        PacketFeed = Own(new PacketFeed(session));
     }
 
     /// <summary>Gets the log shown to the user.</summary>
@@ -37,6 +39,9 @@ internal sealed class ToolkitContext : IAsyncDisposable
 
     /// <summary>Gets the runner for MQTT operations started by the user.</summary>
     internal OperationRunner Operations { get; }
+
+    /// <summary>Gets the decoded packets of the session.</summary>
+    internal PacketFeed PacketFeed { get; }
 
     /// <summary>Gets the MQTT session.</summary>
     internal IToolkitSession Session { get; }

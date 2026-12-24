@@ -6,7 +6,6 @@ using System.Runtime.CompilerServices;
 using MQTTnet.Diagnostics.PacketInspection;
 using MQTTnet.Packets;
 using MQTTnet.Protocol;
-using MQTTnet.Rx.Toolkit.Monitoring;
 using MQTTnet.Rx.Toolkit.Packets;
 using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
@@ -35,12 +34,12 @@ public sealed class PacketMonitorTests
         await Assert.That(model.Summary).IsEqualTo("0 of 0 packets shown.");
         Receive(host, clock, new MqttPingReqPacket());
         await Assert.That(model.Packets).IsEmpty();
-        clock.Advance(RefreshTimer.Interval);
+        clock.Advance(PacketMonitorViewModel.RefreshInterval);
         await Assert.That(model.Packets).Count().IsEqualTo(1);
         model.IsPaused = true;
         Receive(host, clock, new MqttPingRespPacket());
         Receive(host, clock, CreatePublish(Topic));
-        clock.Advance(RefreshTimer.Interval);
+        clock.Advance(PacketMonitorViewModel.RefreshInterval);
         await Assert.That(model.Packets).Count().IsEqualTo(1);
         await Assert.That(model.Summary).IsEqualTo("1 of 1 packets shown. Paused, 2 new packets are waiting.");
         model.IsPaused = false;
@@ -63,11 +62,11 @@ public sealed class PacketMonitorTests
             Receive(host, clock, new MqttPingReqPacket());
         }
 
-        clock.Advance(RefreshTimer.Interval);
+        clock.Advance(PacketMonitorViewModel.RefreshInterval);
         await Assert.That(model.Packets).Count().IsEqualTo(PacketMonitorViewModel.Capacity);
         await Assert.That(model.Summary).EndsWith("2 older packets were removed.");
         Receive(host, clock, CreatePublish(Topic));
-        clock.Advance(RefreshTimer.Interval);
+        clock.Advance(PacketMonitorViewModel.RefreshInterval);
         await Assert.That(model.Packets).Count().IsEqualTo(PacketMonitorViewModel.Capacity);
         await Assert.That(model.Packets[0].Topic).IsEqualTo(Topic);
         await Assert.That(model.Summary).EndsWith("3 older packets were removed.");
@@ -87,7 +86,7 @@ public sealed class PacketMonitorTests
         model.SelectedGroup = model.Groups[^1];
         Receive(host, clock, CreatePublish(Topic));
         Receive(host, clock, new MqttPingReqPacket());
-        clock.Advance(RefreshTimer.Interval);
+        clock.Advance(PacketMonitorViewModel.RefreshInterval);
         await Assert.That(model.Packets).Count().IsEqualTo(1);
         await Assert.That(model.Summary).IsEqualTo("1 of 2 packets shown.");
         for (var index = 0; index < PacketMonitorViewModel.Capacity; index++)
@@ -95,10 +94,10 @@ public sealed class PacketMonitorTests
             Receive(host, clock, CreatePublish(Topic));
         }
 
-        clock.Advance(RefreshTimer.Interval);
+        clock.Advance(PacketMonitorViewModel.RefreshInterval);
         await Assert.That(model.Packets).IsEmpty();
         Receive(host, clock, CreatePublish(Topic));
-        clock.Advance(RefreshTimer.Interval);
+        clock.Advance(PacketMonitorViewModel.RefreshInterval);
         await Assert.That(model.Packets).IsEmpty();
         model.SelectedGroup = null;
         model.SelectedOrigin = null;
@@ -119,7 +118,7 @@ public sealed class PacketMonitorTests
         var publish = CreatePublish(Topic);
         publish.Payload = new("42"u8.ToArray());
         Receive(host, clock, publish);
-        clock.Advance(RefreshTimer.Interval);
+        clock.Advance(PacketMonitorViewModel.RefreshInterval);
         model.SelectedPacket = model.Packets[0];
         await Assert.That(model.Fields).Contains(new PacketField(nameof(Topic), Topic));
         await Assert.That(model.PayloadText).IsEqualTo("42");
@@ -142,7 +141,7 @@ public sealed class PacketMonitorTests
         using var storage = new FakeStorage();
         Receive(host, clock, new MqttPubAckPacket { PacketIdentifier = 1, ReasonCode = MqttPubAckReasonCode.NotAuthorized });
         Receive(host, clock, new MqttPingReqPacket());
-        clock.Advance(RefreshTimer.Interval);
+        clock.Advance(PacketMonitorViewModel.RefreshInterval);
         await host.Model.Packets.ExportCommand.Execute(storage.Provider).FirstAsync();
         var text = storage.Text.Split("\r\n");
         await Assert.That(text).Count().IsEqualTo(lines);
