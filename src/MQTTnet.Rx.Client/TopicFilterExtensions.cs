@@ -53,7 +53,7 @@ public static class TopicFilterExtensions
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(topicFilter);
             return source.Where(message =>
-                !IsTopicMatch(message.ApplicationMessage.Topic, topicFilter));
+                !TopicMatching.IsMatch(message.ApplicationMessage.Topic, topicFilter));
         }
 
         /// <summary>Extracts named topic-level values from messages matching a pattern.</summary>
@@ -123,7 +123,7 @@ public static class TopicFilterExtensions
     {
         foreach (var topicFilter in topicFilters)
         {
-            if (IsTopicMatch(message.ApplicationMessage.Topic, topicFilter))
+            if (TopicMatching.IsMatch(message.ApplicationMessage.Topic, topicFilter))
             {
                 return true;
             }
@@ -131,13 +131,6 @@ public static class TopicFilterExtensions
 
         return false;
     }
-
-    /// <summary>Determines whether a topic matches a topic filter.</summary>
-    /// <param name="topic">The MQTT topic.</param>
-    /// <param name="topicFilter">The MQTT topic filter.</param>
-    /// <returns><see langword="true"/> when the topic matches; otherwise, <see langword="false"/>.</returns>
-    private static bool IsTopicMatch(string topic, string topicFilter) =>
-        MqttTopicFilterComparer.Compare(topic, topicFilter) == MqttTopicFilterCompareResult.IsMatch;
 
     /// <summary>Extracts named full-level placeholders from a topic pattern.</summary>
     /// <param name="message">The received MQTT message.</param>

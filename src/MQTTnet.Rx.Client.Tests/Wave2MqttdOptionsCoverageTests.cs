@@ -219,21 +219,26 @@ public sealed class Wave2MqttdOptionsCoverageTests
         await Assert.That(resilientMessages).Count().IsEqualTo(ExpectedDuplicateSubscriptionCount);
     }
 
-    /// <summary>Exercises the no-hub release paths for raw and resilient subscription hubs.</summary>
+    /// <summary>Exercises a second release of raw and resilient topic subscriptions.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]
-    public async Task SubscriptionHubRelease_HandlesMissingRawAndResilientHubsAsync()
+    public async Task SubscriptionHubRelease_IgnoresSecondReleaseAsync()
     {
         // Arrange
         using var rawClient = new MockMqttClient();
         using var resilientClient = new MockResilientMqttClient();
 
+        var rawSubscription = Signal.Emit<IMqttClient>(rawClient).SubscribeToTopic(MissingTopic).Subscribe();
+        var resilientSubscription = Signal.Emit<IResilientMqttClient>(resilientClient).SubscribeToTopic(MissingTopic).Subscribe();
+
         // Act
-        await MqttdSubscribeExtensions.RawTopicSubscription.ReleaseRawHubAsync(rawClient, MissingTopic);
-        await MqttdSubscribeExtensions.ResilientTopicSubscription.ReleaseResilientHubAsync(resilientClient, MissingTopic);
+        rawSubscription.Dispose();
+        rawSubscription.Dispose();
+        resilientSubscription.Dispose();
+        resilientSubscription.Dispose();
 
         // Assert
-        await Assert.That(rawClient.IsConnected).IsFalse();
+        await Assert.That(rawClient.Unsubscriptions).Count().IsEqualTo(1);
         await Assert.That(resilientClient.IsConnected).IsFalse();
     }
 

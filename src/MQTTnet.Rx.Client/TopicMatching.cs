@@ -14,8 +14,11 @@ internal static class TopicMatching
     /// <summary>The prefix of a shared subscription filter.</summary>
     private const string SharedPrefix = "$share/";
 
-    /// <summary>The suffix that matches a parent topic and everything below it.</summary>
-    private const string MultiLevelSuffix = "/#";
+    /// <summary>The suffix that matches one more level and everything below it.</summary>
+    private const string OpenLevelSuffix = "+/#";
+
+    /// <summary>The length of the multi-level wildcard with its separator.</summary>
+    private const int MultiLevelLength = 2;
 
     /// <summary>Determines whether a received topic belongs to a subscription filter.</summary>
     /// <param name="topic">The received topic.</param>
@@ -27,8 +30,8 @@ internal static class TopicMatching
 
         // MQTTnet does not match a parent topic when a single-level wildcard precedes the multi-level wildcard.
         return IsExactMatch(topic, topicFilter)
-            || (topicFilter.EndsWith(MultiLevelSuffix, StringComparison.Ordinal)
-                && IsExactMatch(topic, topicFilter[..^MultiLevelSuffix.Length]));
+            || (topicFilter.EndsWith(OpenLevelSuffix, StringComparison.Ordinal)
+                && IsExactMatch(topic, topicFilter[..^MultiLevelLength]));
     }
 
     /// <summary>Removes the shared-subscription prefix from a filter.</summary>

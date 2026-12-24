@@ -35,6 +35,14 @@ internal static class PrimitivesObservableCompatibilityExtensions
             return Signal.Create<T>(observer => new RetrySubscription<T>(source, observer).Start());
         }
 
+        /// <summary>Subscribes to the source again after each error, with a growing delay.</summary>
+        /// <returns>A sequence that resubscribes after every source error.</returns>
+        internal IObservable<T> RetryWithBackoff()
+        {
+            ArgumentNullException.ThrowIfNull(source);
+            return new BackoffRetryObservable<T>(source, RetrySchedule.Default, static _ => { });
+        }
+
         /// <summary>Moves serialized observer notifications to the default task scheduler.</summary>
         /// <returns>A sequence whose observer callbacks run on the task pool.</returns>
         internal IObservable<T> ObserveOnTaskPool()

@@ -5,6 +5,7 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using MQTTnet.Protocol;
 #if REACTIVE_SHIM
 using ReactiveUI.Primitives.Reactive;
 using ReactiveUI.Primitives.Reactive.Signals;
@@ -27,20 +28,6 @@ namespace MQTTnet.Rx.Client;
 /// thrown for invalid arguments or deserialization failures; see individual method documentation for details.</remarks>
 public static partial class MqttdSubscribeExtensions
 {
-    /// <summary>Defines the longest interval between topic-expiry cleanup checks.</summary>
-    private static readonly TimeSpan MaximumTopicCleanupInterval = TimeSpan.FromMinutes(1);
-
-#if NET9_0_OR_GREATER
-    /// <summary>Synchronizes access to shared subscription state.</summary>
-    private static readonly Lock Sync = new();
-#else
-    /// <summary>Synchronizes access to shared subscription state.</summary>
-    private static readonly object Sync = new();
-#endif
-
-    /// <summary>Caches observed JSON values by key.</summary>
-    private static readonly Dictionary<string, IObservable<object?>> DictJsonValues = [];
-
     /// <summary>Provides value-observation extensions for dictionary message streams.</summary>
     /// <param name="dictionary">The dictionary message stream.</param>
     extension(IObservable<Dictionary<string, object>> dictionary)
@@ -51,23 +38,19 @@ public static partial class MqttdSubscribeExtensions
         /// <returns>An observable sequence that emits the value associated with the specified key each time it appears
         /// in the source
         /// sequence. Emits <see langword="null"/> if the value is null.</returns>
-        /// <remarks>The returned observable replays the most recent value for the specified key to new
-        /// subscribers. If the key is not present in a dictionary, no value is emitted for that dictionary. The
-        /// observable
-        /// will automatically retry on error.</remarks>
+        /// <remarks>All observers of the returned sequence share one source subscription, and a new observer first
+        /// receives the most recent value. A dictionary that is <see langword="null"/> or lacks the key emits
+        /// nothing. The source is subscribed again with a growing delay after an error.</remarks>
         public IObservable<object?> Observe(string key)
         {
-            _ = DictJsonValues.TryGetValue(key, out var observable);
-
-            if (observable is null)
-            {
-                var replay = new ReplaySignal<object?>(1);
-                _ = dictionary.Where(x => x.ContainsKey(key)).Select(x => x[key]).Subscribe(replay);
-                observable = replay;
-                _ = DictJsonValues.TryAdd(key, observable);
-            }
-
-            return observable.Retry();
+            ArgumentNullException.ThrowIfNull(dictionary);
+            ArgumentNullException.ThrowIfNull(key);
+            return dictionary
+                .RetryWithBackoff()
+                .Where(values => values is not null && values.ContainsKey(key))
+                .Select(values => values[key])
+                .Replay(1)
+                .RefCount();
         }
     }
 
@@ -77,27 +60,23 @@ public static partial class MqttdSubscribeExtensions
     {
         /// <summary>Subscribes each client to the specified topics.</summary>
         /// <param name="topics">The MQTT topic filters.</param>
-        /// <returns>The merged received-message sequence.</returns>
-        public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(
-            params string[] topics)
-        {
-            ArgumentNullException.ThrowIfNull(topics);
-            var subscriptions = new IObservable<MqttApplicationMessageReceivedEventArgs>[
-                topics.Length];
-            for (var index = 0; index < topics.Length; index++)
-            {
-                subscriptions[index] = client.SubscribeToTopic(topics[index]);
-            }
-
-            return subscriptions.Merge();
-        }
+        /// <returns>The merged received-message sequence. A message that matches several filters is emitted once for each.</returns>
+        /// <exception cref="ArgumentException">A topic is empty.</exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(params string[] topics) =>
+            TopicSubscriptionStream.Create(
+                client,
+                TopicSubscriptionRequest.CreateMany(topics, MqttQualityOfServiceLevel.AtMostOnce),
+                true,
+                RetrySchedule.Default);
 
         /// <summary>Subscribes each client to one MQTT topic.</summary>
         /// <param name="topic">The MQTT topic filter.</param>
         /// <returns>The received-message sequence.</returns>
+        /// <exception cref="ArgumentException"><paramref name="topic"/> is empty.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(
-            string topic) => client.SelectMany(new RawTopicSubscription(topic).Create).Retry().Publish().RefCount();
+        public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic) =>
+            client.SubscribeToTopic(topic, true);
 
         /// <summary>Discovers active MQTT topics using the default one-hour expiry.</summary>
         /// <returns>The active topics and their last-seen times.</returns>
@@ -116,18 +95,11 @@ public static partial class MqttdSubscribeExtensions
         /// <param name="topicExpiry">The inactivity duration before a topic expires.</param>
         /// <param name="timeProvider">The clock used for last-seen and expiry times.</param>
         /// <returns>The active topics and their last-seen times.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(
             TimeSpan? topicExpiry,
-            TimeProvider timeProvider)
-        {
-            ArgumentNullException.ThrowIfNull(timeProvider);
-            return DiscoverTopicsCore(
-                client
-                    .SubscribeToTopic("#")
-                    .Select(static message => message.ApplicationMessage.Topic),
-                topicExpiry,
-                timeProvider);
-        }
+            TimeProvider timeProvider) =>
+            DiscoverTopicsCore(client.SubscribeToTopic("#"), topicExpiry, timeProvider);
     }
 
     /// <summary>Provides topic subscription and discovery extensions for resilient MQTT clients.</summary>
@@ -136,32 +108,23 @@ public static partial class MqttdSubscribeExtensions
     {
         /// <summary>Subscribes each client to the specified topics.</summary>
         /// <param name="topics">The MQTT topic filters.</param>
-        /// <returns>The merged received-message sequence.</returns>
-        public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(
-            params string[] topics)
-        {
-            ArgumentNullException.ThrowIfNull(topics);
-            var subscriptions = new IObservable<MqttApplicationMessageReceivedEventArgs>[
-                topics.Length];
-            for (var index = 0; index < topics.Length; index++)
-            {
-                subscriptions[index] = client.SubscribeToTopic(topics[index]);
-            }
-
-            return subscriptions.Merge();
-        }
+        /// <returns>The merged received-message sequence. A message that matches several filters is emitted once for each.</returns>
+        /// <exception cref="ArgumentException">A topic is empty.</exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(params string[] topics) =>
+            TopicSubscriptionStream.Create(
+                client,
+                TopicSubscriptionRequest.CreateMany(topics, MqttQualityOfServiceLevel.AtMostOnce),
+                true,
+                RetrySchedule.Default);
 
         /// <summary>Subscribes each client to one MQTT topic.</summary>
         /// <param name="topic">The MQTT topic filter.</param>
         /// <returns>The received-message sequence.</returns>
+        /// <exception cref="ArgumentException"><paramref name="topic"/> is empty.</exception>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(
-            string topic) =>
-            client
-                .SelectMany(new ResilientTopicSubscription(topic).Create)
-                .Retry()
-                .Publish()
-                .RefCount();
+        public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic) =>
+            client.SubscribeToTopic(topic, true);
 
         /// <summary>Discovers active MQTT topics using the default one-hour expiry.</summary>
         /// <returns>The active topics and their last-seen times.</returns>
@@ -180,18 +143,11 @@ public static partial class MqttdSubscribeExtensions
         /// <param name="topicExpiry">The inactivity duration before a topic expires.</param>
         /// <param name="timeProvider">The clock used for last-seen and expiry times.</param>
         /// <returns>The active topics and their last-seen times.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(
             TimeSpan? topicExpiry,
-            TimeProvider timeProvider)
-        {
-            ArgumentNullException.ThrowIfNull(timeProvider);
-            return DiscoverTopicsCore(
-                client
-                    .SubscribeToTopic("#")
-                    .Select(static message => message.ApplicationMessage.Topic),
-                topicExpiry,
-                timeProvider);
-        }
+            TimeProvider timeProvider) =>
+            DiscoverTopicsCore(client.SubscribeToTopic("#"), topicExpiry, timeProvider);
     }
 
     /// <summary>Provides payload conversion extensions for received MQTT messages.</summary>
@@ -204,47 +160,14 @@ public static partial class MqttdSubscribeExtensions
         /// application message. The dictionary is <see langword="null"/> if the payload is empty or cannot be
         /// deserialized.</returns>
         /// <remarks>If a message payload is not valid JSON or is empty, the resulting dictionary will be <see
-        /// langword="null"/>. The returned observable retries on errors encountered during message
-        /// processing.</remarks>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public IObservable<Dictionary<string, object?>?> ToDictionary() =>
-            Signal
-                .Create<Dictionary<string, object?>?>(observer =>
-                    message
-                        .Retry()
-                        .Subscribe(m =>
-                        {
-                            var json = m.ApplicationMessage.ConvertPayloadToString();
-                            if (string.IsNullOrWhiteSpace(json))
-                            {
-                                observer.OnNext(null);
-                                return;
-                            }
-
-                            try
-                            {
-                                using var doc = JsonDocument.Parse(json);
-                                if (doc.RootElement.ValueKind != JsonValueKind.Object)
-                                {
-                                    observer.OnNext(null);
-                                    return;
-                                }
-
-                                var result = new Dictionary<string, object?>(
-                                    StringComparer.Ordinal);
-                                foreach (var prop in doc.RootElement.EnumerateObject())
-                                {
-                                    result[prop.Name] = DeserializeJsonElement(prop.Value);
-                                }
-
-                                observer.OnNext(result);
-                            }
-                            catch
-                            {
-                                observer.OnNext(null);
-                            }
-                        }))
-                .Retry();
+        /// langword="null"/>. The source is subscribed again with a growing delay after an error.</remarks>
+        public IObservable<Dictionary<string, object?>?> ToDictionary()
+        {
+            ArgumentNullException.ThrowIfNull(message);
+            return message
+                .RetryWithBackoff()
+                .Select(static received => ParsePayloadDictionary(received.ApplicationMessage.ConvertPayloadToString()));
+        }
 
         /// <summary>Deserializes each message payload using source-generated JSON metadata.</summary>
         /// <typeparam name="T">The type to which the message payload is deserialized.</typeparam>
@@ -258,19 +181,9 @@ public static partial class MqttdSubscribeExtensions
         public IObservable<T?> ToObject<T>(JsonTypeInfo<T> jsonTypeInfo)
         {
             ArgumentNullException.ThrowIfNull(jsonTypeInfo);
-            return message.Select(m =>
-            {
-                try
-                {
-                    return JsonSerializer.Deserialize(
-                        m.ApplicationMessage.ConvertPayloadToString(),
-                        jsonTypeInfo);
-                }
-                catch (JsonException)
-                {
-                    return default;
-                }
-            });
+            return message.Select(received => DeserializePayload(
+                received.ApplicationMessage.ConvertPayloadToString(),
+                json => JsonSerializer.Deserialize(json, jsonTypeInfo)));
         }
 
         /// <summary>Deserializes each message payload using a caller-provided typed converter.</summary>
@@ -280,25 +193,21 @@ public static partial class MqttdSubscribeExtensions
         public IObservable<T?> ToObject<T>(Func<string, T?> deserialize)
         {
             ArgumentNullException.ThrowIfNull(deserialize);
-            return message.Select(m =>
-            {
-                try
-                {
-                    return deserialize(m.ApplicationMessage.ConvertPayloadToString());
-                }
-                catch (JsonException)
-                {
-                    return default;
-                }
-            });
+            return message.Select(received => DeserializePayload(received.ApplicationMessage.ConvertPayloadToString(), deserialize));
         }
 
         /// <summary>Filters messages by an MQTT topic filter.</summary>
         /// <param name="topic">The MQTT topic filter.</param>
         /// <returns>The messages whose topics match the filter.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public IObservable<MqttApplicationMessageReceivedEventArgs> WhereTopicIsMatch(
-            string topic) => new TopicFilter(topic).Apply(message);
+        /// <remarks>The source is subscribed again with a growing delay after an error.</remarks>
+        public IObservable<MqttApplicationMessageReceivedEventArgs> WhereTopicIsMatch(string topic)
+        {
+            ArgumentNullException.ThrowIfNull(message);
+            ArgumentNullException.ThrowIfNull(topic);
+            return message
+                .Where(received => TopicMatching.IsMatch(received.ApplicationMessage.Topic, topic))
+                .RetryWithBackoff();
+        }
     }
 
     /// <summary>Provides conversion extensions for object sequences.</summary>
@@ -379,17 +288,18 @@ public static partial class MqttdSubscribeExtensions
         public IObservable<string?> ToString() => observable.Select(Convert.ToString);
     }
 
-    /// <summary>Builds the active-topic sequence from received topic names.</summary>
-    /// <param name="topicNames">The received topic-name sequence.</param>
+    /// <summary>Creates the active-topic sequence from received messages.</summary>
+    /// <param name="messages">The received messages.</param>
     /// <param name="topicExpiry">The inactivity duration before a topic expires.</param>
     /// <param name="timeProvider">The clock used for last-seen and expiry times.</param>
     /// <returns>The active topics and their last-seen times.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The expiry is less than one second.</exception>
     private static IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopicsCore(
-        IObservable<string> topicNames,
+        IObservable<MqttApplicationMessageReceivedEventArgs> messages,
         TimeSpan? topicExpiry,
         TimeProvider timeProvider)
     {
+        ArgumentNullException.ThrowIfNull(timeProvider);
         var expiry = topicExpiry ?? TimeSpan.FromHours(1);
         if (expiry < TimeSpan.FromSeconds(1))
         {
@@ -398,22 +308,58 @@ public static partial class MqttdSubscribeExtensions
                 "Topic expiry must be greater or equal to one.");
         }
 
-        var cleanupInterval = expiry < MaximumTopicCleanupInterval
-            ? expiry
-            : MaximumTopicCleanupInterval;
-
         return Signal
             .Create<IEnumerable<(string Topic, DateTime LastSeen)>>(observer =>
             {
-                var state = new TopicDiscoveryState(observer, expiry, timeProvider);
-                return topicNames
-                    .Merge(
-                        Signal.Interval(cleanupInterval).Select(static _ => string.Empty))
-                    .Subscribe(state.OnTopic);
+                var discovery = new TopicDiscovery(observer, expiry, timeProvider);
+                discovery.Start(messages);
+                return discovery;
             })
-            .Retry()
             .Publish()
             .RefCount();
+    }
+
+    /// <summary>Converts a JSON payload with a typed converter.</summary>
+    /// <typeparam name="T">The payload type.</typeparam>
+    /// <param name="json">The JSON payload, or <see langword="null"/> for an empty message.</param>
+    /// <param name="deserialize">The typed converter.</param>
+    /// <returns>The converted value, or the default value when the payload is empty or not valid JSON.</returns>
+    private static T? DeserializePayload<T>(string? json, Func<string, T?> deserialize)
+    {
+        if (string.IsNullOrEmpty(json))
+        {
+            return default;
+        }
+
+        try
+        {
+            return deserialize(json);
+        }
+        catch (JsonException)
+        {
+            return default;
+        }
+    }
+
+    /// <summary>Parses a JSON object payload.</summary>
+    /// <param name="json">The JSON payload, or <see langword="null"/> for an empty message.</param>
+    /// <returns>The values by property name, or <see langword="null"/> when the payload is not a JSON object.</returns>
+    private static Dictionary<string, object?>? ParsePayloadDictionary(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            return DeserializeJsonElement(document.RootElement) as Dictionary<string, object?>;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Converts a JSON element to its corresponding CLR representation.</summary>
