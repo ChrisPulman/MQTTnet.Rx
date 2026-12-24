@@ -95,12 +95,55 @@ public sealed class ABPlcPublishPayloadTests
     {
         var values = DeviceValues.Create();
         _ = values.Remove(DeviceValues.CustomName);
+        _ = values.Remove(DeviceValues.CustomArrayName);
 
         var payload = await ReflectionFreeLibrary.RunAsync(
             typeof(ABPlcBulkMqttExtensions).Assembly,
-            library => PublishBulkAsync(false, values, GetPublisher(library)));
+            library => PublishBulkAsync(false, [values], GetPublisher(library)));
 
         await Assert.That(payload).IsEqualTo(JsonSerializer.Serialize(values));
+    }
+
+    /// <summary>Verifies that a tag value without text publishes an empty payload.</summary>
+    /// <param name="resilient">Whether to use a resilient client.</param>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task TextlessTagValue_PublishesEmptyPayloadAsync(bool resilient)
+    {
+        var payload = await PublishTagAsync(resilient, UnusualValues.CreateTextless());
+
+        await Assert.That(payload).IsEmpty();
+    }
+
+    /// <summary>Verifies that a snapshot without a JSON form does not end the bridge.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task BulkPayload_ContinuesAfterUnsupportedValueAsync()
+    {
+        var payload = await PublishBulkAsync(
+            false,
+            [new() { [Variable] = UnusualValues.CreateGrid() }, new() { [Variable] = FractionalValue }],
+            PublishReferenced);
+
+        await Assert.That(payload).IsEqualTo("{\"Speed\":1234.5}");
+    }
+
+    /// <summary>Verifies that applications without reflection-based JSON skip values of application types.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    [NotInParallel]
+    public async Task BulkPayload_SkipsApplicationValuesWithoutReflectionAsync()
+    {
+        var payload = await ReflectionFreeLibrary.RunAsync(
+            typeof(ABPlcBulkMqttExtensions).Assembly,
+            static library => PublishBulkAsync(
+                false,
+                [DeviceValues.Create(), new() { [Variable] = FractionalValue }],
+                GetPublisher(library)));
+
+        await Assert.That(payload).IsEqualTo("{\"Speed\":1234.5}");
     }
 
     /// <summary>Publishes one tag value.</summary>
@@ -132,6 +175,20 @@ public sealed class ABPlcPublishPayloadTests
                 [typeof(IObservable<IMqttClient>), typeof(string), typeof(IABPlcRx), typeof(string[])])!
             .CreateDelegate<BulkPublisher>();
 
+    /// <summary>Publishes bulk values through the referenced library.</summary>
+    /// <param name="client">The client sequence.</param>
+    /// <param name="topic">The MQTT topic.</param>
+    /// <param name="plc">The PLC.</param>
+    /// <param name="variables">The variables to observe.</param>
+    /// <returns>The publish results.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<MqttClientPublishResult> PublishReferenced(
+        IObservable<IMqttClient> client,
+        string topic,
+        IABPlcRx plc,
+        string[] variables) =>
+        client.PublishABPlcTags(topic, plc, variables);
+
     /// <summary>Publishes one bulk snapshot.</summary>
     /// <param name="resilient">Whether to use a resilient client.</param>
     /// <param name="snapshot">The observed values.</param>
@@ -140,15 +197,15 @@ public sealed class ABPlcPublishPayloadTests
     private static Task<string> PublishBulkAsync(bool resilient, Dictionary<string, object?> snapshot) =>
         PublishBulkAsync(
             resilient,
-            snapshot,
-            static (client, topic, plc, variables) => client.PublishABPlcTags(topic, plc, variables));
+            [snapshot],
+            PublishReferenced);
 
-    /// <summary>Publishes one bulk snapshot.</summary>
+    /// <summary>Publishes bulk snapshots.</summary>
     /// <param name="resilient">Whether to use a resilient client.</param>
-    /// <param name="snapshot">The observed values.</param>
+    /// <param name="snapshots">The observed values in order.</param>
     /// <param name="publish">Publishes through a standard client.</param>
     /// <returns>The published payload.</returns>
-    private static async Task<string> PublishBulkAsync(bool resilient, Dictionary<string, object?> snapshot, BulkPublisher publish)
+    private static async Task<string> PublishBulkAsync(bool resilient, Dictionary<string, object?>[] snapshots, BulkPublisher publish)
     {
         using var values = new TestSignal<IReadOnlyDictionary<string, object?>>();
         var plc = Substitute.For<IABPlcRx>();
@@ -157,6 +214,12 @@ public sealed class ABPlcPublishPayloadTests
             resilient,
             client => publish(client, Topic, plc, [Variable]),
             client => client.PublishABPlcTags(Topic, plc, Variable),
-            () => values.OnNext(snapshot));
+            () =>
+            {
+                foreach (var snapshot in snapshots)
+                {
+                    values.OnNext(snapshot);
+                }
+            });
     }
 }

@@ -3,8 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
-using System.Text.Json;
-using System.Text.Json.Serialization.Metadata;
 
 #if REACTIVE_SHIM
 using ModbusMasterState = (bool Connected, System.Exception? Error, IoT.Driver.ModbusRx.Reactive.Device.ModbusIpMaster? Master);
@@ -27,7 +25,7 @@ public static partial class CreateExtensions
     /// <param name="topic">The MQTT topic of the payloads.</param>
     /// <param name="readAsync">Reads once through the current master.</param>
     /// <param name="interval">The polling interval in milliseconds.</param>
-    /// <param name="typeInfo">The JSON metadata of one reading.</param>
+    /// <param name="serialize">Converts one reading to JSON.</param>
     /// <returns>The topics and payloads to publish.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static IObservable<(string Topic, string Payload)> PollPayloads<TValues>(
@@ -35,7 +33,7 @@ public static partial class CreateExtensions
         string topic,
         Func<ModbusIpMaster, Task<TValues>> readAsync,
         double interval,
-        JsonTypeInfo<TValues> typeInfo) =>
+        Func<TValues, string> serialize) =>
         new ModbusPoller<ModbusIpMaster, TValues>(
                 modbus,
                 readAsync,
@@ -43,7 +41,7 @@ public static partial class CreateExtensions
                 null,
                 TimeProvider.System)
             .Observe()
-            .Select(values => (topic, JsonSerializer.Serialize(values, typeInfo)));
+            .Select(values => (topic, serialize(values)));
 
     /// <summary>Writes each message synchronously.</summary>
     /// <typeparam name="T">The parsed value type.</typeparam>

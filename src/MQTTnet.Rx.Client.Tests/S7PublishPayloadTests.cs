@@ -45,16 +45,8 @@ public sealed class S7PublishPayloadTests
     public async Task TagPayload_UsesInvariantCultureAsync(bool resilient)
     {
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
-        using var values = new TestSignal<double>();
-        using var plc = Substitute.For<IRxS7>();
-        var tag = new LogicalTagKey<double>(Variable);
-        _ = plc.Observe(tag).Returns(values);
 
-        var payload = await BridgePayload.PublishAsync(
-            resilient,
-            client => client.PublishS7PlcTag(Topic, tag, plc),
-            client => client.PublishS7PlcTag(Topic, tag, plc),
-            () => values.OnNext(FractionalValue));
+        var payload = await PublishTagAsync(resilient, FractionalValue);
 
         await Assert.That(payload).IsEqualTo("1234.5");
     }
@@ -67,8 +59,8 @@ public sealed class S7PublishPayloadTests
     [Arguments(true)]
     public async Task BatchPayload_WritesNamedFloatingPointLiteralsAsync(bool resilient)
     {
-        var scalar = await PublishBatchAsync(resilient, Variable, double.NaN);
-        var array = await PublishBatchAsync(resilient, Variable, InfiniteValues);
+        var scalar = await PublishBatchAsync(resilient, Variable, [double.NaN]);
+        var array = await PublishBatchAsync(resilient, Variable, [InfiniteValues]);
 
         await Assert.That(scalar).IsEqualTo("{\"Speed\":\"NaN\"}");
         await Assert.That(array).IsEqualTo("{\"Speed\":[\"Infinity\",\"-Infinity\"]}");
@@ -81,7 +73,7 @@ public sealed class S7PublishPayloadTests
     {
         foreach (var (name, value) in DeviceValues.Create())
         {
-            var payload = await PublishBatchAsync(false, name, value);
+            var payload = await PublishBatchAsync(false, name, [value]);
 
             await Assert.That(payload).IsEqualTo(JsonSerializer.Serialize(new Dictionary<string, object?> { [name] = value }));
         }
@@ -95,6 +87,7 @@ public sealed class S7PublishPayloadTests
     {
         var values = DeviceValues.Create();
         _ = values.Remove(DeviceValues.CustomName);
+        _ = values.Remove(DeviceValues.CustomArrayName);
 
         var mismatches = await ReflectionFreeLibrary.RunAsync(
             typeof(S7PlcBulkMqttExtensions).Assembly,
@@ -104,7 +97,7 @@ public sealed class S7PublishPayloadTests
                 var different = new List<string>();
                 foreach (var (name, value) in values)
                 {
-                    var payload = await PublishBatchAsync(false, name, value, publish);
+                    var payload = await PublishBatchAsync(false, name, [value], publish);
                     if (payload != JsonSerializer.Serialize(new Dictionary<string, object?> { [name] = value }))
                     {
                         different.Add($"{name}: {payload}");
@@ -115,6 +108,60 @@ public sealed class S7PublishPayloadTests
             });
 
         await Assert.That(mismatches).IsEmpty();
+    }
+
+    /// <summary>Verifies that a tag value without text publishes an empty payload.</summary>
+    /// <param name="resilient">Whether to use a resilient client.</param>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task TextlessTagValue_PublishesEmptyPayloadAsync(bool resilient)
+    {
+        var payload = await PublishTagAsync(resilient, UnusualValues.CreateTextless());
+
+        await Assert.That(payload).IsEmpty();
+    }
+
+    /// <summary>Verifies that a batch without a JSON form does not end the bridge.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task BatchPayload_ContinuesAfterUnsupportedValueAsync()
+    {
+        var payload = await PublishBatchAsync<object>(false, Variable, [UnusualValues.CreateGrid(), FractionalValue]);
+
+        await Assert.That(payload).IsEqualTo("{\"Speed\":1234.5}");
+    }
+
+    /// <summary>Verifies that applications without reflection-based JSON skip values of application types.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    [NotInParallel]
+    public async Task BatchPayload_SkipsApplicationValuesWithoutReflectionAsync()
+    {
+        var payload = await ReflectionFreeLibrary.RunAsync(
+            typeof(S7PlcBulkMqttExtensions).Assembly,
+            static library => PublishBatchAsync<object>(false, Variable, [new RecipeValue("Mix", []), FractionalValue], GetPublisher(library)));
+
+        await Assert.That(payload).IsEqualTo("{\"Speed\":1234.5}");
+    }
+
+    /// <summary>Publishes one tag value.</summary>
+    /// <typeparam name="T">The tag type.</typeparam>
+    /// <param name="resilient">Whether to use a resilient client.</param>
+    /// <param name="value">The tag value.</param>
+    /// <returns>The published payload.</returns>
+    private static async Task<string> PublishTagAsync<T>(bool resilient, T value)
+    {
+        using var values = new TestSignal<T?>();
+        using var plc = Substitute.For<IRxS7>();
+        var tag = new LogicalTagKey<T>(Variable);
+        _ = plc.Observe(tag).Returns(values);
+        return await BridgePayload.PublishAsync(
+            resilient,
+            client => client.PublishS7PlcTag(Topic, tag, plc),
+            client => client.PublishS7PlcTag(Topic, tag, plc),
+            () => values.OnNext(value));
     }
 
     /// <summary>Gets the batch publisher of a library copy.</summary>
@@ -131,16 +178,16 @@ public sealed class S7PublishPayloadTests
             .MakeGenericMethod(typeof(object))
             .CreateDelegate<BatchPublisher>();
 
-    /// <summary>Publishes one batch snapshot.</summary>
+    /// <summary>Publishes a batch after each update of one variable.</summary>
     /// <typeparam name="T">The value type.</typeparam>
     /// <param name="resilient">Whether to use a resilient client.</param>
     /// <param name="name">The observed variable.</param>
-    /// <param name="value">The observed value.</param>
+    /// <param name="updates">The observed values in order.</param>
     /// <param name="publish">Publishes through a standard client, or <see langword="null"/> to use the referenced library.</param>
     /// <returns>The published payload.</returns>
-    private static async Task<string> PublishBatchAsync<T>(bool resilient, string name, T value, BatchPublisher? publish = null)
+    private static async Task<string> PublishBatchAsync<T>(bool resilient, string name, T[] updates, BatchPublisher? publish = null)
     {
-        var tag = new Tag(name, "DB1.DBD0", typeof(T)) { Value = value };
+        var tag = new Tag(name, "DB1.DBD0", typeof(T));
         using var values = new TestSignal<Tag?>();
         using var plc = Substitute.For<IRxS7>();
         _ = plc.TagList.Returns([tag]);
@@ -148,9 +195,16 @@ public sealed class S7PublishPayloadTests
         return await BridgePayload.PublishAsync(
             resilient,
             client => publish is null
-                ? client.PublishS7PlcTags(Topic, plc, value, name)
-                : publish(client, Topic, plc, value, [name]),
-            client => client.PublishS7PlcTags(Topic, plc, value, name),
-            () => values.OnNext(tag));
+                ? client.PublishS7PlcTags(Topic, plc, default(T), name)
+                : publish(client, Topic, plc, null, [name]),
+            client => client.PublishS7PlcTags(Topic, plc, default(T), name),
+            () =>
+            {
+                foreach (var update in updates)
+                {
+                    tag.Value = update;
+                    values.OnNext(tag);
+                }
+            });
     }
 }

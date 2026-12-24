@@ -104,7 +104,7 @@ public static partial class CreateExtensions
                     topic,
                     master => master.ReadInputRegistersAsync(startAddress, numberOfPoints),
                     interval,
-                    ModbusJsonContext.Default.UInt16Array),
+                    ModbusValueJson.Serialize),
                 qos,
                 retain);
         }
@@ -189,7 +189,7 @@ public static partial class CreateExtensions
                     topic,
                     master => master.ReadHoldingRegistersAsync(startAddress, numberOfPoints),
                     interval,
-                    ModbusJsonContext.Default.UInt16Array),
+                    ModbusValueJson.Serialize),
                 qos,
                 retain);
         }
@@ -274,7 +274,7 @@ public static partial class CreateExtensions
                     topic,
                     master => master.ReadInputsAsync(startAddress, numberOfPoints),
                     interval,
-                    ModbusJsonContext.Default.BooleanArray),
+                    ModbusValueJson.Serialize),
                 qos,
                 retain);
         }
@@ -359,7 +359,7 @@ public static partial class CreateExtensions
                     topic,
                     master => master.ReadCoilsAsync(startAddress, numberOfPoints),
                     interval,
-                    ModbusJsonContext.Default.BooleanArray),
+                    ModbusValueJson.Serialize),
                 qos,
                 retain);
         }

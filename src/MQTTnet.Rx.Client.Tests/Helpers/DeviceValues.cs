@@ -10,6 +10,9 @@ public static class DeviceValues
     /// <summary>The name of the value whose type an application defines.</summary>
     public static readonly string CustomName = "custom";
 
+    /// <summary>The name of the array whose element type an application defines.</summary>
+    public static readonly string CustomArrayName = "customs";
+
     /// <summary>The number of minutes in the duration value.</summary>
     private const int Minutes = 90;
 
@@ -52,5 +55,6 @@ public static class DeviceValues
         ["strings"] = new[] { "one", null },
         ["times"] = new[] { DateTime.UnixEpoch },
         [CustomName] = new RecipeValue("Mix", [Minutes]),
+        [CustomArrayName] = new[] { new RecipeValue("Mix", [Minutes]) },
     };
 }
