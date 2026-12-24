@@ -25,7 +25,7 @@ public static class MqttClientStatusExtensions
             client.BytesSent,
             client.ConnectedTimestamp,
             client.RemoteEndPoint,
-            client.RemoteEndPoint.ToString(),
+            client.RemoteEndPoint?.ToString(),
             client.Id,
             client.LastNonKeepAlivePacketReceivedTimestamp,
             client.LastPacketReceivedTimestamp,
