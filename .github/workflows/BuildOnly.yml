@@ -86,3 +86,8 @@ jobs:
 
       - name: Tests + Coverage (MTP)
         run: dotnet run src/eng/test-coverage.cs -- --configuration Release --results-directory src/TestResults
+
+      - name: Native AOT smoke test
+        run: |
+          dotnet publish src/eng/aot-smoke.cs --output artifacts/aot-smoke
+          ./artifacts/aot-smoke/aot-smoke
