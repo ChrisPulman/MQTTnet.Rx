@@ -31,7 +31,7 @@ public sealed class RetainedMessagesTests
         await using var broker = await LoopbackBroker.StartAsync(static _ => { });
         await RetainAsync(broker.Server, "b/value", "2");
         await RetainAsync(broker.Server, DeviceTopic, """{"stat_t":"b/value"}""");
-        await using var host = new ToolkitModelHost();
+        await using var host = new ToolkitModelHost(TimeProvider.System);
         var retained = host.Model.RetainedMessages;
         var found = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         host.Model.Devices.Devices.CollectionChanged += (_, _) => found.TrySetResult();
