@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
 using MQTTnet.Rx.Toolkit.Views;
 using TUnit.Core.Executors;
@@ -28,7 +29,7 @@ public sealed class MainWindowBindingTests
         {
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            var host = await Assert.That(window.FindControl<TextBox>("ConnectionHostTextBox")).IsNotNull();
+            var host = window.FindNamed<TextBox>("ConnectionHostTextBox");
             await Assert.That(host.Text).IsEqualTo(model.Connection.Host);
             model.Connection.Host = "broker.example";
             Dispatcher.UIThread.RunJobs();

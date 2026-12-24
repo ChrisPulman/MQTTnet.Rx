@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:cc="clr-namespace:CrissCross.Avalonia.UI.Controls;assembly=CrissCross.Avalonia.UI" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" x:Class="MQTTnet.Rx.Toolkit.Views.TopicsView" x:DataType="vm:MainWindowViewModel">
+  <Grid ColumnDefinitions="420,*" ColumnSpacing="12">
+    <Border Classes="panel">
+      <Grid RowDefinitions="Auto,Auto,*" RowSpacing="8">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBlock Text="Topic Tree" FontSize="16" FontWeight="SemiBold" />
+          <cc:Button Grid.Column="1" Content="Use" x:Name="UseSelectedTopicCommandButton" Command="{Binding UseSelectedTopicCommand}" />
+        </Grid>
+        <TextBlock Grid.Row="1" Text="Observed topics only. Access depends on broker permissions; subscribe to $SYS/# separately for system topics." TextWrapping="Wrap" Classes="caption" />
+        <TreeView Grid.Row="2" x:Name="TopicsTreeView" ItemsSource="{Binding Topics}" SelectedItem="{Binding SelectedTopicNode, Mode=TwoWay}">
+          <TreeView.ItemTemplate>
+            <TreeDataTemplate DataType="vm:TopicNodeViewModel" ItemsSource="{Binding Children}">
+              <Grid ColumnDefinitions="*,50" RowDefinitions="Auto,Auto" MinHeight="26" MaxWidth="330">
+                <TextBlock Grid.Column="0" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Text="{Binding MessageCount}" HorizontalAlignment="Right" />
+                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding LastPayload}" Opacity="0.72" TextTrimming="CharacterEllipsis" MaxWidth="330" />
+              </Grid>
+            </TreeDataTemplate>
+          </TreeView.ItemTemplate>
+        </TreeView>
+      </Grid>
+    </Border>
+    <Border Grid.Column="1" Classes="panel">
+      <Grid RowDefinitions="Auto,*" RowSpacing="8">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+          <cc:SearchBox PlaceholderText="Filter topics and payloads" x:Name="MessageSearchSearchBox" Text="{Binding MessageSearch}" />
+          <cc:Button Grid.Column="1" Content="Use selected" x:Name="UseSelectedTopicCommandButton2" Command="{Binding UseSelectedTopicCommand}" />
+          <cc:Button Grid.Column="2" Content="Clear" x:Name="ClearMessagesCommandButton" Command="{Binding ClearMessagesCommand}" />
+        </Grid>
+        <DataGrid Grid.Row="1" AutoGenerateColumns="False" GridLinesVisibility="Horizontal" x:Name="MessagesDataGrid" IsReadOnly="True" ItemsSource="{Binding Messages}" SelectedItem="{Binding SelectedMessage, Mode=TwoWay}">
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Time" Binding="{Binding Timestamp, StringFormat='{}{0:HH:mm:ss.fff}'}" Width="110" />
+            <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="120" />
+            <DataGridTextColumn Header="Topic" Binding="{Binding Topic}" Width="180" />
+            <DataGridTextColumn Header="Payload" Binding="{Binding Payload}" Width="*" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>

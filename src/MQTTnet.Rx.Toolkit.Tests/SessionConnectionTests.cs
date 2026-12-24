@@ -245,7 +245,8 @@ public sealed class SessionConnectionTests
         var change = await changes.WaitForAsync(static change => change.State == ConnectionState.Disconnected, cancellationToken);
         await Assert.That(change.Reason).IsEqualTo("AdministrativeAction");
         await Assert.That(change.ReasonString).IsEqualTo(Explanation);
-        await Assert.That(log.Contains(static entry => entry.Level == ToolkitLogLevel.Warning && entry.Message.Contains(Explanation, StringComparison.Ordinal))).IsTrue();
+        var entry = await log.WaitForAsync(static entry => entry.Message.Contains(Explanation, StringComparison.Ordinal), cancellationToken);
+        await Assert.That(entry.Level).IsEqualTo(ToolkitLogLevel.Warning);
     }
 
     /// <summary>Checks that the raw packets of the client are published with their direction and protocol version.</summary>

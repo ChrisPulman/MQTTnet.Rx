@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" x:Class="MQTTnet.Rx.Toolkit.Views.SecuritySection" x:DataType="vm:MainWindowViewModel">
+  <Border Classes="panel">
+    <Expander Header="TLS and Certificates" HorizontalAlignment="Stretch">
+      <StackPanel Spacing="8">
+        <CheckBox Content="Use TLS" x:Name="ConnectionUseTlsCheckBox" IsChecked="{Binding Connection.UseTls}" />
+        <TextBlock Text="Client certificate source" Classes="caption" />
+        <ComboBox x:Name="CertificateSourceSelector" ItemsSource="{Binding Connection.ClientCertificateSources}" SelectedItem="{Binding Connection.ClientCertificateSource, Mode=TwoWay}" />
+        <TextBlock Text="Certificate store" Classes="caption" />
+        <ComboBox x:Name="CertificateStoreSelector" ItemsSource="{Binding Connection.ClientCertificateStoreNames}" SelectedItem="{Binding Connection.ClientCertificateStoreName, Mode=TwoWay}" />
+        <TextBlock Text="Store location" Classes="caption" />
+        <ComboBox x:Name="CertificateLocationSelector" ItemsSource="{Binding Connection.ClientCertificateStoreLocations}" SelectedItem="{Binding Connection.ClientCertificateStoreLocation, Mode=TwoWay}" />
+        <TextBlock Text="Certificate search" Classes="caption" />
+        <ComboBox x:Name="CertificateFindTypeSelector" ItemsSource="{Binding Connection.ClientCertificateFindTypes}" SelectedItem="{Binding Connection.ClientCertificateFindType, Mode=TwoWay}" />
+        <TextBlock Text="Server certificate validation" Classes="caption" />
+        <ComboBox x:Name="CertificateValidationSelector" ItemsSource="{Binding Connection.CertificateValidationModes}" SelectedItem="{Binding Connection.CertificateValidationMode, Mode=TwoWay}" />
+        <TextBlock Text="Client certificate selection" Classes="caption" />
+        <ComboBox x:Name="CertificateSelectionSelector" ItemsSource="{Binding Connection.CertificateSelectionModes}" SelectedItem="{Binding Connection.CertificateSelectionMode, Mode=TwoWay}" />
+        <TextBlock Text="Certificate search value" Classes="caption" TextWrapping="Wrap" />
+        <TextBox x:Name="CertificateFindValueEditor" Text="{Binding Connection.ClientCertificateFindValue}" />
+        <CheckBox x:Name="CertificateAllowInvalidToggle" Content="Include invalid client certificates" IsChecked="{Binding Connection.ClientCertificateAllowInvalid}" />
+        <TextBlock Text="Client certificate selection thumbprint" Classes="caption" TextWrapping="Wrap" />
+        <TextBox x:Name="CertificateThumbprintEditor" Text="{Binding Connection.SelectedClientCertificateThumbprint}" />
+        <TextBlock Text="Pinned server certificate thumbprint" Classes="caption" />
+        <TextBox x:Name="PinnedServerCertificateEditor" Text="{Binding Connection.PinnedServerCertificateThumbprint}" />
+        <StackPanel Spacing="3">
+          <TextBlock Text="TLS target host" Classes="caption" />
+          <TextBox PlaceholderText="TLS target host" x:Name="ConnectionTlsTargetHostTextBox" Text="{Binding Connection.TlsTargetHost}" />
+        </StackPanel>
+        <StackPanel Spacing="3">
+          <TextBlock Text="Ssl Protocol Options" Classes="caption" />
+          <ComboBox x:Name="ConnectionSslProtocolOptionsComboBox" ItemsSource="{Binding Connection.SslProtocolOptions}" SelectedItem="{Binding Connection.SslProtocols, Mode=TwoWay}" />
+        </StackPanel>
+        <StackPanel Spacing="3">
+          <TextBlock Text="Revocation Modes" Classes="caption" />
+          <ComboBox x:Name="ConnectionRevocationModesComboBox" ItemsSource="{Binding Connection.RevocationModes}" SelectedItem="{Binding Connection.RevocationMode, Mode=TwoWay}" />
+        </StackPanel>
+        <TextBlock Text="Custom trust-chain certificates (paths separated by semicolons)" Classes="caption" TextWrapping="Wrap" />
+        <TextBox x:Name="TrustChainEditor" AcceptsReturn="True" MinHeight="64" Text="{Binding Connection.TrustChainCertificatePaths}" />
+        <TextBlock Text="TLS application protocols (separated by semicolons)" Classes="caption" />
+        <TextBox x:Name="ApplicationProtocolsEditor" Text="{Binding Connection.TlsApplicationProtocols}" />
+        <TextBlock Text="TLS encryption policy" Classes="caption" />
+        <ComboBox x:Name="EncryptionPolicySelector" ItemsSource="{Binding Connection.EncryptionPolicies}" SelectedItem="{Binding Connection.EncryptionPolicy, Mode=TwoWay}" />
+        <CheckBox Content="Allow untrusted certificates" x:Name="ConnectionAllowUntrustedCertificatesCheckBox" IsChecked="{Binding Connection.AllowUntrustedCertificates}" />
+        <CheckBox Content="Ignore chain errors" x:Name="ConnectionIgnoreCertificateChainErrorsCheckBox" IsChecked="{Binding Connection.IgnoreCertificateChainErrors}" />
+        <CheckBox Content="Ignore revocation errors" x:Name="ConnectionIgnoreCertificateRevocationErrorsCheckBox" IsChecked="{Binding Connection.IgnoreCertificateRevocationErrors}" />
+        <CheckBox Content="Allow renegotiation" x:Name="ConnectionAllowTlsRenegotiationCheckBox" IsChecked="{Binding Connection.AllowTlsRenegotiation}" />
+        <StackPanel Spacing="3">
+          <TextBlock Text="Client certificate .pfx path" Classes="caption" />
+          <TextBox PlaceholderText="Client certificate .pfx path" x:Name="ConnectionClientCertificatePathTextBox" Text="{Binding Connection.ClientCertificatePath}" />
+        </StackPanel>
+        <StackPanel Spacing="3">
+          <TextBlock Text="Certificate password" Classes="caption" />
+          <TextBox PasswordChar="*" PlaceholderText="Certificate password" x:Name="ConnectionClientCertificatePasswordTextBox" Text="{Binding Connection.ClientCertificatePassword}" />
+        </StackPanel>
+      </StackPanel>
+    </Expander>
+  </Border>
+</UserControl>

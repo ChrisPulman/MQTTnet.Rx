@@ -1,0 +1,49 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" x:Class="MQTTnet.Rx.Toolkit.Views.MessageDetailsView" x:DataType="vm:MainWindowViewModel">
+  <Border Classes="panel">
+    <Grid RowDefinitions="Auto,*" RowSpacing="8">
+      <ScrollViewer>
+        <StackPanel Spacing="8">
+          <TextBlock Text="Selected message" FontSize="16" FontWeight="SemiBold" />
+          <TextBlock Text="Source" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.Source, Mode=OneWay}" IsReadOnly="True" />
+          <TextBlock Text="Topic" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.Topic, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
+          <TextBlock Text="Timestamp" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.Timestamp, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
+          <TextBlock Text="Quality Of Service" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.QualityOfService, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
+          <TextBlock Text="Retain" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.Retain, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
+          <TextBlock Text="Dup" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.Dup, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
+          <TextBlock Text="Payload Bytes" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.PayloadBytes, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
+          <TextBlock Text="Detected Format" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.DetectedFormat, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
+          <TextBlock Text="Content Type" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.ContentType, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
+          <TextBlock Text="Payload Format Indicator" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.PayloadFormatIndicator, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
+          <TextBlock Text="Response Topic" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.ResponseTopic, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
+          <TextBlock Text="Correlation Data Hex" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.CorrelationDataHex, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
+          <TextBlock Text="Message Expiry Interval" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.MessageExpiryInterval, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
+          <TextBlock Text="Subscription Identifiers Text" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.SubscriptionIdentifiersText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
+          <TextBlock Text="Topic Alias" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.TopicAlias, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
+          <TextBlock Text="User Properties Text" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.UserPropertiesText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
+          <TextBlock Text="Payload" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.Payload, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="100" MaxHeight="220" />
+          <TextBlock Text="Raw Payload Hex" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.RawPayloadHex, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="100" MaxHeight="220" />
+          <TextBlock Text="Raw Payload Base64" Classes="caption" />
+          <TextBox Text="{Binding SelectedMessage.RawPayloadBase64, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="100" MaxHeight="220" />
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </Border>
+</UserControl>

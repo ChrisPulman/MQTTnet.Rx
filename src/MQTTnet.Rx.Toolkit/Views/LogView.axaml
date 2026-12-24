@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" x:Class="MQTTnet.Rx.Toolkit.Views.LogView" x:DataType="vm:MainWindowViewModel">
+  <Border Classes="panel">
+    <Grid RowDefinitions="Auto,*" RowSpacing="8">
+      <CheckBox Content="Trace client packets" x:Name="PacketTraceCheckBox" IsChecked="{Binding Log.IsPacketTraceEnabled}" />
+      <DataGrid Grid.Row="1" AutoGenerateColumns="False" GridLinesVisibility="Horizontal" x:Name="LogEntriesDataGrid" IsReadOnly="True" ItemsSource="{Binding LogEntries}">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="Time" Binding="{Binding Timestamp}" Width="170" />
+          <DataGridTextColumn Header="Level" Binding="{Binding Level}" Width="90" />
+          <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="130" />
+          <DataGridTextColumn Header="Message" Binding="{Binding Message}" Width="*" />
+        </DataGrid.Columns>
+      </DataGrid>
+    </Grid>
+  </Border>
+</UserControl>

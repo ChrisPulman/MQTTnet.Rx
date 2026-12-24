@@ -1,0 +1,12 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" x:Class="MQTTnet.Rx.Toolkit.Views.TopicIssuesView" x:DataType="vm:MainWindowViewModel">
+  <Border Classes="panel">
+    <DataGrid AutoGenerateColumns="False" GridLinesVisibility="Horizontal" x:Name="TopicIssuesDataGrid" IsReadOnly="True" ItemsSource="{Binding TopicIssues}">
+      <DataGrid.Columns>
+        <DataGridTextColumn Header="Time" Binding="{Binding Timestamp}" Width="170" />
+        <DataGridTextColumn Header="Topic" Binding="{Binding Topic}" Width="260" />
+        <DataGridTextColumn Header="Kind" Binding="{Binding Kind}" Width="150" />
+        <DataGridTextColumn Header="Detail" Binding="{Binding Detail}" Width="*" />
+      </DataGrid.Columns>
+    </DataGrid>
+  </Border>
+</UserControl>

@@ -1,0 +1,96 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" x:Class="MQTTnet.Rx.Toolkit.Views.TransportSection" x:DataType="vm:MainWindowViewModel">
+  <Border Classes="panel">
+    <Expander Header="TCP and WebSocket" HorizontalAlignment="Stretch">
+      <StackPanel Spacing="8">
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+          <StackPanel Spacing="3">
+            <TextBlock Text="Address Families" Classes="caption" />
+            <ComboBox x:Name="ConnectionAddressFamiliesComboBox" ItemsSource="{Binding Connection.AddressFamilies}" SelectedItem="{Binding Connection.TcpAddressFamily, Mode=TwoWay}" />
+          </StackPanel>
+          <StackPanel Spacing="3" Grid.Column="1">
+            <TextBlock Text="Protocol Types" Classes="caption" />
+            <ComboBox x:Name="ConnectionProtocolTypesComboBox" ItemsSource="{Binding Connection.ProtocolTypes}" SelectedItem="{Binding Connection.TcpProtocolType, Mode=TwoWay}" />
+          </StackPanel>
+        </Grid>
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+          <CheckBox Content="TCP no delay" x:Name="ConnectionTcpNoDelayCheckBox" IsChecked="{Binding Connection.TcpNoDelay}" />
+          <CheckBox Grid.Column="1" Content="TCP dual mode" x:Name="ConnectionTcpDualModeCheckBox" IsChecked="{Binding Connection.TcpDualMode}" />
+        </Grid>
+        <Grid ColumnDefinitions="*,130" ColumnSpacing="8">
+          <StackPanel Spacing="3">
+            <TextBlock Text="Local bind address" Classes="caption" />
+            <TextBox PlaceholderText="Local bind address" x:Name="ConnectionTcpLocalAddressTextBox" Text="{Binding Connection.TcpLocalAddress}" />
+          </StackPanel>
+          <StackPanel Spacing="3" Grid.Column="1">
+            <TextBlock Text="Tcp Local Port" Classes="caption" />
+            <NumericUpDown Value="{Binding Connection.TcpLocalPort}" Minimum="0" Maximum="65535" />
+          </StackPanel>
+        </Grid>
+        <StackPanel Spacing="3">
+          <TextBlock Text="TCP buffer size" Classes="caption" />
+          <NumericUpDown Value="{Binding Connection.TcpBufferSize}" Minimum="1" Maximum="2147483647" PlaceholderText="TCP buffer size" />
+          <CheckBox x:Name="TcpUseLingerToggle" Content="Configure socket linger" IsChecked="{Binding Connection.TcpUseLinger}" />
+          <CheckBox x:Name="TcpLingerEnabledToggle" Content="Enable linger" IsChecked="{Binding Connection.TcpLingerEnabled}" />
+          <TextBlock Text="Linger timeout (seconds)" Classes="caption" />
+          <NumericUpDown Value="{Binding Connection.TcpLingerTimeSeconds}" Minimum="0" Maximum="65535" />
+        </StackPanel>
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+          <StackPanel Spacing="3">
+            <TextBlock Text="WS keep alive" Classes="caption" />
+            <NumericUpDown Value="{Binding Connection.WebSocketKeepAliveSeconds}" Minimum="0" Maximum="3600" PlaceholderText="WS keep alive" />
+          </StackPanel>
+          <CheckBox Grid.Column="1" Content="WS default credentials" x:Name="ConnectionWebSocketUseDefaultCredentialsCheckBox" IsChecked="{Binding Connection.WebSocketUseDefaultCredentials}" />
+        </Grid>
+        <StackPanel Spacing="3">
+          <TextBlock Text="WS subprotocols" Classes="caption" />
+          <TextBox PlaceholderText="WS subprotocols" x:Name="ConnectionWebSocketSubProtocolsTextBox" Text="{Binding Connection.WebSocketSubProtocols}" />
+        </StackPanel>
+        <StackPanel Spacing="3">
+          <TextBlock Text="Header: value" Classes="caption" />
+          <TextBox AcceptsReturn="True" MinHeight="68" PlaceholderText="Header: value" x:Name="ConnectionWebSocketHeadersTextBox" Text="{Binding Connection.WebSocketHeaders}" />
+        </StackPanel>
+        <StackPanel Spacing="3">
+          <TextBlock Text="Proxy address" Classes="caption" />
+          <TextBox PlaceholderText="Proxy address" x:Name="ConnectionWebSocketProxyAddressTextBox" Text="{Binding Connection.WebSocketProxyAddress}" />
+        </StackPanel>
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+          <StackPanel Spacing="3">
+            <TextBlock Text="Proxy username" Classes="caption" />
+            <TextBox PlaceholderText="Proxy username" x:Name="ConnectionWebSocketProxyUsernameTextBox" Text="{Binding Connection.WebSocketProxyUsername}" />
+          </StackPanel>
+          <StackPanel Spacing="3" Grid.Column="1">
+            <TextBlock Text="Proxy password" Classes="caption" />
+            <TextBox PasswordChar="*" PlaceholderText="Proxy password" x:Name="ConnectionWebSocketProxyPasswordTextBox" Text="{Binding Connection.WebSocketProxyPassword}" />
+          </StackPanel>
+        </Grid>
+        <StackPanel Spacing="3">
+          <TextBlock Text="Proxy domain" Classes="caption" />
+          <TextBox PlaceholderText="Proxy domain" x:Name="ConnectionWebSocketProxyDomainTextBox" Text="{Binding Connection.WebSocketProxyDomain}" />
+        </StackPanel>
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+          <CheckBox Content="Proxy bypass local" x:Name="ConnectionWebSocketProxyBypassOnLocalCheckBox" IsChecked="{Binding Connection.WebSocketProxyBypassOnLocal}" />
+          <CheckBox Grid.Column="1" Content="Proxy default credentials" x:Name="ConnectionWebSocketProxyUseDefaultCredentialsCheckBox" IsChecked="{Binding Connection.WebSocketProxyUseDefaultCredentials}" />
+        </Grid>
+        <StackPanel Spacing="3">
+          <TextBlock Text="Proxy bypass list" Classes="caption" />
+          <TextBox PlaceholderText="Proxy bypass list" x:Name="ConnectionWebSocketProxyBypassListTextBox" Text="{Binding Connection.WebSocketProxyBypassList}" />
+          <TextBlock Text="WebSocket cookies (name=value; separated by semicolons)" Classes="caption" TextWrapping="Wrap" />
+          <TextBox x:Name="WebSocketCookiesEditor" Text="{Binding Connection.WebSocketCookies}" />
+          <TextBlock Text="WebSocket credential username" Classes="caption" />
+          <TextBox x:Name="WebSocketCredentialUsernameEditor" Text="{Binding Connection.WebSocketCredentialUsername}" />
+          <TextBlock Text="WebSocket credential password" Classes="caption" />
+          <TextBox x:Name="WebSocketCredentialPasswordEditor" PasswordChar="*" Text="{Binding Connection.WebSocketCredentialPassword}" />
+          <TextBlock Text="WebSocket credential domain" Classes="caption" />
+          <TextBox x:Name="WebSocketCredentialDomainEditor" Text="{Binding Connection.WebSocketCredentialDomain}" />
+          <CheckBox x:Name="WebSocketDeflateToggle" Content="Enable WebSocket compression" IsChecked="{Binding Connection.UseWebSocketDeflate}" />
+          <TextBlock Text="Compression client window bits" Classes="caption" />
+          <NumericUpDown Value="{Binding Connection.WebSocketDeflateClientMaxWindowBits}" Minimum="9" Maximum="15" />
+          <TextBlock Text="Compression server window bits" Classes="caption" />
+          <NumericUpDown Value="{Binding Connection.WebSocketDeflateServerMaxWindowBits}" Minimum="9" Maximum="15" />
+          <CheckBox x:Name="WebSocketClientTakeoverToggle" Content="Client compression context takeover" IsChecked="{Binding Connection.WebSocketDeflateClientContextTakeover}" />
+          <CheckBox x:Name="WebSocketServerTakeoverToggle" Content="Server compression context takeover" IsChecked="{Binding Connection.WebSocketDeflateServerContextTakeover}" />
+        </StackPanel>
+      </StackPanel>
+    </Expander>
+  </Border>
+</UserControl>

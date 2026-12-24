@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:cc="clr-namespace:CrissCross.Avalonia.UI.Controls;assembly=CrissCross.Avalonia.UI" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" xmlns:controls="clr-namespace:MQTTnet.Rx.Toolkit.Controls" x:Class="MQTTnet.Rx.Toolkit.Controls.UserPropertiesEditor">
+  <Expander Header="MQTT 5 user properties" HorizontalAlignment="Stretch">
+    <StackPanel Spacing="8">
+      <cc:Button Content="Add property" Command="{Binding $parent[controls:UserPropertiesEditor].AddCommand}" />
+      <ItemsControl ItemsSource="{Binding $parent[controls:UserPropertiesEditor].ItemsSource}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:UserPropertyViewModel">
+            <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="5" Margin="0,0,0,5">
+              <TextBox Text="{Binding Name}" PlaceholderText="Name" />
+              <TextBox Grid.Column="1" Text="{Binding Value}" PlaceholderText="Value" />
+              <cc:Button Grid.Column="2" Content="Remove" Command="{Binding $parent[controls:UserPropertiesEditor].RemoveCommand}" CommandParameter="{Binding}" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </Expander>
+</UserControl>

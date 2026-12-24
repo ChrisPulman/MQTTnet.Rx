@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:cc="clr-namespace:CrissCross.Avalonia.UI.Controls;assembly=CrissCross.Avalonia.UI" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" xmlns:controls="clr-namespace:MQTTnet.Rx.Toolkit.Controls" x:Class="MQTTnet.Rx.Toolkit.Views.ConnectionSection" x:DataType="vm:MainWindowViewModel">
+  <Border Classes="panel">
+    <StackPanel Spacing="8">
+      <TextBlock Text="Connection" FontSize="16" FontWeight="SemiBold" />
+      <TextBlock Classes="caption" Text="Broker" />
+      <Grid ColumnDefinitions="*,130" ColumnSpacing="8">
+        <StackPanel Spacing="3">
+          <TextBlock Text="Host" Classes="caption" />
+          <TextBox PlaceholderText="Host" x:Name="ConnectionHostTextBox" Text="{Binding Connection.Host}" />
+        </StackPanel>
+        <StackPanel Spacing="3" Grid.Column="1">
+          <TextBlock Text="Port" Classes="caption" />
+          <NumericUpDown Value="{Binding Connection.Port}" Minimum="1" Maximum="65535" />
+        </StackPanel>
+      </Grid>
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+        <StackPanel Spacing="3">
+          <TextBlock Text="Transport Modes" Classes="caption" />
+          <ComboBox x:Name="ConnectionTransportModesComboBox" ItemsSource="{Binding Connection.TransportModes}" SelectedItem="{Binding Connection.TransportMode, Mode=TwoWay}" />
+        </StackPanel>
+        <StackPanel Spacing="3" Grid.Column="1">
+          <TextBlock Text="Protocol Versions" Classes="caption" />
+          <ComboBox x:Name="ConnectionProtocolVersionsComboBox" ItemsSource="{Binding Connection.ProtocolVersions}" SelectedItem="{Binding Connection.ProtocolVersion, Mode=TwoWay}" />
+        </StackPanel>
+      </Grid>
+      <StackPanel Spacing="3">
+        <TextBlock Text="Connection URI" Classes="caption" />
+        <TextBox PlaceholderText="Connection URI" x:Name="ConnectionConnectionUriTextBox" Text="{Binding Connection.ConnectionUri}" />
+      </StackPanel>
+      <StackPanel Spacing="3">
+        <TextBlock Text="WebSocket URI" Classes="caption" />
+        <TextBox PlaceholderText="WebSocket URI" x:Name="ConnectionWebSocketUriTextBox" Text="{Binding Connection.WebSocketUri}" />
+      </StackPanel>
+      <StackPanel Spacing="3">
+        <TextBlock Text="Client ID" Classes="caption" />
+        <TextBox PlaceholderText="Client ID" x:Name="ConnectionClientIdTextBox" Text="{Binding Connection.ClientId}" />
+      </StackPanel>
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+        <StackPanel Spacing="3">
+          <TextBlock Text="Username" Classes="caption" />
+          <TextBox PlaceholderText="Username" x:Name="ConnectionUsernameTextBox" Text="{Binding Connection.Username}" />
+        </StackPanel>
+        <StackPanel Spacing="3" Grid.Column="1">
+          <TextBlock Text="Password" Classes="caption" />
+          <TextBox PasswordChar="*" PlaceholderText="Password" x:Name="ConnectionPasswordTextBox" Text="{Binding Connection.Password}" />
+        </StackPanel>
+      </Grid>
+      <Expander Header="Advanced credentials" HorizontalAlignment="Stretch">
+        <StackPanel Spacing="6">
+          <TextBlock Text="MQTT password encoding" Classes="caption" />
+          <ComboBox x:Name="PasswordFormatSelector" ItemsSource="{Binding Connection.PayloadFormats}" SelectedItem="{Binding Connection.PasswordFormat, Mode=TwoWay}" />
+          <CheckBox x:Name="UseEmptyCredentialsToggle" Content="Send credentials even when empty" IsChecked="{Binding Connection.UseCredentials}" />
+        </StackPanel>
+      </Expander>
+      <CheckBox Content="Reconnect automatically" x:Name="ConnectionReconnectAutomaticallyCheckBox" IsChecked="{Binding Connection.ReconnectAutomatically}" />
+      <CheckBox Content="Subscribe to the topic filter after connecting" x:Name="ConnectionSubscribeOnConnectCheckBox" IsChecked="{Binding Connection.SubscribeOnConnect}" />
+      <CheckBox Content="Start embedded MQTTnet.Rx.Server" x:Name="ConnectionStartEmbeddedServerCheckBox" IsChecked="{Binding Connection.StartEmbeddedServer}" />
+      <StackPanel Spacing="3">
+        <TextBlock Text="Embedded Server Port" Classes="caption" />
+        <NumericUpDown Value="{Binding Connection.EmbeddedServerPort}" Minimum="1" Maximum="65535" />
+      </StackPanel>
+      <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+        <cc:Button Content="Start broker" x:Name="StartBrokerCommandButton" Command="{Binding StartBrokerCommand}" />
+        <cc:Button Grid.Column="1" Content="Stop broker" x:Name="StopBrokerCommandButton" Command="{Binding StopBrokerCommand}" />
+        <TextBlock Grid.Column="2" x:Name="BrokerStateTextBlock" Text="{Binding IsBrokerRunning, StringFormat=Running: {0}}" VerticalAlignment="Center" Classes="caption" />
+      </Grid>
+      <controls:UserPropertiesEditor ItemsSource="{Binding Connection.UserProperties}" AddCommand="{Binding AddConnectionUserPropertyCommand}" RemoveCommand="{Binding RemoveConnectionUserPropertyCommand}" />
+    </StackPanel>
+  </Border>
+</UserControl>

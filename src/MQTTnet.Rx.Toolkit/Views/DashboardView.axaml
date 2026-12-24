@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:cc="clr-namespace:CrissCross.Avalonia.UI.Controls;assembly=CrissCross.Avalonia.UI" xmlns:controls="clr-namespace:MQTTnet.Rx.Toolkit.Controls" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" x:Class="MQTTnet.Rx.Toolkit.Views.DashboardView" x:DataType="vm:MainWindowViewModel">
+  <Grid RowDefinitions="Auto,*" RowSpacing="12">
+    <StackPanel Orientation="Horizontal" Spacing="10">
+      <cc:Button Content="Add selected topic" x:Name="AddSelectedTopicDashboardTileCommandButton" Command="{Binding AddSelectedTopicDashboardTileCommand}" />
+      <cc:Button Content="Save layout" x:Name="SaveDashboardLayoutCommandButton" Command="{Binding SaveDashboardLayoutCommand}" />
+      <TextBlock Text="Choose a topic in Topics, or enter one in Publish." VerticalAlignment="Center" />
+    </StackPanel>
+    <ScrollViewer Grid.Row="1">
+      <ItemsControl x:Name="DashboardTilesItemsControl" ItemsSource="{Binding DashboardTiles}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:DashboardTileViewModel">
+            <controls:DashboardTileView />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

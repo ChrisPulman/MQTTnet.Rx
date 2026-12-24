@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:cc="clr-namespace:CrissCross.Avalonia.UI.Controls;assembly=CrissCross.Avalonia.UI" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" x:Class="MQTTnet.Rx.Toolkit.Views.AuthenticationSection" x:DataType="vm:MainWindowViewModel">
+  <Border Classes="panel">
+    <Expander Header="Enhanced Authentication Exchange" HorizontalAlignment="Stretch">
+      <StackPanel Spacing="8">
+        <TextBlock Text="Configure ordered challenge responses before connecting, or send an exchange on the current connection." TextWrapping="Wrap" Classes="caption" />
+        <TextBlock Text="Authentication data" Classes="caption" />
+        <TextBox x:Name="AuthenticationStepDataEditor" AcceptsReturn="True" MinHeight="64" Text="{Binding Connection.EnhancedAuthenticationStepData}" />
+        <TextBlock Text="Data encoding" Classes="caption" />
+        <ComboBox x:Name="AuthenticationStepFormatSelector" ItemsSource="{Binding Connection.PayloadFormats}" SelectedItem="{Binding Connection.EnhancedAuthenticationStepDataFormat, Mode=TwoWay}" />
+        <TextBlock Text="Reason" Classes="caption" />
+        <TextBox x:Name="AuthenticationStepReasonEditor" Text="{Binding Connection.EnhancedAuthenticationStepReason}" />
+        <TextBlock Text="Reason code (sent live, or expected challenge when adding a step)" Classes="caption" TextWrapping="Wrap" />
+        <ComboBox x:Name="AuthenticationReasonCodeSelector" ItemsSource="{Binding Connection.AuthenticationReasonCodes}" SelectedItem="{Binding Connection.EnhancedAuthenticationStepReasonCode, Mode=TwoWay}" />
+        <WrapPanel>
+          <cc:Button x:Name="AddAuthenticationStepButton" Content="Add response step" Margin="0,0,8,8" Command="{Binding AddEnhancedAuthenticationStepCommand}" />
+          <cc:Button x:Name="SendAuthenticationExchangeButton" Content="Send exchange" Margin="0,0,0,8" Command="{Binding SendEnhancedAuthenticationExchangeCommand}" />
+        </WrapPanel>
+        <ItemsControl x:Name="AuthenticationStepsItemsControl" ItemsSource="{Binding Connection.EnhancedAuthenticationSteps}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Classes="panel" Margin="0,0,0,8">
+                <StackPanel Spacing="5">
+                  <TextBlock Text="Response data" Classes="caption" />
+                  <TextBox Text="{Binding Data}" AcceptsReturn="True" />
+                  <ComboBox ItemsSource="{Binding PayloadFormats}" SelectedItem="{Binding DataFormat}" />
+                  <TextBlock Text="Response reason" Classes="caption" />
+                  <TextBox Text="{Binding Reason}" />
+                  <TextBlock Text="Expected challenge reason code" Classes="caption" />
+                  <ComboBox ItemsSource="{Binding ReasonCodes}" SelectedItem="{Binding ReasonCode}" />
+                  <cc:Button Content="Remove step" Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).RemoveEnhancedAuthenticationStepCommand}" CommandParameter="{Binding}" />
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Expander>
+  </Border>
+</UserControl>

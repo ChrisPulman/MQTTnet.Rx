@@ -1,0 +1,13 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" xmlns:views="clr-namespace:MQTTnet.Rx.Toolkit.Views" x:Class="MQTTnet.Rx.Toolkit.Views.ConnectionPanel" x:DataType="vm:MainWindowViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="12">
+      <views:ConnectionSection />
+      <views:ClientOptionsSection />
+      <views:TransportSection />
+      <views:SecuritySection />
+      <views:LastWillSection />
+      <views:AuthenticationSection />
+      <views:SubscriptionSection />
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
