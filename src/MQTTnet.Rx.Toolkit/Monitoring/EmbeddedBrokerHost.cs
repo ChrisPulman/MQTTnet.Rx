@@ -6,7 +6,10 @@ using System.Net;
 using System.Net.Sockets;
 using MQTTnet.Diagnostics.PacketInspection;
 using MQTTnet.Rx.Server;
+using MQTTnet.Rx.Toolkit.Hosting;
 using MQTTnet.Rx.Toolkit.Models;
+using MQTTnet.Rx.Toolkit.Security;
+using MQTTnet.Rx.Toolkit.SystemTopics;
 using MQTTnet.Server;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
@@ -30,11 +33,14 @@ internal sealed class EmbeddedBrokerHost(SessionOutputs outputs) : IDisposable
     /// <summary>Publishes the running broker after each start and stop.</summary>
     private readonly SerializedSignal<EmbeddedBroker?> _changes = new(new BehaviorSignal<EmbeddedBroker?>(null));
 
-    /// <summary>Stores the event subscriptions of the running broker.</summary>
-    private readonly MultipleDisposable _subscriptions = [];
+    /// <summary>Stores the server certificate of the running broker.</summary>
+    private CertificateSet? _certificates;
 
     /// <summary>Completes when the watched client has left the broker.</summary>
     private TaskCompletionSource? _departure;
+
+    /// <summary>Stops the running broker and saves its retained messages.</summary>
+    private MqttServerSession? _session;
 
     /// <summary>Stores the client identifier watched by <see cref="_departure"/>.</summary>
     private string? _watchedClientId;
@@ -48,9 +54,9 @@ internal sealed class EmbeddedBrokerHost(SessionOutputs outputs) : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
+        _certificates?.Dispose();
         _changes.OnCompleted();
         _changes.Dispose();
-        _subscriptions.Dispose();
     }
 
     /// <summary>Gets the IPv6 address that matches a bind scope.</summary>
@@ -70,28 +76,46 @@ internal sealed class EmbeddedBrokerHost(SessionOutputs outputs) : IDisposable
     /// <returns>The asynchronous start.</returns>
     internal async Task StartAsync(EmbeddedBrokerOptions options)
     {
-        var builder = new MqttServerOptionsBuilder()
-            .WithDefaultEndpoint()
-            .WithDefaultEndpointPort(options.Port)
-            .WithDefaultEndpointBoundIPAddress(options.Scope == BrokerBindScope.Loopback ? IPAddress.Loopback : IPAddress.Any)
-            .WithDefaultEndpointBoundIPV6Address(GetIPv6Address(options.Scope, Socket.OSSupportsIPv6));
-        options.Configure?.Invoke(builder);
-        var server = new MqttServerFactory().CreateMqttServer(builder.Build());
+        BrokerMonitor? monitor = null;
+        var certificates = new CertificateSet();
+        var started = new TaskCompletionSource<MqttServerSession>(TaskCreationOptions.RunContinuationsAsynchronously);
+        MqttServerSession session;
         try
         {
-            Hook(server);
-            options.Prepare?.Invoke(server);
-            await server.StartAsync().ConfigureAwait(false);
+            var lifetime = new MqttServerLifetimeOptions
+            {
+                ConfigureBeforeStart = server =>
+                {
+                    MultipleDisposable resources = [];
+                    Hook(server, resources);
+                    options.Prepare?.Invoke(server);
+                    var services = new BrokerServices(server, options.Settings, outputs);
+                    monitor = services.Monitor;
+                    resources.Add(services);
+                    return resources;
+                },
+                Logger = new BrokerLogger(outputs),
+                RetainedMessageStore = options.Settings.RetainedMessageFile is { } path ? new FileMqttRetainedMessageStore(path) : null,
+            };
+            _ = Create.MqttServer(builder => options.Build(builder, certificates, Socket.OSSupportsIPv6), lifetime)
+                .SubscribePrimitives(item => started.SetResult(item.Disposable), started.SetException);
+            session = await started.Task.ConfigureAwait(false);
         }
         catch
         {
-            _subscriptions.Clear();
-            server.Dispose();
+            certificates.Dispose();
             throw;
         }
 
-        Current = new(server, options, outputs.Now);
-        outputs.Write(ToolkitLogLevel.Info, LogSource, $"Embedded MQTTnet.Rx.Server started on port {options.Port}.");
+        _certificates = certificates;
+        _session = session;
+        Current = new(session.Server, options, outputs.Now) { Monitor = monitor };
+        outputs.Write(ToolkitLogLevel.Info, LogSource, $"Embedded MQTTnet.Rx.Server started on {options.Describe()}.");
+        if (options.GetExposureWarning() is { } warning)
+        {
+            outputs.Write(ToolkitLogLevel.Warning, LogSource, warning);
+        }
+
         _changes.OnNext(Current);
     }
 
@@ -109,11 +133,11 @@ internal sealed class EmbeddedBrokerHost(SessionOutputs outputs) : IDisposable
         _changes.OnNext(null);
         try
         {
-            await broker.Server.StopAsync(new()).WaitAsync(cancellationToken).ConfigureAwait(false);
+            await _session!.DisposeAsync().AsTask().WaitAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
         {
-            _subscriptions.Clear();
+            _certificates!.Dispose();
             broker.Server.Dispose();
             _ = _departure?.TrySetResult();
         }
@@ -133,8 +157,8 @@ internal sealed class EmbeddedBrokerHost(SessionOutputs outputs) : IDisposable
 
         return tcp.RemoteEndpoint switch
         {
-            IPEndPoint endpoint => endpoint.Port == broker.Options.Port && IPAddress.IsLoopback(endpoint.Address),
-            DnsEndPoint endpoint => endpoint.Port == broker.Options.Port && IsLoopbackName(endpoint.Host),
+            IPEndPoint endpoint => broker.Options.Uses(endpoint.Port) && IPAddress.IsLoopback(endpoint.Address),
+            DnsEndPoint endpoint => broker.Options.Uses(endpoint.Port) && IsLoopbackName(endpoint.Host),
             _ => false,
         };
     }
@@ -167,20 +191,24 @@ internal sealed class EmbeddedBrokerHost(SessionOutputs outputs) : IDisposable
 
     /// <summary>Connects the server events to the session outputs.</summary>
     /// <param name="server">The server that is about to start.</param>
-    private void Hook(MqttServer server)
+    /// <param name="resources">Receives the event subscriptions.</param>
+    private void Hook(MqttServer server, MultipleDisposable resources)
     {
-        _subscriptions.Add(server.InterceptingPublish().SubscribePrimitives(args => outputs.ReportMessage(new(
-            outputs.Snapshot(args.ApplicationMessage, MessageSource),
-            MessageOrigin.Broker,
-            args.ClientId,
-            args.UserName))));
-        _subscriptions.Add(server.InterceptingInboundPacket().SubscribePrimitives(args =>
+        resources.Add(server.InterceptingPublish().SubscribePrimitives(args =>
+        {
+            // The system topics of the Toolkit are no traffic of a client.
+            if (args.ClientId != SystemTopicPublisher.SenderId)
+            {
+                outputs.ReportMessage(new(outputs.Snapshot(args.ApplicationMessage, MessageSource), MessageOrigin.Broker, args.ClientId, args.UserName));
+            }
+        }));
+        resources.Add(server.InterceptingInboundPacket().SubscribePrimitives(args =>
             outputs.BrokerPackets.OnNext(new(outputs.Now, MqttPacketFlowDirection.Inbound, args.ClientId, args.Packet))));
-        _subscriptions.Add(server.InterceptingOutboundPacket().SubscribePrimitives(args =>
+        resources.Add(server.InterceptingOutboundPacket().SubscribePrimitives(args =>
             outputs.BrokerPackets.OnNext(new(outputs.Now, MqttPacketFlowDirection.Outbound, args.ClientId, args.Packet))));
-        _subscriptions.Add(server.ClientConnected().SubscribePrimitives(args =>
+        resources.Add(server.ClientConnected().SubscribePrimitives(args =>
             outputs.Write(ToolkitLogLevel.Info, ServerSource, $"Client connected: {args.ClientId}.")));
-        _subscriptions.Add(server.ClientDisconnected().SubscribePrimitives(args =>
+        resources.Add(server.ClientDisconnected().SubscribePrimitives(args =>
         {
             outputs.Write(ToolkitLogLevel.Info, ServerSource, $"Client disconnected: {args.ClientId}.");
             if (string.Equals(args.ClientId, _watchedClientId, StringComparison.Ordinal))
@@ -188,7 +216,7 @@ internal sealed class EmbeddedBrokerHost(SessionOutputs outputs) : IDisposable
                 _ = _departure?.TrySetResult();
             }
         }));
-        _subscriptions.Add(server.InterceptingSubscription().SubscribePrimitives(args =>
+        resources.Add(server.InterceptingSubscription().SubscribePrimitives(args =>
             outputs.Write(ToolkitLogLevel.Info, ServerSource, $"Subscription requested by {args.ClientId}: {args.TopicFilter.Topic}.")));
     }
 }

@@ -38,6 +38,9 @@ internal sealed class SessionOutputs : IDisposable
     /// <summary>Gets the application messages.</summary>
     internal SerializedSignal<ObservedMessage> Messages { get; } = new();
 
+    /// <summary>Gets the clock used for timestamps.</summary>
+    internal TimeProvider TimeProvider => _timeProvider;
+
     /// <summary>Gets the detected topic and payload problems.</summary>
     internal SerializedSignal<TopicIssue> TopicIssues { get; } = new();
 

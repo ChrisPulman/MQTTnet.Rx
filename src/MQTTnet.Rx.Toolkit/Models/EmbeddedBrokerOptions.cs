@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using MQTTnet.Rx.Toolkit.Hosting;
 using MQTTnet.Server;
 
 namespace MQTTnet.Rx.Toolkit.Models;
@@ -17,4 +18,7 @@ internal sealed record EmbeddedBrokerOptions(
 {
     /// <summary>Gets the callback that attaches event handlers before the first client can connect.</summary>
     public Action<MqttServer>? Prepare { get; init; }
+
+    /// <summary>Gets the optional settings.</summary>
+    public BrokerSettings Settings { get; init; } = new();
 }
