@@ -32,6 +32,7 @@ internal sealed partial class MqttToolkitSessionService
     /// <param name="cancellationToken">Cancels waiting for the session lifecycle gate.</param>
     /// <returns>The asynchronous startup operation.</returns>
     /// <exception cref="InvalidOperationException">Thrown when <c>!client.IsConnected</c>.</exception>
+    /// <exception cref="PlatformNotSupportedException">Thrown by the portable build, which has no ADS driver.</exception>
     internal async Task StartTwinCatBridgeAsync(TwinCatBridgeViewModel configuration, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(configuration);

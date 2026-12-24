@@ -2,14 +2,14 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <IOTDriverVersion>2.1.0</IOTDriverVersion>
-    <RxUIPrimitivesVersion>11.1.0</RxUIPrimitivesVersion>
-    <RoslynAnalysersVersion>5.6.1</RoslynAnalysersVersion>
+    <RxUIPrimitivesVersion>11.2.0</RxUIPrimitivesVersion>
+    <RoslynAnalysersVersion>5.6.2</RoslynAnalysersVersion>
     <MQTTnetVersion>5.2.0.1603</MQTTnetVersion>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageVersion Include="Avalonia.Desktop" Version="12.2.1" />
-    <PackageVersion Include="Avalonia.Headless" Version="12.2.1" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageVersion Include="Avalonia.Headless" Version="12.2.2" />
     <PackageVersion Include="Avalonia.Controls.DataGrid" Version="12.1.2" />
     <PackageVersion Include="CrissCross.Avalonia.UI" Version="6.1.0" />
     <PackageVersion Include="ConsoleMenu-simple" Version="2.7.0" />
@@ -51,6 +51,7 @@
     <PackageVersion Include="StyleSharp.Analyzers" Version="$(RoslynAnalysersVersion)" />
     <PackageVersion Include="System.Reactive" Version="7.0.0" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.1" />
-    <PackageVersion Include="TUnit" Version="1.92.1" />
+    <PackageVersion Include="TUnit" Version="1.95.10" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 </Project>

@@ -16,6 +16,7 @@ internal sealed partial class MainWindowViewModel
     /// <summary>Reports configuration unavailability in a portable build.</summary>
     /// <param name="cancellationToken">The command cancellation token.</param>
     /// <returns>A task representing the unsupported operation.</returns>
+    /// <exception cref="PlatformNotSupportedException">Always thrown because the portable build has no ADS driver.</exception>
     private static Task UnsupportedTwinCatConfiguration(CancellationToken cancellationToken) =>
         throw new PlatformNotSupportedException("TwinCAT configuration requires the Windows Toolkit build.");
 #endif

@@ -57,11 +57,10 @@ internal sealed partial class TwinCatBridgeViewModel : ViewModelBase
     private string _configurationJson = string.Empty;
 
     /// <summary>Gets whether this build supports the Windows ADS driver.</summary>
-    public bool IsSupported { get; } =
 #if WINDOWS
-        true;
+    public bool IsSupported { get; } = true;
 #else
-        false;
+    public bool IsSupported { get; }
 #endif
 
     /// <summary>Gets the available MQTT delivery qualities.</summary>
