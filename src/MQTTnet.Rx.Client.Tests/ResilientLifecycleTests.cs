@@ -354,6 +354,58 @@ public sealed class ResilientLifecycleTests
         await Assert.That(operation.StopToken.IsCancellationRequested).IsFalse();
     }
 
+    /// <summary>A message handler can stop or dispose a client that is connected to a real server.</summary>
+    /// <param name="disposes">Whether the handler disposes the client.</param>
+    /// <returns>The test task.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task MessageHandler_EndsAClientWithARealConnectionAsync(bool disposes)
+    {
+        await using var broker = await LiveMqttBroker.StartAsync();
+        _ = await broker.ConnectClientsAsync();
+        var client = Support.CreateClient(new MqttClientFactory().CreateMqttClient());
+        var ended = Support.CreateSignal();
+        var disconnected = Support.CreateSignal();
+        var subscribed = Support.CreateSignal();
+        broker.Server.ClientDisconnectedAsync += _ => CompleteAsync(disconnected);
+        client.SubscriptionsChangedEvent += (_, _) => subscribed.TrySetResult();
+        using var registration = client.RegisterApplicationMessageReceivedHandler(async (_, _) =>
+        {
+            if (disposes)
+            {
+                client.Dispose();
+            }
+            else
+            {
+                await client.StopAsync();
+            }
+
+            ended.SetResult();
+        });
+
+        await client.StartAsync(new ResilientMqttClientOptionsBuilder().WithClientOptions(options => options.WithTcpServer("127.0.0.1", broker.Port)).Build());
+        await client.SubscribeAsync([new() { Topic = Topic }]);
+        await subscribed.Task.WaitAsync(Support.OperationTimeout);
+        _ = await broker.BridgeClient.PublishAsync(new() { Topic = Topic });
+        await ended.Task.WaitAsync(Support.OperationTimeout);
+        await disconnected.Task.WaitAsync(Support.OperationTimeout);
+        await Support.WaitUntilAsync(() => !client.IsStarted);
+        var isConnected = client.IsConnected;
+        client.Dispose();
+
+        await Assert.That(isConnected).IsFalse();
+    }
+
+    /// <summary>Completes a signal in an event handler.</summary>
+    /// <param name="signal">The signal.</param>
+    /// <returns>A completed task.</returns>
+    private static Task CompleteAsync(TaskCompletionSource signal)
+    {
+        _ = signal.TrySetResult();
+        return Task.CompletedTask;
+    }
+
     /// <summary>Scripts the transport so that a callback is raised.</summary>
     /// <param name="transport">The scripted transport.</param>
     /// <param name="callback">The callback name.</param>

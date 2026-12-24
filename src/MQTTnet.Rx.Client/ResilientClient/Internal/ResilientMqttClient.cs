@@ -106,7 +106,7 @@ internal sealed partial class ResilientMqttClient : Disposable, IResilientMqttCl
     public IMqttClient InternalClient { get; }
 
     /// <summary>Gets a value indicating whether the client is currently connected.</summary>
-    public bool IsConnected => InternalClient.IsConnected;
+    public bool IsConnected => !IsDisposed && InternalClient.IsConnected;
 
     /// <summary>Gets a value indicating whether the client is started and keeps its connection.</summary>
     public bool IsStarted => _isStarted;
