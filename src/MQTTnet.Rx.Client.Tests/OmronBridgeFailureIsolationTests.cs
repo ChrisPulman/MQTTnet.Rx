@@ -282,6 +282,50 @@ public sealed class OmronBridgeFailureIsolationTests
         await Assert.That(client.PublishedMessages.Count).IsEqualTo(1);
     }
 
+    /// <summary>Verifies a tag value that does not fit the requested type is traced and later values are published.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SingleTagPublish_UnconvertibleValue_IsTracedAndNextValueIsPublishedAsync()
+    {
+        const string textTagName = "Isolation.Text";
+        using var trace = BridgeTraceRecorder.Start();
+        using var simulator = CreateSimulator();
+        simulator.Seed(new(textTagName, "D412[4]"), BadPayload);
+        using var client = new MockMqttClient();
+        using var resilient = new MockResilientMqttClient();
+        var tag = new LogicalTagKey<int>(textTagName);
+
+        using var subscription = await Task.Run(() => Signal.Emit<IMqttClient>(client)
+            .PublishOmronPlcTag(Topic, tag, simulator)
+            .Subscribe(static _ => { })).WaitAsync(Timeout);
+        using var resilientSubscription = await Task.Run(() => Signal.Emit<IResilientMqttClient>(resilient)
+            .PublishOmronPlcTag(Topic, tag, simulator)
+            .Subscribe(static _ => { })).WaitAsync(Timeout);
+        await simulator.WriteValueAsync(new(textTagName), ToPayload(SecondValue), CancellationToken.None);
+        await WaitUntilAsync(() => client.PublishedMessages.Count > 0);
+
+        await Assert.That(client.PublishedMessages[0].ConvertPayloadToString()).IsEqualTo(ToPayload(SecondValue));
+        await Assert.That(trace.Contains("Omron tag value could not be formatted")).IsTrue();
+    }
+
+    /// <summary>Verifies a tag that was not read yet is published with the default value of its type.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task SingleTagPublish_UnreadTag_PublishesDefaultValueAsync()
+    {
+        const string unreadTagName = "Isolation.Unread";
+        using var simulator = CreateSimulator();
+        simulator.AddUpdateTagItem<int>(new(unreadTagName, "D416"));
+        using var client = new MockMqttClient();
+
+        using var subscription = Signal.Emit<IMqttClient>(client)
+            .PublishOmronPlcTag(Topic, new LogicalTagKey<int>(unreadTagName), simulator)
+            .Subscribe(static _ => { });
+        await WaitUntilAsync(() => client.PublishedMessages.Count > 0);
+
+        await Assert.That(client.PublishedMessages[0].ConvertPayloadToString()).IsEqualTo("0");
+    }
+
     /// <summary>Asserts one single-tag bridge reports two failures and then writes the next payload.</summary>
     /// <param name="subscribe">Starts the bridge with a topic, a PLC, and an error callback.</param>
     /// <param name="send">Simulates one received message.</param>

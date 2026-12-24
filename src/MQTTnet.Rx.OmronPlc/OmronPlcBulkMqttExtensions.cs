@@ -14,6 +14,9 @@ namespace MQTTnet.Rx.OmronPlc;
 /// <summary>Provides MQTT bridges for Omron logical-tag bulk operations.</summary>
 public static class OmronPlcBulkMqttExtensions
 {
+    /// <summary>Formats values for overloads without a caller-supplied formatter.</summary>
+    private static readonly Func<LogicalTagValue, string> DefaultFormatter = FormatLogicalTagValue;
+
     /// <summary>Provides Omron logical-tag bulk bridges for MQTT client sequences.</summary>
     /// <param name="client">The MQTT client sequence.</param>
     extension(IObservable<IMqttClient> client)
@@ -28,7 +31,7 @@ public static class OmronPlcBulkMqttExtensions
             string topic,
             OmronLogicalTagClient logicalTags,
             params string[] tagNames) =>
-            client.PublishOmronLogicalTags(topic, logicalTags, FormatLogicalTagValue, tagNames);
+            client.PublishOmronLogicalTags(topic, logicalTags, DefaultFormatter, tagNames);
 
         /// <summary>Publishes observed Omron logical-tag values for many tags.</summary>
         /// <param name="topic">The MQTT topic that receives logical tag payloads.</param>
@@ -45,7 +48,7 @@ public static class OmronPlcBulkMqttExtensions
             params string[] tagNames)
         {
             ValidatePublish(client, topic, logicalTags, payloadFormatter, tagNames);
-            return client.PublishMessage(ToMessages(logicalTags.ObserveMany(tagNames), topic, payloadFormatter));
+            return client.PublishMessage(OmronBridgeMessages.Create(logicalTags.ObserveMany(tagNames), topic, payloadFormatter));
         }
 
         /// <summary>Writes MQTT payloads to multiple Omron logical tags.</summary>
@@ -108,7 +111,7 @@ public static class OmronPlcBulkMqttExtensions
             ArgumentException.ThrowIfNullOrWhiteSpace(topic);
             ArgumentNullException.ThrowIfNull(logicalTags);
             ValidateNames(tagNames);
-            return client.PublishMessage(ToMessages(logicalTags.ObserveMany(tagNames), topic, FormatLogicalTagValue));
+            return client.PublishMessage(OmronBridgeMessages.Create(logicalTags.ObserveMany(tagNames), topic, DefaultFormatter));
         }
 
         /// <summary>Publishes observed Omron logical-tag values for many tags.</summary>
@@ -126,7 +129,7 @@ public static class OmronPlcBulkMqttExtensions
             params string[] tagNames)
         {
             ValidatePublish(client, topic, logicalTags, payloadFormatter, tagNames);
-            return client.PublishMessage(ToMessages(logicalTags.ObserveMany(tagNames), topic, payloadFormatter));
+            return client.PublishMessage(OmronBridgeMessages.Create(logicalTags.ObserveMany(tagNames), topic, payloadFormatter));
         }
 
         /// <summary>Writes MQTT payloads to multiple Omron logical tags.</summary>
@@ -314,32 +317,6 @@ public static class OmronPlcBulkMqttExtensions
         /// <returns>The invariant payload.</returns>
         internal string FormatLogicalTagValue() => Convert.ToString(value.Value, CultureInfo.InvariantCulture) ?? string.Empty;
     }
-
-    /// <summary>Pairs each formatted value with its topic and skips values that cannot be formatted.</summary>
-    /// <param name="values">The observed logical tag values.</param>
-    /// <param name="topic">The MQTT topic.</param>
-    /// <param name="payloadFormatter">The payload formatter.</param>
-    /// <returns>The messages to publish.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IObservable<(string Topic, string Payload)> ToMessages(
-        IObservable<LogicalTagValue> values,
-        string topic,
-        Func<LogicalTagValue, string> payloadFormatter) =>
-        values
-            .Select(value =>
-            {
-                try
-                {
-                    return (Formatted: true, Payload: payloadFormatter(value));
-                }
-                catch (Exception error)
-                {
-                    OmronBridgeDiagnostics.Report(null, OmronBridgeDiagnostics.FormatFailure, error);
-                    return (Formatted: false, Payload: string.Empty);
-                }
-            })
-            .Where(static result => result.Formatted)
-            .Select(result => (topic, result.Payload));
 
     /// <summary>Validates logical publish arguments.</summary>
     /// <typeparam name="TClient">The MQTT client type.</typeparam>

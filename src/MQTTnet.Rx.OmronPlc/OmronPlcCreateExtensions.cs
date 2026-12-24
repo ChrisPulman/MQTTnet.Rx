@@ -45,8 +45,7 @@ public static class OmronPlcCreateExtensions
         {
             Validate(client, topic, tag, plc);
 
-            return client.PublishMessage(
-                plc.Observe(tag).Select(value => (topic, Payload: ToPayload(value))));
+            return client.PublishMessage(CreateMessages(topic, tag, plc));
         }
 
         /// <summary>Writes MQTT payloads to a typed Omron PLC tag.</summary>
@@ -120,8 +119,7 @@ public static class OmronPlcCreateExtensions
         {
             Validate(client, topic, tag, plc);
 
-            return client.PublishMessage(
-                plc.Observe(tag).Select(value => (topic, Payload: ToPayload(value))));
+            return client.PublishMessage(CreateMessages(topic, tag, plc));
         }
 
         /// <summary>Writes MQTT payloads to a typed Omron PLC tag.</summary>
@@ -175,6 +173,34 @@ public static class OmronPlcCreateExtensions
                 .Subscribe(new OmronWriteObserver<T>(plc, tag, payloadFactory, onError));
         }
     }
+
+    /// <summary>Observes a tag and creates one MQTT message for each value of the requested type.</summary>
+    /// <typeparam name="T">The registered PLC tag value type.</typeparam>
+    /// <param name="topic">The MQTT topic that receives tag values.</param>
+    /// <param name="tag">The typed logical key of the registered Omron tag.</param>
+    /// <param name="plc">The PLC facade.</param>
+    /// <returns>The messages to publish.</returns>
+    /// <remarks>The tag is observed untyped, so a value that cannot be converted fails on its own.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<(string Topic, string Payload)> CreateMessages<T>(
+        string topic,
+        LogicalTagKey<T> tag,
+        IOmronPlcRx plc) =>
+        OmronBridgeMessages.Create(
+            plc.Observe(new LogicalTagKey<object>(tag.Name)),
+            topic,
+            static value => ToPayload(ConvertValue<T>(value)));
+
+    /// <summary>Converts an observed value to the requested type.</summary>
+    /// <typeparam name="T">The requested value type.</typeparam>
+    /// <param name="value">The observed value.</param>
+    /// <returns>The typed value, or the default value when nothing was read yet.</returns>
+    private static T? ConvertValue<T>(object? value) => value switch
+    {
+        null => default,
+        T typed => typed,
+        _ => (T)Convert.ChangeType(value, typeof(T), CultureInfo.InvariantCulture),
+    };
 
     /// <summary>Validates common publish and subscription arguments.</summary>
     /// <typeparam name="TClient">The observable client value type.</typeparam>
