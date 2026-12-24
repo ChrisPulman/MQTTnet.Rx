@@ -270,6 +270,7 @@ internal sealed partial class ResilientMqttClient
     private async Task HandleApplicationMessageReceivedAsync(
         MqttApplicationMessageReceivedEventArgs args)
     {
+        _ = TopicAliasResolver.For(InternalClient).Resolve(args);
         ApplicationMessageReceivedEvent?.Invoke(this, args);
         if (!_applicationMessageReceivedEvent.HasHandlers)
         {
