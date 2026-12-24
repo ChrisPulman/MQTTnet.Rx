@@ -2,7 +2,6 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using MQTTnet.Rx.Client;
 using MQTTnet.Rx.Toolkit.Models;
 using MQTTnet.Rx.Toolkit.Monitoring;
 using MQTTnet.Rx.Toolkit.ViewModels;
@@ -42,9 +41,6 @@ internal interface IToolkitSession : IDisposable, IAsyncDisposable
     /// <summary>Gets the subscriptions requested since the client connected.</summary>
     SubscriptionRegistry Subscriptions { get; }
 
-    /// <summary>Gets the topic and payload problems found in observed messages.</summary>
-    IObservable<TopicIssue> TopicIssues { get; }
-
     /// <summary>Closes the current connection and opens another one.</summary>
     /// <param name="request">The requested connection.</param>
     /// <param name="cancellationToken">Cancels the attempt.</param>
@@ -70,6 +66,13 @@ internal interface IToolkitSession : IDisposable, IAsyncDisposable
     /// <returns>The broker's answer.</returns>
     /// <exception cref="InvalidOperationException">No connection has been opened, or the broker refused the message.</exception>
     Task<MqttClientPublishResult> PublishAsync(MqttApplicationMessage message, CancellationToken cancellationToken);
+
+    /// <summary>Publishes one of many messages, such as those of a replay. The log receives no entry.</summary>
+    /// <param name="message">The message.</param>
+    /// <param name="cancellationToken">Cancels the exchange.</param>
+    /// <returns>The broker's answer.</returns>
+    /// <exception cref="InvalidOperationException">No connection has been opened, or the broker refused the message.</exception>
+    Task<MqttClientPublishResult> PublishWithoutLogAsync(MqttApplicationMessage message, CancellationToken cancellationToken);
 
     /// <summary>Sends enhanced-authentication data on the open connection.</summary>
     /// <param name="step">The data to send.</param>

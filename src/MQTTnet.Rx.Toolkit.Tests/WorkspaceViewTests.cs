@@ -6,7 +6,6 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using MQTTnet.Protocol;
-using MQTTnet.Rx.Client;
 using MQTTnet.Rx.Toolkit.Controls;
 using MQTTnet.Rx.Toolkit.Models;
 using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
@@ -40,13 +39,14 @@ public sealed class WorkspaceViewTests
         model.Connection.EnhancedAuthenticationSteps.Add(new() { Data = "response" });
         _ = host.Session.Subscriptions.Store(new(Topic, MqttQualityOfServiceLevel.AtLeastOnce), MqttClientSubscribeResultCode.GrantedQoS1);
         host.Session.Outputs.Write(ToolkitLogLevel.Info, "Test", "entry");
-        host.Session.Outputs.TopicIssues.OnNext(new(DateTimeOffset.UnixEpoch, Topic, TopicIssueKind.LeadingSlash, "detail"));
         host.Session.Outputs.ReportMessage(new(
             host.Session.Outputs.Snapshot(new MqttApplicationMessageBuilder().WithTopic(Topic).WithPayload("42").Build(), "Client received"),
             MessageOrigin.Client,
             null,
             null));
-        model.SelectedMessage = model.Messages[0];
+        host.Session.Outputs.ReportMessage(MessageSamples.Observe("/plant", "1"));
+        model.History.Refresh();
+        model.History.Selected = model.History.Rows[0];
         model.DashboardTiles.Add(new(Topic, static _ => Task.CompletedTask, static _ => { }, static (_, _) => { }));
         var window = new MainWindow { ViewModel = model };
         window.Show();

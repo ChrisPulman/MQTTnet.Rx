@@ -22,17 +22,14 @@ public sealed partial class MainWindowViewModelTests
     /// <summary>Stores the broker operation deadline in seconds.</summary>
     private const int IntegrationTimeoutSeconds = 15;
 
-    /// <summary>Stores the configured retained message and issue bound.</summary>
-    private const int MessageLimit = 500;
-
     /// <summary>Stores the configured retained log bound.</summary>
     private const int LogLimit = 800;
 
-    /// <summary>Stores the broker and client observation count for one publication.</summary>
+    /// <summary>Stores the number of records of one publication, which the broker and the client both see.</summary>
     private const int ObservationPairCount = 2;
 
-    /// <summary>Stores the observation count after two matching publications.</summary>
-    private const int TwoPublishObservationCount = 4;
+    /// <summary>Stores the number of records of two publications.</summary>
+    private const int TwoPublicationCount = 4;
 
     /// <summary>Stores the initial gauge telemetry.</summary>
     private const int InitialTelemetryValue = 41;
@@ -78,10 +75,10 @@ public sealed partial class MainWindowViewModelTests
         await Assert.That(model.Status).IsEqualTo("Disconnect complete");
     }
 
-    /// <summary>Checks search filters affect the message list while topics and dashboard continue observing traffic.</summary>
+    /// <summary>Checks that a filter hides messages while topics and dashboard continue observing traffic.</summary>
     /// <returns>The asynchronous assertions.</returns>
     [Test]
-    public async Task BrokerTrafficUpdatesDashboardAndTopicsBeforeApplyingSearchAsync()
+    public async Task BrokerTrafficUpdatesDashboardAndTopicsBehindFilterAsync()
     {
         var directory = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         var pending = new ConcurrentQueue<Action>();
@@ -105,9 +102,9 @@ public sealed partial class MainWindowViewModelTests
             DrainUi(pending);
             await Assert.That(model.IsConnected).IsTrue();
             await Assert.That(model.Status).IsEqualTo("Connect complete");
-            await AssertSearchBehaviorAsync(model, service, delivered.Reader, pending, timeout.Token);
+            await AssertFilterBehaviorAsync(model, service, delivered.Reader, pending, timeout.Token);
             model.Publisher.Topic = "plant/connected";
-            model.SelectedMessage = null;
+            model.History.Selected = null;
             await model.AddSelectedTopicDashboardTileCommand.Execute().FirstAsync();
             DrainUi(pending);
             await Assert.That(model.Status).IsEqualTo("Subscribe dashboard complete");
@@ -122,8 +119,8 @@ public sealed partial class MainWindowViewModelTests
             await Assert.That(model.IsConnected).IsFalse();
             await Assert.That(model.Status).IsEqualTo("Disconnect complete");
             await model.ClearMessagesCommand.Execute().FirstAsync();
-            await Assert.That(model.Messages).IsEmpty();
-            await Assert.That(model.TopicIssues).IsEmpty();
+            await Assert.That(model.History.Rows).IsEmpty();
+            await Assert.That(model.Issues.Rows).IsEmpty();
             await Assert.That(model.Topics[0].Children).IsEmpty();
         }
         finally
@@ -135,22 +132,15 @@ public sealed partial class MainWindowViewModelTests
         }
     }
 
-    /// <summary>Checks incoming broker traffic evicts oldest entries from the retained lists.</summary>
+    /// <summary>Checks that a message of a real broker reaches the history, the issues and the bounded log.</summary>
     /// <returns>The asynchronous assertions.</returns>
     [Test]
-    public async Task BrokerEventsBoundMessagesIssuesAndLogsAsync()
+    public async Task BrokerMessageReachesHistoryIssuesAndLogsAsync()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(IntegrationTimeoutSeconds));
         var pending = new ConcurrentQueue<Action>();
         await using var service = new MqttToolkitSessionService(TimeProvider.System);
         await using var model = new MainWindowViewModel(service, TimeProvider.System, pending.Enqueue, Path.Combine(Path.GetTempPath(), Path.GetRandomFileName(), LayoutFileName));
-        var oldest = CreateMessage("old/topic", "old", PayloadFormat.Utf8Text);
-        for (var index = 0; index < MessageLimit; index++)
-        {
-            model.Messages.Add(oldest);
-            model.TopicIssues.Add(new(DateTimeOffset.UnixEpoch, "old/topic", TopicIssueKind.InvalidPayload, "old"));
-        }
-
         model.LogEntries.Clear();
         for (var index = 0; index < LogLimit; index++)
         {
@@ -162,9 +152,7 @@ public sealed partial class MainWindowViewModelTests
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         listener.Stop();
         using var connection = new ConnectionOptionsViewModel { Port = port };
-        var delivered = ObserveClientMessages(service);
-        var issues = System.Threading.Channels.Channel.CreateUnbounded<TopicIssue>();
-        using var issueSubscription = service.TopicIssues.SubscribePrimitives(issue => _ = issues.Writer.TryWrite(issue));
+        using var messages = new Recording<ObservedMessage>(service.Messages);
         await service.StartEmbeddedServerAsync(port, timeout.Token);
         await service.ConnectAsync(connection.BuildClientOptions(), timeout.Token);
         await service.SubscribeAsync("plant/#", timeout.Token);
@@ -175,49 +163,57 @@ public sealed partial class MainWindowViewModelTests
             .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce)
             .Build();
         await service.PublishAsync(invalid, timeout.Token);
-        _ = await delivered.Reader.ReadAsync(timeout.Token);
-        _ = await issues.Reader.ReadAsync(timeout.Token);
-        _ = await issues.Reader.ReadAsync(timeout.Token);
+        _ = await messages.WaitForAsync(static message => message.Origin == MessageOrigin.Broker, timeout.Token);
+        _ = await messages.WaitForAsync(static message => message.Origin == MessageOrigin.Client, timeout.Token);
         await service.DisconnectAsync(timeout.Token);
         DrainUi(pending);
-        await Assert.That(model.Messages).Count().IsEqualTo(MessageLimit);
-        await Assert.That(model.Messages[0].Topic).IsEqualTo(InvalidPayloadTopic);
-        await Assert.That(model.TopicIssues).Count().IsEqualTo(MessageLimit);
-        await Assert.That(model.TopicIssues[0].Topic).IsEqualTo(InvalidPayloadTopic);
+        model.History.Refresh();
+        model.Issues.Refresh();
+        await Assert.That(model.History.Rows).Count().IsEqualTo(ObservationPairCount);
+        await Assert.That(model.History.Rows[0].Message.Topic).IsEqualTo(InvalidPayloadTopic);
+        await Assert.That(model.Issues.Rows).Count().IsEqualTo(1);
+        await Assert.That(model.Issues.Rows[0].Data.Topic).IsEqualTo(InvalidPayloadTopic);
+        await Assert.That(model.Issues.Rows[0].Data.Count).IsEqualTo(1);
         await Assert.That(model.LogEntries).Count().IsEqualTo(LogLimit);
         await Assert.That(model.LogEntries[0].Source).IsNotEqualTo("old");
     }
 
-    /// <summary>Checks unmatched traffic still updates topics and dashboard while topic and payload searches retain matching messages.</summary>
+    /// <summary>Checks that hidden messages are kept while the tree and the dashboard show every message.</summary>
     /// <param name="model">The active Toolkit model.</param>
     /// <param name="service">The live MQTT session.</param>
     /// <param name="delivered">The client delivery reader.</param>
     /// <param name="pending">The queued UI callbacks.</param>
     /// <param name="cancellationToken">The integration timeout.</param>
-    /// <returns>The asynchronous search assertions.</returns>
-    private static async Task AssertSearchBehaviorAsync(
+    /// <returns>The asynchronous assertions.</returns>
+    private static async Task AssertFilterBehaviorAsync(
         MainWindowViewModel model,
         MqttToolkitSessionService service,
         ChannelReader<ReceivedMqttMessage> delivered,
         ConcurrentQueue<Action> pending,
         CancellationToken cancellationToken)
     {
-        model.MessageSearch = "does not match";
+        var history = model.History;
+        history.Filter.Topic = "does not match";
         await PublishAndDrainAsync(service, delivered, pending, ObservedTopic, "41", cancellationToken);
-        await Assert.That(model.Messages).IsEmpty();
-        await Assert.That(model.SelectedMessage).IsNull();
+        history.Refresh();
+        await Assert.That(history.Rows).IsEmpty();
+        await Assert.That(history.Selected).IsNull();
         await Assert.That(model.DashboardTiles[0].NumericValue).IsEqualTo(InitialTelemetryValue);
         var leaf = model.Topics[0].Children[0].Children[0];
         await Assert.That(leaf.FullTopic).IsEqualTo(ObservedTopic);
-        await Assert.That(leaf.MessageCount).IsEqualTo(ObservationPairCount);
-        model.MessageSearch = "VALUE";
-        await PublishAndDrainAsync(service, delivered, pending, ObservedTopic, "42", cancellationToken);
-        await Assert.That(model.Messages).Count().IsEqualTo(ObservationPairCount);
-        await Assert.That(model.SelectedMessage?.Payload).IsEqualTo("42");
-        model.MessageSearch = "HELLO";
+        await Assert.That(leaf.MessageCount).IsEqualTo(1);
+        history.Filter.Topic = "VALUE";
+        await Assert.That(history.Rows).Count().IsEqualTo(ObservationPairCount);
+        history.Selected = history.Rows[0];
         await PublishAndDrainAsync(service, delivered, pending, "plant/other", "hello world", cancellationToken);
-        await Assert.That(model.Messages).Count().IsEqualTo(TwoPublishObservationCount);
-        await Assert.That(model.SelectedMessage?.Payload).IsEqualTo("42");
+        history.Refresh();
+        await Assert.That(history.Rows).Count().IsEqualTo(ObservationPairCount);
+        await Assert.That(history.Selected?.Message.Payload).IsEqualTo("41");
+        history.Filter.Topic = string.Empty;
+        await Assert.That(history.Rows).Count().IsEqualTo(TwoPublicationCount);
+        history.Filter.Text = "HELLO";
+        await Assert.That(history.Rows).Count().IsEqualTo(ObservationPairCount);
+        await Assert.That(history.Selected).IsNull();
         await Assert.That(model.Topics[0].Children[0].Children).Count().IsEqualTo(ObservationPairCount);
     }
 

@@ -19,6 +19,9 @@
     <Style Selector="TextBox, ComboBox, NumericUpDown">
       <Setter Property="MinHeight" Value="32" />
     </Style>
+    <Style Selector="DataGridCell TextBlock">
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
   </Window.Styles>
   <Grid RowDefinitions="Auto,*" Background="#15191F">
     <Border Grid.Row="0" Background="#1F252D" BorderBrush="#343B46" BorderThickness="0,0,0,1" Padding="14,10">
@@ -38,6 +41,9 @@
         </TabItem>
         <TabItem Header="Publish">
           <views:PublishView />
+        </TabItem>
+        <TabItem Header="Messages" IsSelected="{Binding IsMessagesTabOpen, Mode=TwoWay}">
+          <views:MessagesView />
         </TabItem>
         <TabItem Header="Dashboard">
           <views:DashboardView />
@@ -63,8 +69,8 @@
         <TabItem Header="Diagnostics">
           <views:DiagnosticsView />
         </TabItem>
-        <TabItem Header="Errors">
-          <views:TopicIssuesView />
+        <TabItem Header="Issues">
+          <views:IssuesView />
         </TabItem>
         <TabItem Header="Log">
           <views:LogView />

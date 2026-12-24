@@ -58,6 +58,11 @@
         </StackPanel>
       </ScrollViewer>
     </Border>
-    <views:MessageDetailsView Grid.Column="1" />
+    <Border Grid.Column="1" Classes="panel">
+      <Grid RowDefinitions="Auto,*" RowSpacing="8">
+        <TextBlock Text="Selected message" FontSize="16" FontWeight="SemiBold" />
+        <views:MessageDetailsView Grid.Row="1" />
+      </Grid>
+    </Border>
   </Grid>
 </UserControl>

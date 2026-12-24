@@ -28,12 +28,14 @@ public sealed class WorkspaceMessageTests
     {
         await using var host = new ToolkitModelHost();
         Receive(host, Topic, "1");
-        await Assert.That(host.Model.SelectedMessage!.Topic).IsEqualTo(Topic);
+        host.Model.History.Refresh();
+        host.Model.History.Selected = host.Model.History.Rows[0];
+        await Assert.That(host.Model.SelectedTopicNode).IsNull();
         var node = host.Model.Topics[0].Children[0];
         host.Model.SelectedTopicNode = node;
         Receive(host, "other/value", "2");
         await Assert.That(host.Model.SelectedTopicNode).IsSameReferenceAs(node);
-        await Assert.That(host.Model.SelectedMessage).IsNull();
+        await Assert.That(host.Model.History.Selected).IsNull();
     }
 
     /// <summary>Checks that the topic tree stops growing at its limit and still counts known topics.</summary>
@@ -171,8 +173,8 @@ public sealed class WorkspaceMessageTests
     /// <param name="payload">The payload text.</param>
     /// <returns>The message.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static Client.ReceivedMqttMessage CreateMessage(ToolkitModelHost host, string topic, string payload) =>
-        host.Session.Outputs.Snapshot(new MqttApplicationMessageBuilder().WithTopic(topic).WithPayload(payload).Build(), "Client received");
+    private static ObservedMessage CreateMessage(ToolkitModelHost host, string topic, string payload) =>
+        new(host.Session.Outputs.Snapshot(new MqttApplicationMessageBuilder().WithTopic(topic).WithPayload(payload).Build(), "Client received"), MessageOrigin.Client, null, null);
 
     /// <summary>Lets the session receive a message.</summary>
     /// <param name="host">The view model and its session.</param>
@@ -180,5 +182,5 @@ public sealed class WorkspaceMessageTests
     /// <param name="payload">The payload text.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void Receive(ToolkitModelHost host, string topic, string payload) =>
-        host.Session.Outputs.ReportMessage(new(CreateMessage(host, topic, payload), MessageOrigin.Client, null, null));
+        host.Session.Outputs.ReportMessage(CreateMessage(host, topic, payload));
 }

@@ -27,21 +27,27 @@ internal sealed partial class MqttToolkitSessionService
     /// <inheritdoc/>
     public async Task<MqttClientPublishResult> PublishAsync(MqttApplicationMessage message, CancellationToken cancellationToken)
     {
+        var result = await PublishWithoutLogAsync(message, cancellationToken).ConfigureAwait(false);
+        var level = result.ReasonCode == MqttClientPublishReasonCode.NoMatchingSubscribers ? ToolkitLogLevel.Warning : ToolkitLogLevel.Info;
+        _outputs.Write(level, "Publish", $"{message.Topic} -> {MqttReasonDescriber.Describe(result.ReasonCode, result.ReasonString, result.UserProperties)}.");
+        return result;
+    }
+
+    /// <inheritdoc/>
+    public async Task<MqttClientPublishResult> PublishWithoutLogAsync(MqttApplicationMessage message, CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(message);
-        const string operation = "Publish";
         var connection = RequireConnection();
         var result = await connection.ExchangeAsync(
-            operation,
+            "Publish",
             token => connection.Client.PublishAsync(message, token),
             cancellationToken).ConfigureAwait(false);
-        var reason = MqttReasonDescriber.Describe(result.ReasonCode, result.ReasonString, result.UserProperties);
         if (!result.IsSuccess)
         {
+            var reason = MqttReasonDescriber.Describe(result.ReasonCode, result.ReasonString, result.UserProperties);
             throw new InvalidOperationException($"Publish failed for {message.Topic}: {reason}.");
         }
 
-        var level = result.ReasonCode == MqttClientPublishReasonCode.NoMatchingSubscribers ? ToolkitLogLevel.Warning : ToolkitLogLevel.Info;
-        _outputs.Write(level, operation, $"{message.Topic} -> {reason}.");
         return result;
     }
 

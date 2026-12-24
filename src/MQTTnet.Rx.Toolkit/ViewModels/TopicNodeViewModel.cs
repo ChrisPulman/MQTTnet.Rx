@@ -5,6 +5,8 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using MQTTnet.Rx.Toolkit.MessageHistory;
+using MQTTnet.Rx.Toolkit.Models;
 using ReactiveUI.SourceGenerators;
 
 namespace MQTTnet.Rx.Toolkit.ViewModels;
@@ -23,6 +25,12 @@ internal sealed partial class TopicNodeViewModel(string name, string fullTopic, 
 
     /// <summary>Stores whether child topics start at the topic tree root.</summary>
     private readonly bool _isRoot = isRoot;
+
+    /// <summary>Stores the number of messages seen by the embedded broker.</summary>
+    private long _brokerCount;
+
+    /// <summary>Stores the number of messages seen by the client.</summary>
+    private long _clientCount;
 
     /// <summary>Stores the display name for this topic level.</summary>
     [Reactive]
@@ -70,6 +78,26 @@ internal sealed partial class TopicNodeViewModel(string name, string fullTopic, 
         _childrenBySegment.Add(childSegment, created);
         _children.Add(created);
         return created;
+    }
+
+    /// <summary>Shows the newest message of this topic.</summary>
+    /// <param name="observed">
+    /// The observed message. A message seen by the client and by the embedded broker is counted once, so the larger number is shown.
+    /// </param>
+    internal void Show(ObservedMessage observed)
+    {
+        if (observed.Origin == MessageOrigin.Broker)
+        {
+            _brokerCount++;
+        }
+        else
+        {
+            _clientCount++;
+        }
+
+        LastPayload = PayloadPreview.Create(observed.Message.Payload);
+        LastSeen = observed.Message.Timestamp;
+        MessageCount = Math.Max(_brokerCount, _clientCount);
     }
 
     /// <summary>Finds an existing child node.</summary>

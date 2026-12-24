@@ -3,20 +3,18 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using MQTTnet.Rx.Client;
 using MQTTnet.Rx.Toolkit.Models;
+using MQTTnet.Rx.Toolkit.Monitoring;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 
 namespace MQTTnet.Rx.Toolkit.ViewModels;
 
-/// <summary>Shows received messages, observed topics and topic problems.</summary>
+/// <summary>Shows received messages and observed topics.</summary>
 internal sealed partial class MainWindowViewModel
 {
-    /// <summary>Stores the maximum retained messages and issues.</summary>
-    private const int MaximumMessages = 500;
-
     /// <summary>Stores the maximum number of nodes in the topic tree.</summary>
     private const int MaximumTopicNodes = 20_000;
 
@@ -26,12 +24,9 @@ internal sealed partial class MainWindowViewModel
     /// <summary>Tracks whether the user knows that the topic tree is full.</summary>
     private bool _isTopicLimitReported;
 
-    /// <summary>Stores the current message search text.</summary>
+    /// <summary>Stores whether the Messages tab is open.</summary>
     [Reactive]
-    private string _messageSearch = string.Empty;
-
-    /// <summary>Stores the selected received MQTT message.</summary>
-    private ReceivedMqttMessage? _selectedMessage;
+    private bool _isMessagesTabOpen;
 
     /// <summary>Stores the selected or manually entered MQTT topic.</summary>
     [Reactive]
@@ -40,100 +35,89 @@ internal sealed partial class MainWindowViewModel
     /// <summary>Stores the selected topic tree node.</summary>
     private TopicNodeViewModel? _selectedTopicNode;
 
-    /// <summary>Gets retained received MQTT messages.</summary>
-    public ObservableCollection<ReceivedMqttMessage> Messages { get; } = [];
+    /// <summary>Gets the recorded messages.</summary>
+    public MessageHistoryViewModel History { get; } = context.Own(new MessageHistoryViewModel(context));
 
-    /// <summary>Gets or sets the selected received MQTT message.</summary>
-    public ReceivedMqttMessage? SelectedMessage
-    {
-        get => _selectedMessage;
-        set
-        {
-            var changed = !EqualityComparer<ReceivedMqttMessage?>.Default.Equals(_selectedMessage, value);
-            _ = this.RaiseAndSetIfChanged(ref _selectedMessage, value);
-            if (changed && value is not null)
-            {
-                SelectedTopicNode = null;
-            }
-        }
-    }
-
-    /// <summary>Gets or sets the selected topic tree node.</summary>
+    /// <summary>Gets or sets the selected topic tree node. The message list then shows the topics of this branch.</summary>
     public TopicNodeViewModel? SelectedTopicNode
     {
         get => _selectedTopicNode;
         set
         {
-            var changed = !EqualityComparer<TopicNodeViewModel?>.Default.Equals(_selectedTopicNode, value);
-            _ = this.RaiseAndSetIfChanged(ref _selectedTopicNode, value);
-            if (changed && value is not null)
+            if (ReferenceEquals(_selectedTopicNode, value))
             {
-                SelectedMessage = null;
+                return;
             }
+
+            _ = this.RaiseAndSetIfChanged(ref _selectedTopicNode, value);
+            ShowBranch(value);
         }
     }
 
     /// <summary>Gets the observed MQTT topic tree.</summary>
     public ObservableCollection<TopicNodeViewModel> Topics => _topicTree.Nodes;
 
-    /// <summary>Gets retained topic and payload issues.</summary>
-    public ObservableCollection<TopicIssue> TopicIssues { get; } = [];
-
-    /// <summary>Clears retained messages, issues, and observed topic nodes.</summary>
+    /// <summary>Clears the recorded messages, the issues and the topic tree.</summary>
     [ReactiveCommand]
     private void ClearMessages()
     {
-        Messages.Clear();
-        TopicIssues.Clear();
+        History.Clear();
+        Issues.Clear();
         _topicTree.Clear();
         _isTopicLimitReported = false;
-        SelectedMessage = null;
         SelectedTopicNode = null;
     }
 
     /// <summary>Gets the topic selected in the tree or in the message list.</summary>
     /// <returns>The topic, or null when nothing is selected.</returns>
     private string? GetSelectedTopic() =>
-        SelectedTopicNode is { FullTopic.Length: > 0 } node ? node.FullTopic : SelectedMessage?.Topic;
+        SelectedTopicNode is { FullTopic.Length: > 0 } node ? node.FullTopic : History.Selected?.Message.Topic;
 
-    /// <summary>Determines whether a message matches the current search text.</summary>
-    /// <param name="message">The received MQTT message.</param>
-    /// <returns><see langword="true"/> when the message should be shown.</returns>
-    private bool MatchesSearch(ReceivedMqttMessage message) =>
-        string.IsNullOrWhiteSpace(MessageSearch)
-        || message.Topic.Contains(MessageSearch, StringComparison.OrdinalIgnoreCase)
-        || message.Payload.Contains(MessageSearch, StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>Shows a message in the tree, on its dashboard tile and in the message list.</summary>
-    /// <param name="message">The received MQTT message.</param>
-    private void ShowMessage(ReceivedMqttMessage message)
+    /// <summary>Clears the selection in the topic tree when a message is selected.</summary>
+    /// <param name="sender">The message list.</param>
+    /// <param name="change">The changed property.</param>
+    private void OnHistoryChanged(object? sender, PropertyChangedEventArgs change)
     {
-        if (!_topicTree.Record(message) && !_isTopicLimitReported)
+        if (change.PropertyName == nameof(MessageHistoryViewModel.Selected) && History.Selected is not null)
+        {
+            SelectedTopicNode = null;
+        }
+    }
+
+    /// <summary>Shows a message in the tree and on its dashboard tile.</summary>
+    /// <param name="observed">The observed message.</param>
+    private void ShowMessage(ObservedMessage observed)
+    {
+        if (!_topicTree.Record(observed) && !_isTopicLimitReported)
         {
             _isTopicLimitReported = true;
             Log.Add(ToolkitLogLevel.Warning, "Topics", $"The topic tree is full at {MaximumTopicNodes} topic levels. Clear it to show new topics.");
         }
 
-        UpdateDashboard(message);
-        if (!MatchesSearch(message))
+        UpdateDashboard(observed.Message);
+    }
+
+    /// <summary>Lists the messages of a branch of the topic tree.</summary>
+    /// <param name="node">The node of the branch, or null to keep the current list.</param>
+    private void ShowBranch(TopicNodeViewModel? node)
+    {
+        if (node is null)
         {
             return;
         }
 
-        Messages.Insert(0, message);
-        Trim(Messages, MaximumMessages);
-        if (SelectedMessage is null && SelectedTopicNode is null)
-        {
-            SelectedMessage = message;
-        }
+        History.Selected = null;
+        History.Filter.Topic = ReferenceEquals(node, Topics[0]) ? string.Empty : TopicPattern.ForBranch(node.FullTopic);
     }
 
-    /// <summary>Shows a topic or payload problem.</summary>
-    /// <param name="issue">The detected problem.</param>
-    private void ShowTopicIssue(TopicIssue issue)
+    /// <summary>Opens the Messages tab with the messages of a topic and its subtopics.</summary>
+    /// <param name="topic">The topic, or an empty text for all messages.</param>
+    [ReactiveCommand]
+    private void ShowMessages(string? topic)
     {
-        TopicIssues.Insert(0, issue);
-        Trim(TopicIssues, MaximumMessages);
+        History.Filter.Reset();
+        History.Filter.Topic = string.IsNullOrEmpty(topic) ? string.Empty : TopicPattern.ForBranch(topic);
+        IsMessagesTabOpen = true;
     }
 
     /// <summary>Copies the selected topic into publish and subscribe editors.</summary>

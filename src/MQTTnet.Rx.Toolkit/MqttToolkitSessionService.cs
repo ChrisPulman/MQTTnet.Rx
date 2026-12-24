@@ -80,9 +80,6 @@ internal sealed partial class MqttToolkitSessionService : IToolkitSession
     public SubscriptionRegistry Subscriptions { get; } = new();
 
     /// <inheritdoc/>
-    public IObservable<TopicIssue> TopicIssues => _outputs.TopicIssues;
-
-    /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
 

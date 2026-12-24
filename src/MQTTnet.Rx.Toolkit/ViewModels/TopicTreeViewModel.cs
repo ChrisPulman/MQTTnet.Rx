@@ -3,7 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.ObjectModel;
-using MQTTnet.Rx.Client;
+using MQTTnet.Rx.Toolkit.Models;
 
 namespace MQTTnet.Rx.Toolkit.ViewModels;
 
@@ -30,10 +30,10 @@ internal sealed class TopicTreeViewModel(int maximumNodes)
     /// <summary>Stores a message on the node of its topic.</summary>
     /// <param name="message">The message.</param>
     /// <returns><see langword="true"/> unless the topic is new and the tree is full.</returns>
-    internal bool Record(ReceivedMqttMessage message)
+    internal bool Record(ObservedMessage message)
     {
         var current = _root;
-        foreach (var segment in message.Topic.Split('/'))
+        foreach (var segment in message.Message.Topic.Split('/'))
         {
             if (!current.TryGet(segment, out var child))
             {
@@ -49,9 +49,7 @@ internal sealed class TopicTreeViewModel(int maximumNodes)
             current = child;
         }
 
-        current.LastPayload = message.Payload;
-        current.LastSeen = message.Timestamp;
-        current.MessageCount++;
+        current.Show(message);
         return true;
     }
 }

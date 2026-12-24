@@ -82,7 +82,7 @@ public sealed partial class MainWindowViewModelTests
                 first.Retain = true;
                 first.PreserveEditor = true;
                 first.QualityOfService = MqttQualityOfServiceLevel.ExactlyOnce;
-                model.SelectedMessage = CreateMessage("plant/second", "false", PayloadFormat.Boolean);
+                model.History.Selected = StoreMessage("plant/second", "false", PayloadFormat.Boolean);
                 await model.AddSelectedTopicDashboardTileCommand.Execute().FirstAsync();
                 var second = model.DashboardTiles[1];
                 await second.MoveRightCommand.Execute().FirstAsync();

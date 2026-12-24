@@ -41,9 +41,6 @@ internal sealed class SessionOutputs : IDisposable
     /// <summary>Gets the clock used for timestamps.</summary>
     internal TimeProvider TimeProvider => _timeProvider;
 
-    /// <summary>Gets the detected topic and payload problems.</summary>
-    internal SerializedSignal<TopicIssue> TopicIssues { get; } = new();
-
     /// <summary>Gets the current local time.</summary>
     internal DateTimeOffset Now => _timeProvider.GetLocalNow();
 
@@ -51,7 +48,6 @@ internal sealed class SessionOutputs : IDisposable
     public void Dispose()
     {
         End(Messages);
-        End(TopicIssues);
         End(ClientPackets);
         End(BrokerPackets);
         End(Connection);
@@ -67,16 +63,10 @@ internal sealed class SessionOutputs : IDisposable
     internal void ReportConnection(ConnectionState state, string reason, string? reasonString, int attempt) =>
         Connection.OnNext(new(Now, state, reason, reasonString, attempt));
 
-    /// <summary>Publishes a message and the problems found in it.</summary>
+    /// <summary>Publishes a message.</summary>
     /// <param name="message">The observed message.</param>
-    internal void ReportMessage(ObservedMessage message)
-    {
-        Messages.OnNext(message);
-        foreach (var issue in TopicDiagnostics.Find(message.Message))
-        {
-            TopicIssues.OnNext(issue);
-        }
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void ReportMessage(ObservedMessage message) => Messages.OnNext(message);
 
     /// <summary>Copies an MQTTnet message, because MQTTnet can reuse its buffers after the event.</summary>
     /// <param name="message">The MQTTnet message.</param>

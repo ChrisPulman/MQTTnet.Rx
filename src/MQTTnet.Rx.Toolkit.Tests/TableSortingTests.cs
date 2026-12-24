@@ -7,9 +7,11 @@ using System.ComponentModel;
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Threading;
-using MQTTnet.Rx.Client;
+using MQTTnet.Protocol;
 using MQTTnet.Rx.Toolkit.Configuration;
 using MQTTnet.Rx.Toolkit.Discovery;
+using MQTTnet.Rx.Toolkit.MessageChecks;
+using MQTTnet.Rx.Toolkit.MessageHistory;
 using MQTTnet.Rx.Toolkit.Models;
 using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
@@ -28,6 +30,12 @@ public sealed class TableSortingTests
     /// <summary>The last text in alphabetical order.</summary>
     private const string High = "b";
 
+    /// <summary>The first topic in alphabetical order. It has an empty level.</summary>
+    private const string LowTopic = "a//a";
+
+    /// <summary>The last topic in alphabetical order.</summary>
+    private const string HighTopic = "zb";
+
     /// <summary>Checks that every column header sorts its table in both directions.</summary>
     /// <returns>The asynchronous assertions.</returns>
     [Test]
@@ -36,15 +44,10 @@ public sealed class TableSortingTests
         var clock = new ManualTimeProvider();
         await using var host = new ToolkitModelHost(clock);
         var model = host.Model;
-        var later = DateTimeOffset.UnixEpoch.AddDays(1);
         model.LogEntries.Clear();
-        model.LogEntries.Add(new(later, ToolkitLogLevel.Error, High, High));
+        model.LogEntries.Add(new(DateTimeOffset.UnixEpoch.AddDays(1), ToolkitLogLevel.Error, High, High));
         model.LogEntries.Add(new(DateTimeOffset.UnixEpoch, ToolkitLogLevel.Trace, Low, Low));
-        model.TopicIssues.Add(new(later, High, TopicIssueKind.LeadingSlash, High));
-        model.TopicIssues.Add(new(DateTimeOffset.UnixEpoch, Low, TopicIssueKind.EmptyTopic, Low));
-        var message = host.Session.Outputs.Snapshot(new MqttApplicationMessageBuilder().WithTopic(High).WithPayload(High).Build(), High);
-        model.Messages.Add(message with { Timestamp = later });
-        model.Messages.Add(message with { Timestamp = DateTimeOffset.UnixEpoch, Topic = Low, Payload = Low, Source = Low });
+        ReceiveTraffic(host.Session, clock);
         model.Discovery.Brokers.Add(new(High, 1 + 1, ProbeTransport.Tls, High, High, High));
         model.Discovery.Brokers.Add(new(Low, 1, ProbeTransport.Tcp, Low, Low, Low));
         AddDevices(model, clock);
@@ -61,19 +64,18 @@ public sealed class TableSortingTests
 
             foreach (var column in grid.Columns)
             {
-                column.Sort(ListSortDirection.Ascending);
-                Dispatcher.UIThread.RunJobs();
-                var first = GetFirst(grid.CollectionView);
+                var name = $"{grid.Name}.{column.Header}";
                 column.Sort(ListSortDirection.Descending);
                 Dispatcher.UIThread.RunJobs();
-                var name = $"{grid.Name}.{column.Header}";
-                await Assert.That(GetFirst(grid.CollectionView)).IsNotSameReferenceAs(first).Because(name);
-                await Assert.That(((IList)grid.ItemsSource!)[1]).IsSameReferenceAs(first).Because(name);
+                await Assert.That(IsLowestRowFirst(grid)).IsFalse().Because(name);
+                column.Sort(ListSortDirection.Ascending);
+                Dispatcher.UIThread.RunJobs();
+                await Assert.That(IsLowestRowFirst(grid)).IsTrue().Because(name);
                 _ = sorted.Add(name);
             }
         }
 
-        const int columns = 68;
+        const int columns = 78;
         await Assert.That(sorted).Count().IsEqualTo(columns);
         window.Close();
     }
@@ -130,12 +132,47 @@ public sealed class TableSortingTests
         ];
     }
 
-    /// <summary>Gets the first row in display order.</summary>
-    /// <param name="rows">The rows.</param>
-    /// <returns>The row.</returns>
-    private static object? GetFirst(IEnumerable rows)
+    /// <summary>Determines whether the first visible row has the lowest value in every column.</summary>
+    /// <param name="grid">The table. Unless it shows traffic, its second row is the lowest one.</param>
+    /// <returns><see langword="true"/> when the lowest row is the first one.</returns>
+    private static bool IsLowestRowFirst(DataGrid grid)
     {
-        var enumerator = rows.GetEnumerator();
-        return enumerator.MoveNext() ? enumerator.Current : null;
+        var rows = ((IEnumerable)grid.CollectionView).GetEnumerator();
+        _ = rows.MoveNext();
+        return rows.Current switch
+        {
+            StoredMessage message => message.Message.Topic == LowTopic,
+            LiveRow<IssueGroup> issue => issue.Data.Topic == LowTopic,
+            var row => ReferenceEquals(row, ((IList)grid.ItemsSource!)[1]),
+        };
+    }
+
+    /// <summary>
+    /// Lets the session receive one small message on the lowest topic, and larger ones on two topics that differ only in letter case. The
+    /// other topics are silent at the end.
+    /// </summary>
+    /// <param name="session">The session.</param>
+    /// <param name="clock">The clock of the session.</param>
+    private static void ReceiveTraffic(FakeToolkitSession session, ManualTimeProvider clock)
+    {
+        const int messages = 5;
+        var second = TimeSpan.FromSeconds(1);
+        var time = MessageSamples.Time.AddDays(1);
+        for (var count = 0; count < messages; count++)
+        {
+            session.Outputs.ReportMessage(MessageSamples.FromClient(MessageSamples.Create(HighTopic, High + High) with { Timestamp = time }));
+            session.Outputs.ReportMessage(MessageSamples.FromClient(MessageSamples.Create("zB", High + High) with { Timestamp = time }));
+            clock.Advance(second);
+        }
+
+        session.Outputs.ReportMessage(MessageSamples.FromBroker(MessageSamples.Create(HighTopic, High + High) with
+        {
+            Timestamp = time,
+            Retain = true,
+            QualityOfService = MqttQualityOfServiceLevel.AtLeastOnce,
+        }));
+        clock.Advance(second * messages);
+        session.Outputs.ReportMessage(MessageSamples.Observe(LowTopic, Low));
+        clock.Advance(second);
     }
 }

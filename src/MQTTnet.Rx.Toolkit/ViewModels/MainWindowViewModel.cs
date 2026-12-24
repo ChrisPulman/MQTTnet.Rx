@@ -109,28 +109,16 @@ internal sealed partial class MainWindowViewModel(ToolkitContext context, Dashbo
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void PostToAvaloniaThread(Action action) => Dispatcher.UIThread.Post(action, DispatcherPriority.Background);
 
-    /// <summary>Trims an observable collection to a maximum retained size.</summary>
-    /// <typeparam name="T">The collection item type.</typeparam>
-    /// <param name="collection">The collection to trim.</param>
-    /// <param name="maximum">The maximum number of retained items.</param>
-    private static void Trim<T>(ObservableCollection<T> collection, int maximum)
-    {
-        while (collection.Count > maximum)
-        {
-            collection.RemoveAt(collection.Count - 1);
-        }
-    }
-
     /// <summary>Connects the session outputs to the window. Under heavy traffic, messages and packet entries can be dropped, but no other events.</summary>
     private void ObserveSession()
     {
         Operations.PropertyChanged += (_, change) => this.RaisePropertyChanged(change.PropertyName);
+        History.PropertyChanged += OnHistoryChanged;
         var session = _context.Session;
         var ui = _context.Ui;
         _ = _context.Own(session.Connection.SubscribePrimitives(change => ui.Post(() => ShowConnection(change))));
         _ = _context.Own(session.BrokerChanges.SubscribePrimitives(broker => ui.Post(() => IsBrokerRunning = broker is not null)));
-        _ = _context.Own(session.Messages.SubscribePrimitives(message => ui.EnqueueOrDrop(() => ShowMessage(message.Message))));
-        _ = _context.Own(session.TopicIssues.SubscribePrimitives(issue => ui.EnqueueOrDrop(() => ShowTopicIssue(issue))));
+        _ = _context.Own(session.Messages.SubscribePrimitives(message => ui.EnqueueOrDrop(() => ShowMessage(message))));
         _ = _context.Own(session.Log.SubscribePrimitives(entry =>
         {
             if (entry.Level == ToolkitLogLevel.Trace)

@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
-using MQTTnet.Rx.Client;
 using MQTTnet.Rx.Toolkit.Models;
 using MQTTnet.Rx.Toolkit.Monitoring;
 using MQTTnet.Rx.Toolkit.ViewModels;
@@ -50,9 +49,6 @@ internal sealed class FakeToolkitSession : IToolkitSession
 
     /// <inheritdoc/>
     public SubscriptionRegistry Subscriptions { get; } = new();
-
-    /// <inheritdoc/>
-    public IObservable<TopicIssue> TopicIssues => Outputs.TopicIssues;
 
     /// <summary>Gets the calls in order, such as <c>Subscribe plant/#</c>.</summary>
     internal Recording<string> Calls { get; } = new();
@@ -122,6 +118,11 @@ internal sealed class FakeToolkitSession : IToolkitSession
         await RecordAsync($"Publish {message.Topic}", cancellationToken);
         return new(null, MqttClientPublishReasonCode.Success, null, []);
     }
+
+    /// <inheritdoc/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Task<MqttClientPublishResult> PublishWithoutLogAsync(MqttApplicationMessage message, CancellationToken cancellationToken) =>
+        PublishAsync(message, cancellationToken);
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
