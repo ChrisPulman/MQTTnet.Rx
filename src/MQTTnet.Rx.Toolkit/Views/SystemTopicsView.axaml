@@ -16,7 +16,7 @@
             <DataGridTextColumn CustomSortComparer="{x:Static controls:SystemMetricComparers.Name}" Header="Metric" Binding="{Binding Data.Name}" Width="2*" MinWidth="190" />
             <DataGridTextColumn CustomSortComparer="{x:Static controls:SystemMetricComparers.Value}" Header="Value" Binding="{Binding Data.Value}" Width="195" />
             <DataGridTextColumn CustomSortComparer="{x:Static controls:SystemMetricComparers.Change}" Header="Change" Binding="{Binding Data.Change}" Width="90" />
-            <DataGridTextColumn CustomSortComparer="{x:Static controls:SystemMetricComparers.UpdatedAt}" Header="Updated" Binding="{Binding Data.UpdatedAt, StringFormat='{}{0:HH:mm:ss}'}" Width="90" />
+            <DataGridTextColumn CustomSortComparer="{x:Static controls:SystemMetricComparers.UpdatedAt}" Header="Updated" Binding="{Binding Data.UpdatedAt, StringFormat='{}{0:HH:mm:ss}'}" Width="105" />
             <DataGridTextColumn CustomSortComparer="{x:Static controls:SystemMetricComparers.Topic}" Header="Topic" Binding="{Binding Data.Topic}" Width="3*" MinWidth="300" />
           </DataGrid.Columns>
         </DataGrid>

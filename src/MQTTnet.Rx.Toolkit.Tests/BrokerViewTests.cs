@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Threading;
 using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
@@ -125,8 +126,9 @@ public sealed class BrokerViewTests
         clear.Flyout!.ShowAt(clear);
         Dispatcher.UIThread.RunJobs();
         var confirm = ((Control)((Flyout)clear.Flyout).Content!).FindNamed<Button>("ConfirmClearRetainedButton");
-        confirm.Command!.Execute(null);
+        confirm.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
         await WaitAsync(() => monitor.RetainedMessages.Count == 0);
+        await Assert.That((clear.Flyout.IsOpen, clear.IsEnabled)).IsEqualTo((false, false));
 
         window.FindNamed<Button>("BrokerStopButton").Command!.Execute(null);
         await WaitAsync(() => !monitor.IsRunning);

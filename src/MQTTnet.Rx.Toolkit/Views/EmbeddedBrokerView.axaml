@@ -101,7 +101,7 @@
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
               <TextBox PlaceholderText="Filter by topic" Text="{Binding EmbeddedBroker.Monitor.Filter}" />
               <cc:Button Grid.Column="1" x:Name="DeleteRetainedButton" Content="Delete selected" IsEnabled="{Binding EmbeddedBroker.Monitor.RetainedMessages.Selected, Converter={x:Static ObjectConverters.IsNotNull}}" Command="{Binding EmbeddedBroker.Monitor.DeleteRetainedMessageCommand}" />
-              <cc:Button Grid.Column="2" x:Name="ClearRetainedButton" Content="Delete all" IsEnabled="{Binding EmbeddedBroker.Monitor.IsRunning}">
+              <cc:Button Grid.Column="2" x:Name="ClearRetainedButton" Content="Delete all" IsEnabled="{Binding !!EmbeddedBroker.Monitor.RetainedMessages.Count}">
                 <cc:Button.Flyout>
                   <Flyout>
                     <StackPanel Spacing="8">
