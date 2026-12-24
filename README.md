@@ -180,20 +180,37 @@ using var status = clients.ConnectionStatus().Subscribe(
 
 ### Factory lifetime and safe sharing
 
-One call to `Create.MqttClient()` or `Create.ResilientMqttClient()` captures one client. Overlapping subscribers to that returned sequence receive the same instance, and the final subscription disposes it. After that final disposal, do not resubscribe to the old sequence: it still refers to the disposed client. Build a new factory pipeline when a later application lifetime needs a new client.
+One `Create.MqttClient()` or `Create.ResilientMqttClient()` sequence shares one client between its overlapping subscribers. The client is disposed when the last subscriber leaves. A later subscription to the same sequence gets a new client. Before a raw client is disposed, it sends a DISCONNECT packet, so the broker does not publish its Last Will.
 
-A server factory has different restart behavior. Overlapping `MqttServerSession` values share one running server; releasing the last session stops and disposes it. A later subscription to the same server sequence creates and starts a new server.
+A server factory works the same way. Overlapping `MqttServerSession` values share one running server. Releasing the last session stops and disposes the server, and a later subscription creates and starts a new one.
 
 Do not directly dispose a client emitted by a factory sequence. Dispose its owning subscription. `MqttServerSession` is the explicit server-lifetime handle and may own additional resources through `Add`.
 
-`WithClientOptions` and `WithResilientClientOptions` configure on subscription; they do not themselves multicast the connect/start operation. When several downstream pipelines use one configured client, multicast that configured sequence with `.Publish().RefCount()` and keep at least one owner subscription active until all dependent work is disposed. This serializes the initial connect/start subscription and prevents concurrent downstream subscriptions from racing it.
+`WithClientOptions` and `WithResilientClientOptions` connect or start the client when a pipeline subscribes:
+
+- Raw clients: use the configured sequence directly in several pipelines, as the examples do. They share the client and one connection, because a pipeline waits for a connection attempt that is already running.
+- Resilient clients: share the configured sequence with `.Replay(1).RefCount()`. It starts the client once and also gives it to pipelines that subscribe later.
+- Do not share a client sequence with `.Publish().RefCount()`. A pipeline that subscribes after the client was emitted never receives it. After a failed first connection the sequence stays ended, so pipelines that retry receive nothing either.
 
 ### Synchronous and asynchronous streams
 
 - APIs returning `IObservable<T>` use ordinary reactive subscriptions and `IDisposable`.
 - APIs returning `IObservableAsync<T>` await observers, accept cancellation, and return `IAsyncDisposable` from `SubscribeAsync`.
 - Methods named `Observe...` normally expose `IObservableAsync<T>`; the corresponding non-`Observe` event method normally exposes `IObservable<T>`.
-- Exceptions from MQTT operations flow through `OnError`/`OnErrorAsync`. Always install an error handler in long-lived production pipelines.
+
+### Failures and retries
+
+Exceptions from MQTT operations flow through `OnError`/`OnErrorAsync`. Always install an error handler in long-lived production pipelines. Some operations handle failures themselves:
+
+| Operation | What happens after a failure |
+| --- | --- |
+| `WithClientOptions` | The sequence ends with the error, also when the broker refuses the connection. |
+| `WithAutoReconnect` | A lost connection is restored as the [reconnect policy](#raw-client-reconnect-helper) allows. Then the sequence ends with the last error. A failed first connection ends the sequence at once. |
+| `SubscribeToTopic`, `SubscribeToTopics` | The connection or the subscription is tried again after about 200 ms. The delay doubles with each failure up to about 10 seconds. With `retryOnError: false` the sequence ends with the error. |
+| `Publish`, `PublishMany`, and `PublishMessage` with complete messages | The sequence ends with the error. |
+| `PublishMessage` with topic and payload pairs | The connection or the message is tried again, and the sequence continues. See [Publish message streams](#publish-message-streams). |
+| `IResilientMqttClient` | The client connects again, also when the first connection failed, and repeats queued messages. See [Failed messages](#failed-messages). |
+| MQTT-to-device bridges | The failure is reported and the bridge continues with the next message. See [Failure handling](#failure-handling). |
 
 ### Important defaults
 
@@ -201,10 +218,14 @@ Do not directly dispose a client emitted by a factory sequence. Dispose its owni
 | --- | --- |
 | `Publish(topic, payload)` | QoS 0 (`AtMostOnce`), not retained |
 | stream `PublishMessage(messages)` | QoS 2 (`ExactlyOnce`), retained |
+| `SubscribeToTopic(topic)` | QoS 0, retries failures |
+| `PublishMany(messages)` | no limit for messages in flight, except the Receive Maximum of the broker |
+| `Request(message)` | 30-second timeout |
 | `PingPeriodically()` | 30-second interval |
 | raw `WithAutoReconnect()` | 5-second delay, unlimited attempts |
 | resilient `AutoReconnectDelay` | 5 seconds |
 | resilient `ConnectionCheckInterval` | 1 second |
+| resilient `PublishRetryDelay` | 1 second, unlimited attempts |
 | resilient queue limit | `int.MaxValue` |
 | resilient overflow | `DropNewMessage` |
 | topic discovery expiry | 1 hour |
@@ -227,9 +248,7 @@ var clients = Create.MqttClient()
     .WithClientOptions(options => options
         .WithTcpServer("localhost", 1883)
         .WithClientId("sample-client")
-        .WithSessionOptions())
-    .Publish()
-    .RefCount();
+        .WithSessionOptions());
 
 using var received = clients
     .SubscribeToTopic("sensors/+/temperature")
@@ -251,9 +270,34 @@ using var published = clients
 outgoing.OnNext(("sensors/lab/temperature", "21.4"));
 ```
 
-The stream publisher accepts `(Topic, string Payload)` and `(Topic, byte[] Payload)` sequences. Raw-client overloads emit `MqttClientPublishResult`; resilient overloads emit `ApplicationMessageProcessedEventArgs`. Raw overloads also accept QoS, retain, and message-builder customization where shown in the complete API.
+The stream publisher accepts `(Topic, string Payload)` and `(Topic, byte[] Payload)` sequences. Raw-client overloads emit `MqttClientPublishResult`; resilient overloads emit `ApplicationMessageProcessedEventArgs`. Raw overloads also accept QoS, retain, and message-builder customization where shown in the complete API. See [Publish message streams](#publish-message-streams) for complete messages and for the handling of failures.
 
-`PublishMessage` also accepts complete `MqttApplicationMessage` streams and forwards their original payloads and MQTT properties. `SubscribeToTopic(topic, retryOnError: false)` forwards subscription and source failures to the observer; the single-argument form retains automatic retries. Both options are available for raw and resilient clients and ordinary and async observables.
+### Handle a failed or refused connection
+
+A connection that fails ends the sequence with an error. A refusal by the broker is reported as `MqttClientConnectRejectedException`. Its `ConnectResult` holds the reason code and the properties of the CONNACK packet.
+
+`WithClientOptions` accepts a builder callback or finished `MqttClientOptions`. Both forms exist for ordinary and async-observable sequences.
+
+```csharp
+using MQTTnet;
+using MQTTnet.Rx.Client;
+using ReactiveUI.Primitives;
+
+var options = new MqttClientOptionsBuilder()
+    .WithTcpServer("localhost", 1883)
+    .WithTimeout(TimeSpan.FromSeconds(5))
+    .Build();
+
+using var connection = Create.MqttClient()
+    .WithClientOptions(options)
+    .Subscribe(
+        client => Console.WriteLine($"Connected: {client.IsConnected}"),
+        error => Console.Error.WriteLine(error is MqttClientConnectRejectedException refusal
+            ? $"Refused: {refusal.ConnectResult?.ResultCode}"
+            : error.Message));
+```
+
+The timeout of the options applies to every connect and reconnect that the library starts. Use the [reconnect helper](#raw-client-reconnect-helper) to connect again after a failure.
 
 ### Async-observable client
 
@@ -291,9 +335,7 @@ using MQTTnet.Rx.Client;
 using ReactiveUI.Primitives;
 
 var clients = Create.MqttClient()
-    .WithClientOptions(options => options.WithTcpServer("localhost", 1883))
-    .Publish()
-    .RefCount();
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
 
 using var keepAlive = clients
     .PingPeriodically(TimeSpan.FromSeconds(30))
@@ -325,12 +367,12 @@ using var publishBuilt = clients
         .WithTopic("events/custom")
         .WithPayload("created")
         .WithContentType("text/plain")
-        .WithUserProperty("source", "sample"))
+        .WithUserProperty("source", new ReadOnlyMemory<byte>("sample"u8.ToArray())))
     .Subscribe();
 
 using var options = clients.GetOptions().Subscribe(Console.WriteLine);
 using var connected = clients.ConnectionStatus().Subscribe(Console.WriteLine);
-using var ready = clients.WaitForConnection(TimeSpan.FromSeconds(10)).Subscribe();
+using var ready = clients.WaitForConnection(TimeSpan.FromSeconds(10)).Subscribe(client => Console.WriteLine(client.IsConnected));
 using var unsubscribe = clients.Unsubscribe("telemetry/#", "alarms/+").Subscribe();
 using var disconnect = clients
     .Disconnect(MqttClientDisconnectOptionsReason.NormalDisconnection)
@@ -381,6 +423,387 @@ using var state = client.PropertySnapshots().Subscribe(snapshot =>
 using var connection = connect.Subscribe(result => Console.WriteLine(result.ResultCode));
 ```
 
+### Publish message streams
+
+`PublishMessage` and `PublishMany` publish a sequence of messages. Each message is published once, in the order of the sequence. A reconnected client does not publish earlier messages again. Messages that arrive before the first client wait in memory.
+
+```csharp
+using MQTTnet;
+using MQTTnet.Protocol;
+using MQTTnet.Rx.Client;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
+
+using var messages = new Signal<MqttApplicationMessage>();
+var clients = Create.MqttClient()
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883))
+    .WithAutoReconnect(MqttReconnectPolicy.Exponential(TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1), 0));
+
+using var publishing = clients
+    .PublishMany(messages, maxInFlight: 10)
+    .Subscribe(
+        result => Console.WriteLine(result.ReasonCode),
+        error => Console.Error.WriteLine(error));
+
+messages.OnNext(new MqttApplicationMessageBuilder()
+    .WithTopic("plant/line1/state")
+    .WithPayload("running")
+    .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce)
+    .Build());
+```
+
+| Method | Input | A message that cannot be published |
+| --- | --- | --- |
+| `PublishMessage` | `(Topic, string Payload)` or `(Topic, byte[] Payload)` | is tried up to three times on a connected client. The result then has the reason code `UnspecifiedError`, and the next message follows. A lost connection does not count as an attempt. |
+| `PublishMessage` | `MqttApplicationMessage`, sent with all its properties | ends the sequence with an error. |
+| `PublishMany` | `MqttApplicationMessage`, for raw clients, with an optional `maxInFlight` | ends the sequence with an error. |
+
+- `maxInFlight` limits the messages that are published at the same time. `1` keeps the results in the order of the messages. The Receive Maximum of the broker also applies to clients that this library connected.
+- A refusal by the broker is a result, not an error. Check its `ReasonCode`.
+- `PublishMessage` can send a message again when the connection was lost before the acknowledgement arrived. Use QoS 2 or idempotent consumers when duplicates matter.
+- After disposal, waiting messages are dropped. Messages in flight have two seconds to finish.
+- The number of waiting messages is not limited. Limit the message sequence when the broker can be away for a long time, or use the [resilient client](#resilient-client).
+
+### Request and response
+
+`Request` publishes a message with a response topic and correlation data, and emits the matching response. `Respond` answers the requests of a topic filter. Both need MQTT 5.
+
+```csharp
+using MQTTnet;
+using MQTTnet.Rx.Client;
+using ReactiveUI.Primitives;
+
+var factory = new MqttClientFactory();
+
+using var device = factory.CreateMqttClient();
+using var responder = device
+    .Respond("devices/+/time", (request, cancellationToken) => Task.FromResult(
+        new MqttApplicationMessageBuilder()
+            .WithTopic(request.Topic)
+            .WithPayload(DateTimeOffset.UtcNow.ToString("O"))
+            .Build()))
+    .Subscribe(result => Console.WriteLine(
+        result.IsSuccess ? $"Answered {result.Request.Topic}" : $"Failed: {result.Error}"));
+await device.ConnectAsync(CreateOptions());
+
+using var client = factory.CreateMqttClient();
+await client.ConnectAsync(CreateOptions());
+
+var question = new MqttApplicationMessageBuilder().WithTopic("devices/clock/time").Build();
+using var answer = client
+    .Request(question, new MqttRequestOptions { Timeout = TimeSpan.FromSeconds(5) })
+    .Subscribe(
+        response => Console.WriteLine(response.ConvertPayloadToString()),
+        error => Console.Error.WriteLine(error.Message));
+
+Console.ReadLine();
+
+static MqttClientOptions CreateOptions() =>
+    new MqttClientOptionsBuilder().WithTcpServer("localhost", 1883).Build();
+```
+
+- `Request` ends with a `TimeoutException` when no response arrives within `MqttRequestOptions.Timeout`. The time covers the subscription, the publication, and the response.
+- Each request uses its own response topic below `ResponseTopicPrefix` and unsubscribes from it at the end. Set `ResponseTopic` to share one topic between requests; the client then stays subscribed to it.
+- The responder replaces the topic and the correlation data of the message that the handler returns. A handler that throws produces an `MqttRespondResult` with an `Error` and does not end the sequence.
+- The responder handles requests concurrently and subscribes again after a reconnect. Start it before its client connects, as in the example. It is then ready when `ConnectAsync` returns.
+- Do not wait for a response inside a message handler of the same client. MQTTnet delivers the response only after the handler has returned.
+- `ObserveRequest` and `ObserveRespond` are the async-observable forms. The operations also exist for resilient clients and for client sequences such as `Create.MqttClient()`.
+
+The [RPC package](#mqtt-extension-packages) offers the topic convention of MQTTnet's own RPC extension instead.
+
+### Topic subscriptions
+
+`SubscribeToTopic` and `SubscribeToTopics` subscribe at the broker and emit the received messages. They exist for raw and resilient clients and for ordinary and async-observable sequences.
+
+Pipelines that use the same filter on the same client share one broker subscription. The first observer subscribes at the broker, late observers first receive the latest message, and disposal of the last observer unsubscribes. Always dispose topic subscriptions.
+
+#### Subscription options
+
+The overloads with only a topic use QoS 0. Other overloads accept every MQTT 5 subscription option:
+
+```csharp
+using MQTTnet;
+using MQTTnet.Packets;
+using MQTTnet.Protocol;
+using MQTTnet.Rx.Client;
+using ReactiveUI.Primitives;
+
+var clients = Create.MqttClient()
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
+
+// One quality of service
+using var alarms = clients
+    .SubscribeToTopic("plant/+/alarm", MqttQualityOfServiceLevel.AtLeastOnce)
+    .Subscribe(message => Console.WriteLine(message.ApplicationMessage.Topic));
+
+using var values = clients
+    .SubscribeToTopics(MqttQualityOfServiceLevel.AtLeastOnce, "plant/line1/#", "plant/line2/#")
+    .ToUtf8String()
+    .Subscribe(text => Console.WriteLine(text));
+
+// Every option of a filter
+using var changes = clients
+    .SubscribeToTopic(filter => filter
+        .WithTopic("plant/state")
+        .WithExactlyOnceQoS()
+        .WithNoLocal()
+        .WithRetainHandling(MqttRetainHandling.DoNotSendOnSubscribe))
+    .Subscribe(message => Console.WriteLine(message.ApplicationMessage.Retain));
+
+MqttTopicFilter[] filters =
+[
+    new() { Topic = "orders/new", QualityOfServiceLevel = MqttQualityOfServiceLevel.AtLeastOnce },
+    new() { Topic = "orders/done", RetainAsPublished = true },
+];
+using var orders = clients
+    .SubscribeToTopics(filters)
+    .Subscribe(message => Console.WriteLine(message.ApplicationMessage.Topic));
+
+// Subscription identifier and user properties, for raw clients
+var subscribeOptions = new MqttClientSubscribeOptionsBuilder()
+    .WithTopicFilter("stock/#")
+    .WithSubscriptionIdentifier(7)
+    .Build();
+using var stock = clients
+    .SubscribeToTopics(subscribeOptions)
+    .Subscribe(message => Console.WriteLine(message.ApplicationMessage.Topic));
+
+Console.ReadLine();
+```
+
+Pipelines that share a broker subscription also share its options:
+
+- The subscription uses the highest quality of service that a pipeline asks for. A pipeline that asks for a higher one makes the client subscribe again, and the broker can then send retained messages again.
+- All pipelines must agree on NoLocal, RetainAsPublished, RetainHandling, and the subscription identifier. A pipeline with other values ends with an `InvalidOperationException`, also when it retries errors.
+- The user properties of the first pipeline are sent.
+
+#### Reconnects and refused subscriptions
+
+A topic subscription belongs to the client, not to one connection. When the client connects again and the broker did not keep the session, the library subscribes again. The broker then sends retained messages again when `RetainHandling` allows it. A message that matches several filters of one call is emitted once for each filter.
+
+A failed or refused subscription is tried again until it succeeds, and a new connection ends the current delay. With `retryOnError: false` the observer receives the failure instead. A refusal by the broker is a `MqttSubscriptionRejectedException` with the reason codes. No answer within `MqttClientOptions.Timeout` is a `MqttCommunicationTimedOutException`.
+
+```csharp
+using MQTTnet.Rx.Client;
+using ReactiveUI.Primitives;
+
+var clients = Create.MqttClient()
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883))
+    .WithAutoReconnect(TimeSpan.FromSeconds(2));
+
+using var subscription = clients
+    .SubscribeToTopic("plant/restricted", retryOnError: false)
+    .Subscribe(
+        message => Console.WriteLine(message.ApplicationMessage.Topic),
+        error =>
+        {
+            if (error is MqttSubscriptionRejectedException { SubscribeResult: { } result })
+            {
+                foreach (var item in result.FailedItems)
+                {
+                    Console.WriteLine($"{item.TopicFilter.Topic}: {item.ResultCode}");
+                }
+            }
+        });
+
+Console.ReadLine();
+```
+
+`IsSuccess` and `FailedItems` are also available on the results of direct `IMqttClient.SubscribeAsync` and `UnsubscribeAsync` calls.
+
+#### Shared subscriptions
+
+The members of a shared-subscription group divide the messages of a topic filter between them. The broker must support shared subscriptions. The MQTTnet server does not.
+
+```csharp
+using MQTTnet.Protocol;
+using MQTTnet.Rx.Client;
+using ReactiveUI.Primitives;
+
+var clients = Create.MqttClient()
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
+
+using var jobs = clients
+    .SubscribeToSharedTopic("workers", "jobs/+", MqttQualityOfServiceLevel.AtLeastOnce)
+    .Subscribe(message => Console.WriteLine(message.ApplicationMessage.Topic));
+
+var filter = MqttSharedSubscription.Create("workers", "jobs/+"); // $share/workers/jobs/+
+if (MqttSharedSubscription.TryParse(filter, out var group, out var topicFilter))
+{
+    Console.WriteLine($"{group}: {topicFilter}"); // workers: jobs/+
+}
+
+Console.ReadLine();
+```
+
+`SubscribeToTopic`, `WhereTopicIsMatch`, `WhereTopicMatchesAny`, and the other topic operators also accept `$share/{group}/{filter}` directly and compare received topics with the filter part. NoLocal on a shared subscription is a protocol error in MQTT 5, so it throws an `ArgumentException`.
+
+#### Topic discovery
+
+`DiscoverTopics` emits the distinct topic names that it has seen and the UTC time of the last message of each. Topics without messages during the expiry time are removed. Every notification is an independent snapshot. Supply a `TimeProvider` for deterministic hosting or tests.
+
+Without filters, `DiscoverTopics` subscribes to `#`, which does not match topics that begin with `$`. Pass the filters yourself to include the broker status topics or to watch only a part of the topic tree.
+
+```csharp
+using MQTTnet.Rx.Client;
+using ReactiveUI.Primitives;
+
+var clients = Create.MqttClient()
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
+
+using var topics = clients
+    .DiscoverTopics(["#", "$SYS/#"], TimeSpan.FromMinutes(10), TimeProvider.System)
+    .Subscribe(snapshot =>
+    {
+        foreach (var (topic, lastSeen) in snapshot)
+        {
+            Console.WriteLine($"{topic} last seen {lastSeen:O}");
+        }
+    });
+```
+
+### Topic aliases
+
+A topic alias replaces a repeated topic with a number and makes small, frequent messages smaller. It needs MQTT 5.
+
+- Received messages: when `WithTopicAliasMaximum` allows the broker to use aliases, `SubscribeToTopic` and the resilient client restore the topics. Use `ResolveTopicAliases()` when you read `ApplicationMessageReceived()` yourself, and subscribe before the client connects, because a topic can only be restored after its first message.
+- Published messages: `PublishWithTopicAliases` sends a topic once and then only its alias, within the limit of the broker. Topics beyond the limit are published normally. Every new connection starts with new aliases. `ObservePublishWithTopicAliases` is the async-observable form.
+
+```csharp
+using MQTTnet;
+using MQTTnet.Rx.Client;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Signals;
+
+using var client = new MqttClientFactory().CreateMqttClient();
+using var received = client.ApplicationMessageReceived()
+    .ResolveTopicAliases()
+    .Subscribe(message => Console.WriteLine(message.ApplicationMessage.Topic));
+
+var connection = await client.ConnectAsync(new MqttClientOptionsBuilder()
+    .WithTcpServer("localhost", 1883)
+    .WithTopicAliasMaximum(20)
+    .Build());
+
+using var readings = new Signal<MqttApplicationMessage>();
+using var publishing = client
+    .PublishWithTopicAliases(readings, connection.TopicAliasMaximum)
+    .Subscribe(result => Console.WriteLine(result.ReasonCode));
+
+readings.OnNext(new MqttApplicationMessageBuilder().WithTopic("plant/line1/temperature").WithPayload("20.1").Build());
+readings.OnNext(new MqttApplicationMessageBuilder().WithTopic("plant/line1/temperature").WithPayload("20.2").Build());
+
+Console.ReadLine();
+```
+
+### Acknowledge messages after processing
+
+MQTTnet acknowledges a message when its synchronous observers return. `AcknowledgeAfter` waits for your work instead: it processes the messages one after another and acknowledges each one after its task has completed.
+
+```csharp
+using MQTTnet;
+using MQTTnet.Protocol;
+using MQTTnet.Rx.Client;
+using ReactiveUI.Primitives;
+
+using var client = new MqttClientFactory().CreateMqttClient();
+
+using var orders = client.ApplicationMessageReceived()
+    .AcknowledgeAfter(async (message, cancellationToken) =>
+        await File.AppendAllTextAsync(
+            Path.Combine(Path.GetTempPath(), "orders.log"),
+            message.ApplicationMessage.ConvertPayloadToString() + Environment.NewLine,
+            cancellationToken))
+    .Subscribe(result => Console.WriteLine(
+        result.IsAcknowledged ? "Stored" : $"Not acknowledged: {result.Error?.Message}"));
+
+await client.ConnectAsync(new MqttClientOptionsBuilder()
+    .WithTcpServer("localhost", 1883)
+    .WithClientId("order-store")
+    .WithCleanStart(false)
+    .WithSessionExpiryInterval(3600)
+    .Build());
+await client.SubscribeAsync("orders/#", MqttQualityOfServiceLevel.AtLeastOnce);
+
+Console.ReadLine();
+```
+
+- A failed message stays unacknowledged, and the result sequence continues. The broker delivers the message again when the client resumes its session, so keep the session as in the example.
+- `AcknowledgeAfter(process, reasonCode)` refuses a failed message with a reason code instead. The broker does not deliver it again.
+- For full control use `WithManualAcknowledge()` and call `Acknowledge()` or `Reject(reasonCode, reason)` once for each message.
+- Apply these operators directly to the received messages. Operators that queue messages, such as `ToSignal`, let MQTTnet acknowledge early unless `WithManualAcknowledge()` comes first.
+- A message has one acknowledgement. When several observers share a client, let one of them acknowledge a message.
+
+### Retained messages
+
+`GetRetainedMessages` subscribes to a topic filter, collects the retained messages, and unsubscribes. It emits one list after the quiet period has passed without a further retained message. `ClearRetainedMessage` removes the retained message of one topic. Both exist for `IMqttClient` and for raw-client sequences.
+
+```csharp
+using MQTTnet;
+using MQTTnet.Rx.Client;
+using ReactiveUI.Primitives;
+
+var clients = Create.MqttClient()
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
+
+using var retained = clients
+    .GetRetainedMessages("plant/#", TimeSpan.FromSeconds(1))
+    .Subscribe(messages =>
+    {
+        foreach (var message in messages)
+        {
+            Console.WriteLine($"{message.Topic}: {message.ConvertPayloadToString()}");
+        }
+    });
+
+using var cleared = clients
+    .ClearRetainedMessage("plant/line9/state")
+    .Subscribe(result => Console.WriteLine(result.ReasonCode));
+
+Console.ReadLine();
+```
+
+`GetRetainedMessages` ends other subscriptions of the same client to the same filter. It fails when the connection is lost, so an incomplete list is never emitted.
+
+### Broker capabilities
+
+An MQTT 5 broker announces its limits when a client connects. `ServerCapabilities()` emits them for each connection, and `ToServerCapabilities()` reads them from one connect result. Values that the broker leaves out have the defaults of the MQTT specification. `Validate` lists the limits that a message or a subscription exceeds, so you can react before the broker closes the connection.
+
+```csharp
+using MQTTnet;
+using MQTTnet.Protocol;
+using MQTTnet.Rx.Client;
+using ReactiveUI.Primitives;
+
+using var client = new MqttClientFactory().CreateMqttClient();
+
+using var limits = client.ServerCapabilities().Subscribe(capabilities => Console.WriteLine(
+    $"QoS {capabilities.MaximumQoS}, retain {capabilities.RetainAvailable}, packet size {capabilities.MaximumPacketSize?.ToString() ?? "unlimited"}"));
+
+var result = await client.ConnectAsync(
+    new MqttClientOptionsBuilder().WithTcpServer("localhost", 1883).Build());
+
+var message = new MqttApplicationMessageBuilder()
+    .WithTopic("plant/line1/recipe")
+    .WithPayload(new byte[100_000])
+    .WithQualityOfServiceLevel(MqttQualityOfServiceLevel.ExactlyOnce)
+    .WithRetainFlag()
+    .Build();
+
+var violations = result.ToServerCapabilities().Validate(message);
+foreach (var violation in violations)
+{
+    Console.WriteLine($"{violation.Capability}: {violation.Detail}");
+}
+
+if (violations.Count == 0)
+{
+    await client.PublishAsync(message);
+}
+```
+
+Subscribe to `ServerCapabilities()` before the client connects, because MQTTnet does not keep the connect result. On a sequence that `WithClientOptions` has already connected, it emits only from the next connection on.
+
 ### Raw client event streams
 
 An emitted `IMqttClient` exposes synchronous and asynchronous bridges for all client events:
@@ -397,46 +820,23 @@ An emitted `IMqttClient` exposes synchronous and asynchronous bridges for all cl
 using MQTTnet.Rx.Client;
 using ReactiveUI.Primitives;
 
-var clients = Create.MqttClient()
-    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
+using var client = Create.MqttFactory.CreateMqttClient();
 
-using var events = clients.Subscribe(client =>
-{
-    using var connected = client.Connected().Subscribe(_ => Console.WriteLine("Connected"));
-    using var disconnected = client.Disconnected().Subscribe(
-        value => Console.WriteLine(value.Reason));
-    using var packets = client.InspectPacket().Subscribe(
-        value => Console.WriteLine($"{value.Direction}: {value.Packet}"));
+using var connected = client.Connected().Subscribe(
+    value => Console.WriteLine($"Connected: {value.ConnectResult.ResultCode}"));
+using var disconnected = client.Disconnected().Subscribe(
+    value => Console.WriteLine($"Disconnected: {value.Reason}"));
 
-    Console.ReadLine(); // Keeps the nested subscriptions alive for this sample.
-});
+using var connection = client
+    .Connect(options => options.WithTcpServer("localhost", 1883))
+    .Subscribe(
+        result => Console.WriteLine(result.ResultCode),
+        error => Console.Error.WriteLine(error.Message));
+
+Console.ReadLine();
 ```
 
-Subscribing installs the corresponding MQTTnet async event handler; disposing removes it.
-
-### Shared topic subscriptions and discovery
-
-`SubscribeToTopic` and `SubscribeToTopics` manage the broker subscription as a shared hub per client/topic set. The first observer subscribes at the broker, concurrent observers share that subscription, late observers receive the latest message, and disposal of the last observer unsubscribes. Always dispose topic subscriptions.
-
-`DiscoverTopics` subscribes to `#` and periodically publishes the distinct topic names and their last-seen UTC times. Supply an expiry to remove stale topics and a `TimeProvider` for deterministic hosting or tests.
-
-```csharp
-using MQTTnet.Rx.Client;
-using ReactiveUI.Primitives;
-
-var clients = Create.MqttClient()
-    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
-
-using var topics = clients
-    .DiscoverTopics(TimeSpan.FromMinutes(10), TimeProvider.System)
-    .Subscribe(snapshot =>
-    {
-        foreach (var (topic, lastSeen) in snapshot)
-        {
-            Console.WriteLine($"{topic} last seen {lastSeen:O}");
-        }
-    });
-```
+Subscribing installs the corresponding MQTTnet async event handler; disposing removes it. Subscribe before the client connects to see the first connection. See [Diagnostics](#diagnostics) for packet inspection.
 
 ## Resilient client
 
@@ -663,7 +1063,11 @@ public sealed record SensorReading(
     DateTimeOffset Timestamp);
 ```
 
-`ToObject<T>` also accepts `JsonTypeInfo<T>` for source-generated serialization. `Observe` replays the most recently observed dictionary value for its key. The explicit normalization above bridges the current nullable `ToDictionary` result to `Observe`'s non-null dictionary receiver. The conversion family is `ToBool`, `ToByte`, `ToInt16`, `ToInt32`, `ToInt64`, `ToSingle`, `ToDouble`, and `ToString`. Invalid JSON or conversions terminate the pipeline with an error unless the application handles it upstream.
+`ToObject<T>` also accepts `JsonTypeInfo<T>` for source-generated serialization. An empty payload or invalid JSON gives `null` from `ToDictionary` and the default value from `ToObject`. Other exceptions of your converter end the pipeline with an error.
+
+`Observe` emits the values of one key. Its observers share one source subscription, and a new observer first receives the most recent value. The explicit normalization above bridges the nullable `ToDictionary` result to `Observe`'s non-null dictionary receiver.
+
+The conversion family is `ToBool`, `ToByte`, `ToInt16`, `ToInt32`, `ToInt64`, `ToSingle`, `ToDouble`, and `ToString`. A value that cannot be converted ends the pipeline with an error.
 
 ### Topic filtering and extraction
 
@@ -706,9 +1110,13 @@ using var groups = all
 
 An empty `WhereTopicMatchesAny()` filter list produces an empty sequence. `SelectTopicLevel` ignores messages without the requested zero-based level. Topic patterns use MQTT wildcard matching; extraction patterns use `{name}` placeholders.
 
+`WhereTopicIsMatch`, `ToDictionary`, and `Observe` of ordinary observables subscribe to their source again with a growing delay after an error. The other operators pass the error on.
+
+Topic groups do not end with the subscription to `GroupByTopic` or `GroupByTopicLevel`. Dispose the subscription of each group yourself.
+
 ## Connection configuration and Last Will
 
-### Connection, session, credentials, WebSocket, and cloud helpers
+### Connection, session, and credentials
 
 ```csharp
 using MQTTnet.Rx.Client;
@@ -723,81 +1131,252 @@ var clients = Create.MqttClient()
             timeout: TimeSpan.FromSeconds(10)));
 ```
 
-`WithUserCredentials` accepts string or byte-array passwords. `WithWebSocketUri` configures WebSocket transport. `ForAzureIotHub` configures hostname, device ID, and SAS token; `ForAzureEventGrid` configures hostname, client ID, authentication name, and an X.509 certificate.
+`WithUserCredentials` accepts string or byte-array passwords, or a callback. The callback runs for each connection attempt, also for reconnects, so that you can renew a token. It must return quickly: keep the token in memory and renew it in the background.
+
+```csharp
+using System.Text;
+using MQTTnet.Rx.Client;
+
+var currentToken = "initial-token";
+
+var clients = Create.MqttClient()
+    .WithClientOptions(options => options
+        .WithTcpServer("broker.example.com", 8883)
+        .WithTlsEnabled()
+        .WithUserCredentials(_ => ("device-01", Encoding.UTF8.GetBytes(currentToken))))
+    .WithAutoReconnect(MqttReconnectPolicy.Exponential(TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1), 0));
+```
+
+Two options that the MQTTnet builder does not offer are extensions of the finished `MqttClientOptions`:
+
+```csharp
+using MQTTnet;
+using MQTTnet.Rx.Client;
+
+var options = new MqttClientOptionsBuilder()
+    .WithTcpServer("localhost", 1883)
+    .Build()
+    .WithFeatureValidation(false)
+    .WithWriterBuffer(initialSize: 8192, maximumSize: 131072);
+```
+
+`WithFeatureValidation(false)` lets a client use MQTT 5 settings with an older protocol version, which ignores them. `WithWriterBuffer` sets the start size of the packet buffer and the size above which it is released after use.
+
+### WebSocket
+
+`WithWebSocketUri` configures the WebSocket transport. The second parameter changes headers, sub-protocols, proxy, cookies, and other settings:
+
+```csharp
+using MQTTnet.Rx.Client;
+
+var token = Environment.GetEnvironmentVariable("BROKER_TOKEN");
+var clients = Create.MqttClient()
+    .WithClientOptions(options => options
+        .WithWebSocketUri(
+            "wss://broker.example.com/mqtt",
+            socket => socket
+                .WithRequestHeaders(new Dictionary<string, string> { ["Authorization"] = $"Bearer {token}" })
+                .WithSubProtocols(["mqtt"]))
+        .WithTlsEnabled());
+```
+
+### Azure and AWS
+
+```csharp
+using System.Security.Cryptography.X509Certificates;
+using MQTTnet.Rx.Client;
+
+var azure = Create.MqttClient()
+    .WithClientOptions(options => options.ForAzureIotHub("my-hub.azure-devices.net", "device-1", CreateSasToken))
+    .WithAutoReconnect(MqttReconnectPolicy.Exponential(TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1), 0));
+
+using var certificate = X509CertificateLoader.LoadPkcs12FromFile("device.pfx", Environment.GetEnvironmentVariable("DEVICE_PFX_PASSWORD"));
+var aws = Create.MqttClient()
+    .WithClientOptions(options => options.ForAwsIotCore(
+        "example-ats.iot.eu-central-1.amazonaws.com",
+        "device-1",
+        certificate,
+        useAlpn443: true));
+
+static string CreateSasToken() => Environment.GetEnvironmentVariable("IOT_HUB_SAS") ?? string.Empty;
+```
+
+| Helper | Configures |
+| --- | --- |
+| `ForAzureIotHub` | Host name, device ID, and a SAS token or a callback that creates the token for each connection attempt |
+| `ForAzureEventGrid` | Host name, client ID, authentication name, and an X.509 certificate |
+| `ForAwsIotCore` | Endpoint, client ID, and an X.509 certificate. It uses port 8883, or port 443 with the ALPN protocol of AWS when `useAlpn443` is `true`. |
 
 ### TLS
+
+All TLS helpers of one `MqttClientOptionsBuilder` add to the same settings, in any order.
 
 ```csharp
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using MQTTnet.Rx.Client;
 
-var clientCertificate = X509CertificateLoader.LoadPkcs12FromFile(
-    "device.pfx",
-    "pfx-password");
+using var clientCertificate = X509CertificateLoader.LoadPkcs12FromFile("device.pfx", Environment.GetEnvironmentVariable("DEVICE_PFX_PASSWORD"));
+using var authority = X509CertificateLoader.LoadCertificateFromFile("plant-ca.crt");
 
 var clients = Create.MqttClient()
     .WithClientOptions(options => options
-        .WithTcpServer("broker.example.com", 8883)
-        .WithTlsEnabled()
+        .WithTcpServer("broker.plant.example", 8883)
         .WithTlsProtocols(SslProtocols.Tls12 | SslProtocols.Tls13)
-        .WithTlsClientCertificate(clientCertificate)
-        .WithTlsCertificateValidation(context => context.SslPolicyErrors == 0));
+        .WithTlsTargetHost("broker.plant.example")
+        .WithTlsTrustChain([authority])
+        .WithTlsRevocationMode(X509RevocationMode.NoCheck)
+        .WithTlsClientCertificate(clientCertificate));
 ```
 
-Use `WithTlsClientCertificates` for a collection. `WithTlsTrustAllCertificates` disables certificate validation and is intended only for controlled development environments; never use it for production endpoints.
+| Helper | Effect |
+| --- | --- |
+| `WithTlsEnabled()` | Uses TLS with the default settings |
+| `WithTlsProtocols(protocols)` | Limits the TLS versions |
+| `WithTlsTargetHost(name)` | Sets the name that the server certificate must match |
+| `WithTlsTrustChain(certificates)` | Trusts only certificates that lead to one of these authorities |
+| `WithTlsRevocationMode(mode)` | Sets how revoked certificates are detected |
+| `WithTlsCertificateValidation(handler)` | Decides about the server certificate, for example `context => context.SslPolicyErrors == 0` |
+| `WithTlsClientCertificate(certificate)`, `WithTlsClientCertificates(certificates)` | Sends client certificates |
+| `WithTlsClientCertificatesProvider(provider)` | Gets the client certificates for each connection, for example after a renewal |
+| `WithTlsCertificateSelection(handler)` | Selects the client certificate during the handshake |
+| `WithTlsApplicationProtocols(protocols)` | Offers ALPN protocols |
+| `WithTls(configure)` | Changes any other setting of `MqttClientTlsOptionsBuilder` |
+| `WithTlsTrustAllCertificates()` | Disables certificate validation. Use it only in controlled development environments. |
+
+MQTTnet's own `WithTlsOptions` replaces these settings until the next helper is called.
+
+### Enhanced authentication
+
+MQTT 5 enhanced authentication exchanges AUTH packets while the client connects. `WithEnhancedAuthentication` sets the method, the first data, and a delegate that answers the broker, so you need no handler class.
+
+```csharp
+using System.Security.Cryptography;
+using System.Text;
+using MQTTnet;
+using MQTTnet.Rx.Client;
+using ReactiveUI.Primitives;
+
+var key = Encoding.UTF8.GetBytes(Environment.GetEnvironmentVariable("MQTT_KEY")
+    ?? throw new InvalidOperationException("Set MQTT_KEY."));
+
+using var client = new MqttClientFactory().CreateMqttClient();
+
+using var connection = client
+    .Connect(new MqttClientOptionsBuilder()
+        .WithTcpServer("localhost", 1883)
+        .WithEnhancedAuthentication("HMAC-SHA256", null, async (challenge, cancellationToken) =>
+        {
+            var response = HMACSHA256.HashData(key, challenge.AuthenticationData);
+            await challenge.SendAsync(
+                new SendMqttEnhancedAuthenticationDataOptions { Data = response },
+                cancellationToken);
+        })
+        .Build())
+    .Subscribe(
+        result => Console.WriteLine(result.ResultCode),
+        error => Console.Error.WriteLine(error.Message));
+
+Console.ReadLine();
+```
+
+`client.Reauthenticate(data)` starts the exchange again on an open connection. Inside a handler, `Send`, `Receive`, `ObserveSend`, and `ObserveReceive` offer the exchange as observables. See [Enhanced authentication of the server](#enhanced-authentication-of-the-server) for the other side.
 
 ### Last Will and Testament
 
+`WithLastWill(message)` copies a complete application message, including the content type, response topic, correlation data, expiry, payload format, and user properties. A second overload adds a delay.
+
 ```csharp
+using System.Text.Json.Serialization;
+using MQTTnet;
 using MQTTnet.Protocol;
 using MQTTnet.Rx.Client;
 
-var clients = Create.MqttClient()
+var offline = new MqttApplicationMessageBuilder()
+    .WithTopic("clients/pump1/status")
+    .WithPayload("offline")
+    .WithContentType("text/plain")
+    .WithPayloadFormatIndicator(MqttPayloadFormatIndicator.CharacterData)
+    .WithRetainFlag()
+    .Build();
+
+var plain = Create.MqttClient()
     .WithClientOptions(options => options
         .WithTcpServer("localhost", 1883)
-        .WithClientId("device-01")
-        .WithLastWill(
-            "presence/device-01",
-            "offline",
-            MqttQualityOfServiceLevel.AtLeastOnce,
-            retain: true)
-        .WithLastWillMetadata(
-            "presence/device-01",
-            "offline",
-            "text/plain",
-            correlationData: null,
-            MqttQualityOfServiceLevel.AtLeastOnce,
-            retain: true));
+        .WithClientId("pump1")
+        .WithSessionExpiryInterval(300)
+        .WithLastWill(offline, TimeSpan.FromSeconds(30)));
+
+var json = Create.MqttClient()
+    .WithClientOptions(options => options
+        .WithTcpServer("localhost", 1883)
+        .WithClientId("pump2")
+        .WithLastWillJson("clients/pump2/status", new PumpStatus("offline"), PumpJsonContext.Default.PumpStatus)
+        .WithLastWillExpiry(TimeSpan.FromHours(1)));
+
+internal sealed record PumpStatus(string State);
+
+[JsonSerializable(typeof(PumpStatus))]
+internal sealed partial class PumpJsonContext : JsonSerializerContext;
 ```
 
 The Last Will family covers:
 
-- `WithLastWill` for string or byte payloads, QoS, and retain;
-- `WithLastWillJson<T>` with QoS, retain, and optional `JsonSerializerOptions`;
+- `WithLastWill` for a complete message, or for string or byte payloads with QoS and retain;
+- `WithLastWillJson<T>` with `JsonTypeInfo<T>`, or with reflection-based JSON and optional `JsonSerializerOptions`;
 - `WithPresenceLastWill` and `WithPresenceLastWillJson` convenience payloads;
 - `WithDelayedLastWill` using an MQTT 5 will-delay interval;
 - `WithLastWillMetadata` for content type and correlation data;
+- `WithLastWillExpiry`, `WithLastWillResponseTopic`, and `WithLastWillPayloadFormat` for single properties;
 - `WithLastWillUserProperties` for string, `ArraySegment<byte>`, or `ReadOnlyMemory<byte>` dictionaries.
+
+The broker publishes a delayed Last Will at the latest when the session ends, so also set a session expiry interval. Message properties and delays need MQTT 5.
 
 ### Raw-client reconnect helper
 
-`WithAutoReconnect()` monitors a configured ordinary client. It retries after disconnection, prevents overlapping reconnect attempts, and emits the client after a successful reconnect. A maximum of `0` means unlimited attempts; reaching a positive limit terminates the sequence with the final error. Disposal cancels pending retries.
+`WithAutoReconnect` watches each connected client and connects it again with its own options after a disconnection. The sequence emits a client when it is first connected and after each recovery. Disposal cancels pending attempts.
+
+`WithAutoReconnect()` waits 5 seconds between unlimited attempts. Pass a delay and a maximum, or a `MqttReconnectPolicy`, to choose the delays, the number of attempts, and the failures that are worth another attempt.
 
 ```csharp
 using MQTTnet.Rx.Client;
 using ReactiveUI.Primitives;
 
-var clients = Create.MqttClient()
-    .WithClientOptions(options => options.WithTcpServer("localhost", 1883))
-    .WithAutoReconnect(TimeSpan.FromSeconds(5), maxReconnectAttempts: 10);
+var policy = MqttReconnectPolicy.Exponential(
+    initialDelay: TimeSpan.FromSeconds(1),
+    maximumDelay: TimeSpan.FromMinutes(1),
+    maxAttempts: 0);
 
-using var lifetime = clients.Subscribe(
-    _ => Console.WriteLine("Connected or reconnected"),
-    error => Console.Error.WriteLine($"Reconnect limit reached: {error}"));
+using var connection = Create.MqttClient()
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883))
+    .WithAutoReconnect(policy)
+    .Subscribe(
+        client => Console.WriteLine($"Connected: {client.IsConnected}"),
+        error => Console.Error.WriteLine($"Gave up: {error.Message}"));
 ```
 
-The same policy is available for `IObservableAsync<IMqttClient>` and preserves cancellation through reconnect delays and attempts:
+| Policy | Delay | Another attempt after |
+| --- | --- | --- |
+| `MqttReconnectPolicy.Fixed(delay, maxAttempts)` | Always the same | Every failure |
+| `MqttReconnectPolicy.Exponential(initial, maximum, maxAttempts)` | Doubles up to the maximum, with up to 20 % random reduction | Every failure except a permanent refusal, such as `NotAuthorized` or `ClientIdentifierNotValid` |
+
+`maxAttempts` counts the failed attempts of one recovery; `0` means no limit. When the policy allows no other attempt, the sequence ends with the last error. `ShouldRetry` replaces the rule for the failures:
+
+```csharp
+using MQTTnet;
+using MQTTnet.Rx.Client;
+
+var policy = MqttReconnectPolicy.Fixed(TimeSpan.FromSeconds(5), 10) with
+{
+    ShouldRetry = static context => context.ResultCode != MqttClientConnectResultCode.Banned,
+};
+
+var clients = Create.MqttClient()
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883))
+    .WithAutoReconnect(policy, TimeProvider.System);
+```
+
+The `TimeProvider` overload makes the delays testable. The same overloads exist for `IObservableAsync<IMqttClient>` and preserve cancellation through reconnect delays and attempts:
 
 ```csharp
 using MQTTnet.Rx.Client;
@@ -817,7 +1396,10 @@ await using var lifetime = await clients.SubscribeAsync(
     cancellation.Token);
 ```
 
-This helper does not add an outbound queue. Use the resilient client when queued delivery or subscription synchronization is required.
+Limits:
+
+- The helper does not repeat a failed first connection. `WithClientOptions` reports that failure, and the sequence ends.
+- It does not add an outbound queue. Use the [resilient client](#resilient-client) when the broker can be away at the start or when messages must be queued.
 
 ## Low-allocation APIs
 
@@ -888,11 +1470,13 @@ using var queued = source
             Console.Error.WriteLine($"Queue full: {message.ApplicationMessage.Topic}"))
     .Subscribe(ProcessSlowly);
 
-static void ProcessSlowly(MQTTnet.Client.MqttApplicationMessageReceivedEventArgs message) =>
+static void ProcessSlowly(MQTTnet.MqttApplicationMessageReceivedEventArgs message) =>
     Console.WriteLine(message.ApplicationMessage.Topic);
 ```
 
-`BatchProcess` batches by time (optionally with a scheduler/sequencer) or by count. `ThrottleMessages`, `SampleMessages`, `GroupByTopic`, `WhereTopicStartsWith`, `WhereTopicEndsWith`, and `ObserveOnThreadPool` cover the other common high-throughput shapes. Drop mode suppresses an item while the observer is busy. Queue mode drops a new item when the bounded queue is full and invokes the optional overflow callback. Keep callbacks fast.
+`BatchProcess` batches by time (optionally with a scheduler/sequencer) or by count. `ThrottleMessages`, `SampleMessages`, `GroupByTopic`, `WhereTopicStartsWith`, `WhereTopicEndsWith`, and `ObserveOnThreadPool` cover the other common high-throughput shapes.
+
+`WithBackPressureDrop` drops a message while the observer handles another one. `WithBackPressureQueue` keeps a limited number of messages and drops a new message when the queue is full. Both invoke the optional callback for each dropped message. Keep callbacks fast.
 
 ### Buffer utilities
 
@@ -906,6 +1490,107 @@ using MQTTnet.Rx.Client.MemoryEfficient;
 using var buffer = BufferPool.RentScope(4_096);
 Span<byte> writable = buffer.Span;
 writable[0] = 0x2A;
+```
+
+## Diagnostics
+
+### Inspect packets
+
+MQTTnet starts to inspect packets when a client connects. Attach the inspection before the connection to see the CONNECT and CONNACK packets:
+
+```csharp
+using MQTTnet.Rx.Client;
+using ReactiveUI.Primitives;
+
+using var connection = Create.MqttClient()
+    .WithPacketInspection(packet => Console.WriteLine($"{packet.Direction}: {packet.Buffer.Length} bytes"))
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883))
+    .Subscribe(client => Console.WriteLine($"Connected: {client.IsConnected}"));
+```
+
+`WithPacketInspection` also accepts an `IObserver<InspectMqttPacketEventArgs>` and works with resilient clients and async-observable sequences. `InspectPacket()` observes a client that you already have. Its first subscription on a connected client starts with the next connection of this client.
+
+### Packet traces
+
+`TracePackets()` decodes every packet that a client sends and receives into the packet types of MQTTnet. Each `MqttPacketTrace` has the timestamp, direction, packet type, packet identifier, length, decoded packet, and raw bytes. A damaged packet does not end the sequence; its trace has a `DecodeError` instead of a packet.
+
+```csharp
+using MQTTnet;
+using MQTTnet.Packets;
+using MQTTnet.Protocol;
+using MQTTnet.Rx.Client;
+using ReactiveUI.Primitives;
+
+using var client = new MqttClientFactory().CreateMqttClient();
+
+using var log = client.TracePackets().Subscribe(trace => Console.WriteLine(trace));
+
+using var acknowledgements = client
+    .TracePackets(new MqttPacketTraceOptions { RedactCredentials = true })
+    .WherePacketType(MqttControlPacketType.PubAck)
+    .Subscribe(trace => Console.WriteLine(
+        $"{trace.PacketIdentifier}: {(trace.Packet as MqttPubAckPacket)?.ReasonCode}"));
+
+await client.ConnectAsync(new MqttClientOptionsBuilder()
+    .WithTcpServer("localhost", 1883)
+    .WithCredentials("operator", "secret")
+    .Build());
+await client.PublishStringAsync("plant/line1/state", "running", MqttQualityOfServiceLevel.AtLeastOnce);
+
+Console.ReadLine();
+```
+
+- `ToString()` and `Describe()` print `***` in place of user names, passwords, and authentication data. `Describe(true)` prints them. The decoded packet and the raw bytes still contain the credentials unless you set `MqttPacketTraceOptions.RedactCredentials`. Set it before you store or forward traces.
+- Subscribe before the client connects, as with every packet inspection.
+- `DecodePackets()` and `ToPacketTrace()` decode packets that you already inspect. The decoder reads the protocol version from the CONNECT packet. Pass the version when the inspection starts later, for example `client.InspectPacket().DecodePackets(MqttProtocolVersion.V311)`.
+- `ObserveTracePackets()` is the async-observable form.
+
+### MQTTnet log messages
+
+`LogMessages()` turns an `MqttNetEventLogger` into a sequence. Pass the logger to `Create.MqttClient(logger)` or `Create.ResilientMqttClient(logger)`. MQTTnet writes log messages only while somebody observes them. `ObserveLogMessages()` is the async-observable form.
+
+```csharp
+using MQTTnet.Diagnostics.Logger;
+using MQTTnet.Rx.Client;
+using ReactiveUI.Primitives;
+
+var logger = new MqttNetEventLogger("plant-client");
+
+using var log = logger.LogMessages(MqttNetLogLevel.Info).Subscribe(message =>
+    Console.WriteLine($"{message.Timestamp:O} [{message.Level}] {message.Source}: {message.Message} {message.Exception?.Message}"));
+
+using var client = Create.ResilientMqttClient(logger)
+    .WithResilientClientOptions(options => options
+        .WithClientOptions(clientOptions => clientOptions.WithTcpServer("localhost", 1883)))
+    .Subscribe(_ => Console.WriteLine("Started"));
+
+Console.ReadLine();
+```
+
+### Message snapshots and topic checks
+
+These helpers describe a message for a log, a user interface, or a test. They work with every `MqttApplicationMessage`, also in server event handlers.
+
+- `ToReceivedMqttMessage` copies a message with its payload and MQTT metadata into a `ReceivedMqttMessage`, which stays valid after the callback.
+- `PayloadInspector` detects JSON, finite numbers, boolean values, text, and binary data.
+- `MqttPayloadEncoding` converts text, JSON, numbers, hexadecimal, and Base64 input to payload bytes and checks the input.
+- `TopicDiagnostics.Find` reports invalid topics and payloads. With `IncludeConventions` it also reports valid topics that break common naming conventions: whitespace, a leading slash, and empty levels.
+
+```csharp
+using MQTTnet;
+using MQTTnet.Rx.Client;
+
+var snapshot = new MqttApplicationMessageBuilder()
+    .WithTopic("/plant//line 1")
+    .WithPayload(MqttPayloadEncoding.BuildBytes("{\"pressure\":42}", PayloadFormat.Json))
+    .Build()
+    .ToReceivedMqttMessage("Broker ingress", TimeProvider.System);
+
+var options = new TopicDiagnosticsOptions { IncludeConventions = true };
+foreach (var issue in TopicDiagnostics.Find(snapshot, options))
+{
+    Console.WriteLine($"{issue.Kind}: {issue.Detail}");
+}
 ```
 
 ## MQTT server
