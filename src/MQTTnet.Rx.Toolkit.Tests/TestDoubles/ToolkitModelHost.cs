@@ -12,9 +12,9 @@ internal sealed class ToolkitModelHost : IAsyncDisposable
     /// <summary>Stores the directory of the dashboard layout.</summary>
     private readonly TemporaryDirectory _directory = new();
 
-    /// <summary>Initializes a new instance of the <see cref="ToolkitModelHost"/> class.</summary>
+    /// <summary>Initializes a new instance of the <see cref="ToolkitModelHost"/> class with a clock that stands still.</summary>
     internal ToolkitModelHost()
-        : this(TimeProvider.System)
+        : this(new ManualTimeProvider())
     {
     }
 
