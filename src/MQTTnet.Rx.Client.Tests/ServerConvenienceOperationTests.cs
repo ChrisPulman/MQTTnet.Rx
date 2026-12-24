@@ -8,8 +8,10 @@ using MQTTnet.Protocol;
 using MQTTnet.Rx.Client.Tests.Helpers;
 #if REACTIVE_SHIM
 using MQTTnet.Rx.Server.Reactive;
+using RxVoid = System.Reactive.Unit;
 #else
 using MQTTnet.Rx.Server;
+using RxVoid = ReactiveUI.Primitives.RxVoid;
 #endif
 using MQTTnet.Server;
 using ReactiveUI.Primitives;

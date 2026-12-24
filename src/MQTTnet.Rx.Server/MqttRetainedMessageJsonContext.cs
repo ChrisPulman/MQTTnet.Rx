@@ -11,5 +11,6 @@ namespace MQTTnet.Rx.Server;
 #endif
 
 /// <summary>Provides the generated JSON metadata of the retained-message file.</summary>
+[JsonSourceGenerationOptions(GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(List<MqttRetainedMessageModel>))]
 internal sealed partial class MqttRetainedMessageJsonContext : JsonSerializerContext;

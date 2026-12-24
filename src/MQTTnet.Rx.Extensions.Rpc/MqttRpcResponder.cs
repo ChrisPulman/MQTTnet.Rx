@@ -52,16 +52,13 @@ internal sealed class MqttRpcResponder(
             QueueAsync,
             cancellationToken);
 
-    /// <summary>Handles the queued requests until it is cancelled.</summary>
-    /// <param name="cancellationToken">Cancels the running request handler and ends the sequence.</param>
-    /// <returns>The handled requests.</returns>
-    internal async IAsyncEnumerable<MqttRpcHandledRequest> ServeAsync(
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    /// <summary>Waits for the next request and handles it.</summary>
+    /// <param name="cancellationToken">Cancels waiting and the running request handler.</param>
+    /// <returns>The handled request.</returns>
+    internal async ValueTask<MqttRpcHandledRequest> HandleNextAsync(CancellationToken cancellationToken)
     {
-        await foreach (var request in _requests.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
-        {
-            yield return await HandleAsync(request, cancellationToken).ConfigureAwait(false);
-        }
+        var request = await _requests.Reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+        return await HandleAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Queues a received request.</summary>

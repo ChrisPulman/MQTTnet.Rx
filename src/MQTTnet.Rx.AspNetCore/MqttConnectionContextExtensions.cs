@@ -97,7 +97,8 @@ public static class MqttConnectionContextExtensions
         /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttPacket> ReceivePackets() =>
-            SignalFactory.FromAsyncEnumerable(ReadPacketsAsync(connection, CancellationToken.None));
+            SignalFactory.FromAsyncEnumerable(new RepeatedReads<MqttPacket>(
+                cancellationToken => new(connection.ReceivePacketAsync(cancellationToken))));
 
         /// <summary>Receives packets until the connection ends.</summary>
         /// <returns>A cold asynchronous sequence of the received packets.</returns>
@@ -107,7 +108,8 @@ public static class MqttConnectionContextExtensions
         /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttPacket> ObserveReceivePackets() =>
-            SignalAsync.FromAsyncEnumerable(ReadPacketsAsync(connection, CancellationToken.None));
+            SignalAsync.FromAsyncEnumerable(new RepeatedReads<MqttPacket>(
+                cancellationToken => new(connection.ReceivePacketAsync(cancellationToken))));
 
         /// <summary>Creates a cold observable that sends a packet when subscribed.</summary>
         /// <param name="packet">The MQTT packet to send.</param>
@@ -135,20 +137,6 @@ public static class MqttConnectionContextExtensions
                     await connection.SendPacketAsync(packet, cancellationToken).ConfigureAwait(false);
                     return RxVoid.Default;
                 });
-        }
-    }
-
-    /// <summary>Reads packets until the read fails.</summary>
-    /// <param name="connection">The connection.</param>
-    /// <param name="cancellationToken">Ends the sequence.</param>
-    /// <returns>The received packets.</returns>
-    private static async IAsyncEnumerable<MqttPacket> ReadPacketsAsync(
-        MqttConnectionContext connection,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
-    {
-        while (true)
-        {
-            yield return await connection.ReceivePacketAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 }

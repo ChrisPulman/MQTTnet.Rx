@@ -21,6 +21,9 @@ internal sealed class SubscriptionTracker : IServerTracker<IReadOnlyDictionary<s
     private readonly Channel<Func<SubscriptionIndex, bool>> _changes =
         System.Threading.Channels.Channel.CreateUnbounded<Func<SubscriptionIndex, bool>>();
 
+    /// <summary>Holds the subscriptions after the applied changes.</summary>
+    private readonly SubscriptionIndex _index = new();
+
     /// <summary>The observed broker.</summary>
     private readonly MqttServer _server;
 
@@ -29,6 +32,7 @@ internal sealed class SubscriptionTracker : IServerTracker<IReadOnlyDictionary<s
     internal SubscriptionTracker(MqttServer server)
     {
         _server = server;
+        _ = _changes.Writer.TryWrite(static _ => true);
         server.ClientConnectedAsync += OnConnectedAsync;
         server.ClientSubscribedTopicAsync += OnSubscribedAsync;
         server.ClientUnsubscribedTopicAsync += OnUnsubscribedAsync;
@@ -47,16 +51,15 @@ internal sealed class SubscriptionTracker : IServerTracker<IReadOnlyDictionary<s
     }
 
     /// <inheritdoc/>
-    public async IAsyncEnumerable<IReadOnlyDictionary<string, IReadOnlyList<MqttTopicFilter>>> ReadAsync(
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    public async ValueTask<IReadOnlyDictionary<string, IReadOnlyList<MqttTopicFilter>>> ReadAsync(
+        CancellationToken cancellationToken)
     {
-        var index = new SubscriptionIndex();
-        yield return index.ToSnapshot();
-        await foreach (var change in _changes.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+        while (true)
         {
-            if (change(index))
+            var change = await _changes.Reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+            if (change(_index))
             {
-                yield return index.ToSnapshot();
+                return _index.ToSnapshot();
             }
         }
     }

@@ -59,15 +59,19 @@ internal sealed class MqttServerLifetime(
             ? factory.CreateMqttServer(serverOptions, adapters, _logger)
             : factory.CreateMqttServer(serverOptions, _logger);
         var instance = new MqttServerInstance(server, options);
+        var started = false;
         try
         {
             await instance.StartAsync(_logger, cancellationToken).ConfigureAwait(false);
+            started = true;
             return instance;
         }
-        catch
+        finally
         {
-            await instance.DisposeAsync().ConfigureAwait(false);
-            throw;
+            if (!started)
+            {
+                await instance.DisposeAsync().ConfigureAwait(false);
+            }
         }
     }
 

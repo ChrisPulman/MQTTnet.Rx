@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <Compile Include="..\MQTTnet.Rx.Extensions.TopicTemplate\MqttMessageSubscription.cs" Link="MqttMessageSubscription.cs" />
+    <Compile Include="..\MQTTnet.Rx.Server\RepeatedReads.cs" Link="RepeatedReads.cs" />
   </ItemGroup>
 
   <ItemGroup>

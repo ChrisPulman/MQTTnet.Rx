@@ -206,7 +206,8 @@ public static class MqttServerPropertyExtensions
     /// <param name="observer">The lifecycle observer.</param>
     /// <param name="cancellationToken">Cancels notifications.</param>
     /// <remarks>
-    /// The server waits for its event handlers, so the handlers only queue the state. The observer can therefore start
+    /// An idle observer is called before the server operation completes. The event handlers queue the state and do not
+    /// wait for the observer, because the server waits for its event handlers. The observer can therefore start
     /// and stop the server while it handles a state.
     /// </remarks>
     internal sealed class ServerStateAsyncSubscription(
@@ -215,7 +216,8 @@ public static class MqttServerPropertyExtensions
         CancellationToken cancellationToken) : IAsyncDisposable
     {
         /// <summary>Queues the states that the observer has not received yet.</summary>
-        private readonly Channel<bool> _states = System.Threading.Channels.Channel.CreateUnbounded<bool>();
+        private readonly Channel<bool> _states = System.Threading.Channels.Channel.CreateUnbounded<bool>(
+            new UnboundedChannelOptions { AllowSynchronousContinuations = true });
 
         /// <summary>Tracks disposal.</summary>
         private int _disposed;
@@ -227,15 +229,10 @@ public static class MqttServerPropertyExtensions
         private bool _value;
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public ValueTask DisposeAsync()
         {
-            if (Interlocked.Exchange(ref _disposed, 1) == 0)
-            {
-                server.StartedAsync -= OnStartedAsync;
-                server.StoppedAsync -= OnStoppedAsync;
-                _ = _states.Writer.TryComplete();
-            }
-
+            Detach();
             return ValueTask.CompletedTask;
         }
 
@@ -251,7 +248,7 @@ public static class MqttServerPropertyExtensions
             }
             catch
             {
-                await DisposeAsync().ConfigureAwait(false);
+                Detach();
                 throw;
             }
 
@@ -279,16 +276,32 @@ public static class MqttServerPropertyExtensions
         {
             try
             {
-                await foreach (var state in _states.Reader.ReadAllAsync(CancellationToken.None).ConfigureAwait(false))
+                while (await _states.Reader.WaitToReadAsync(CancellationToken.None).ConfigureAwait(false))
                 {
-                    await PublishAsync(state).ConfigureAwait(false);
+                    while (_states.Reader.TryRead(out var state))
+                    {
+                        await PublishAsync(state).ConfigureAwait(false);
+                    }
                 }
             }
             catch (Exception exception)
             {
-                await DisposeAsync().ConfigureAwait(false);
+                Detach();
                 await observer.OnCompletedAsync(ReactiveUI.Primitives.Result.Failure(exception)).ConfigureAwait(false);
             }
+        }
+
+        /// <summary>Removes the handlers and ends the queue.</summary>
+        private void Detach()
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            {
+                return;
+            }
+
+            server.StartedAsync -= OnStartedAsync;
+            server.StoppedAsync -= OnStoppedAsync;
+            _ = _states.Writer.TryComplete();
         }
 
         /// <summary>Queues the started state.</summary>

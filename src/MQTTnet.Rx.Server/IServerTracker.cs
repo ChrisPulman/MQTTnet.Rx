@@ -10,10 +10,10 @@ namespace MQTTnet.Rx.Server;
 
 /// <summary>Follows one broker from its creation to its disposal.</summary>
 /// <typeparam name="T">The value type.</typeparam>
-internal interface IServerTracker<out T> : IDisposable
+internal interface IServerTracker<T> : IDisposable
 {
-    /// <summary>Reads the values of the tracker.</summary>
-    /// <param name="cancellationToken">Ends the sequence.</param>
-    /// <returns>The values.</returns>
-    IAsyncEnumerable<T> ReadAsync(CancellationToken cancellationToken);
+    /// <summary>Waits for the next value.</summary>
+    /// <param name="cancellationToken">Cancels waiting.</param>
+    /// <returns>The value.</returns>
+    ValueTask<T> ReadAsync(CancellationToken cancellationToken);
 }

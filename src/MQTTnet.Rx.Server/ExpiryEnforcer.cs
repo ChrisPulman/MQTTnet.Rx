@@ -18,14 +18,20 @@ internal sealed class ExpiryEnforcer : IServerTracker<MqttExpiryEvent>
     /// <summary>The time at which the retained message of a topic expires.</summary>
     private readonly ConcurrentDictionary<string, DateTimeOffset> _deadlines = new(StringComparer.Ordinal);
 
-    /// <summary>The time between two scans.</summary>
-    private readonly TimeSpan _scanInterval;
+    /// <summary>Holds the removals that are not reported yet.</summary>
+    private readonly Queue<MqttExpiryEvent> _removed = new();
 
     /// <summary>The observed broker.</summary>
     private readonly MqttServer _server;
 
-    /// <summary>Provides the time and the timer.</summary>
+    /// <summary>Provides the time.</summary>
     private readonly TimeProvider _timeProvider;
+
+    /// <summary>Starts the scans.</summary>
+    private readonly PeriodicTimer _timer;
+
+    /// <summary>Tracks the first scan.</summary>
+    private bool _scanned;
 
     /// <summary>Initializes a new instance of the <see cref="ExpiryEnforcer"/> class.</summary>
     /// <param name="server">The observed broker.</param>
@@ -34,32 +40,37 @@ internal sealed class ExpiryEnforcer : IServerTracker<MqttExpiryEvent>
     internal ExpiryEnforcer(MqttServer server, TimeSpan scanInterval, TimeProvider timeProvider)
     {
         _server = server;
-        _scanInterval = scanInterval;
+        _timer = new(scanInterval, timeProvider);
         _timeProvider = timeProvider;
         server.InterceptingPublishAsync += OnPublishAsync;
     }
 
     /// <inheritdoc/>
-    public void Dispose() => _server.InterceptingPublishAsync -= OnPublishAsync;
+    public void Dispose()
+    {
+        _server.InterceptingPublishAsync -= OnPublishAsync;
+        _timer.Dispose();
+    }
 
     /// <inheritdoc/>
-    public async IAsyncEnumerable<MqttExpiryEvent> ReadAsync([EnumeratorCancellation] CancellationToken cancellationToken)
+    public async ValueTask<MqttExpiryEvent> ReadAsync(CancellationToken cancellationToken)
     {
-        using var timer = new PeriodicTimer(_scanInterval, _timeProvider);
         while (true)
         {
+            if (_removed.TryDequeue(out var removed))
+            {
+                return removed;
+            }
+
+            if (_scanned)
+            {
+                _ = await _timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            _scanned = true;
             var now = _timeProvider.GetUtcNow();
-            foreach (var clientId in await DeleteSessionsAsync(now).ConfigureAwait(false))
-            {
-                yield return new(MqttExpiryKind.Session, clientId);
-            }
-
-            foreach (var topic in await ClearRetainedMessagesAsync(now).ConfigureAwait(false))
-            {
-                yield return new(MqttExpiryKind.RetainedMessage, topic);
-            }
-
-            _ = await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false);
+            await DeleteSessionsAsync(now).ConfigureAwait(false);
+            await ClearRetainedMessagesAsync(now).ConfigureAwait(false);
         }
     }
 
@@ -78,10 +89,9 @@ internal sealed class ExpiryEnforcer : IServerTracker<MqttExpiryEvent>
 
     /// <summary>Deletes every expired session.</summary>
     /// <param name="now">The current time.</param>
-    /// <returns>The client identifiers of the deleted sessions.</returns>
-    private async Task<List<string>> DeleteSessionsAsync(DateTimeOffset now)
+    /// <returns>A task that completes when the sessions are deleted.</returns>
+    private async Task DeleteSessionsAsync(DateTimeOffset now)
     {
-        var deleted = new List<string>();
         foreach (var session in await BrokerStatusReader.ReadSessionsAsync(_server).ConfigureAwait(false))
         {
             if (!IsExpired(session, now))
@@ -90,18 +100,15 @@ internal sealed class ExpiryEnforcer : IServerTracker<MqttExpiryEvent>
             }
 
             await session.DeleteAsync().ConfigureAwait(false);
-            deleted.Add(session.Id);
+            _removed.Enqueue(new(MqttExpiryKind.Session, session.Id));
         }
-
-        return deleted;
     }
 
     /// <summary>Clears every expired retained message.</summary>
     /// <param name="now">The current time.</param>
-    /// <returns>The topics of the cleared messages.</returns>
-    private async Task<List<string>> ClearRetainedMessagesAsync(DateTimeOffset now)
+    /// <returns>A task that completes when the messages are cleared.</returns>
+    private async Task ClearRetainedMessagesAsync(DateTimeOffset now)
     {
-        var cleared = new List<string>();
         var retained = new HashSet<string>(StringComparer.Ordinal);
         foreach (var message in await BrokerStatusReader.ReadRetainedMessagesAsync(_server).ConfigureAwait(false))
         {
@@ -109,7 +116,7 @@ internal sealed class ExpiryEnforcer : IServerTracker<MqttExpiryEvent>
             var deadline = _deadlines.GetOrAdd(message.Topic, GetDeadline(message));
             if (now >= deadline && await TryClearAsync(message.Topic).ConfigureAwait(false))
             {
-                cleared.Add(message.Topic);
+                _removed.Enqueue(new(MqttExpiryKind.RetainedMessage, message.Topic));
             }
         }
 
@@ -120,8 +127,6 @@ internal sealed class ExpiryEnforcer : IServerTracker<MqttExpiryEvent>
                 _ = _deadlines.TryRemove(topic, out _);
             }
         }
-
-        return cleared;
     }
 
     /// <summary>Clears one retained message.</summary>

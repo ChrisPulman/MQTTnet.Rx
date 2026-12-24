@@ -8,6 +8,12 @@ using MQTTnet.Protocol;
 using ReactiveUI.Primitives.Disposables;
 
 #if REACTIVE_SHIM
+using MQTTnet.Rx.Server.Reactive;
+#else
+using MQTTnet.Rx.Server;
+#endif
+
+#if REACTIVE_SHIM
 namespace MQTTnet.Rx.Extensions.Rpc.Reactive;
 #else
 namespace MQTTnet.Rx.Extensions.Rpc;
@@ -56,7 +62,7 @@ public static class MqttRpcResponderExtensions
             {
                 var responder = new MqttRpcResponder(client, methodName, handler, qualityOfServiceLevel);
                 var subscription = await responder.SubscribeAsync(cancellationToken).ConfigureAwait(false);
-                var serving = Signal.FromAsyncEnumerable(responder.ServeAsync(CancellationToken.None)).Subscribe(observer);
+                var serving = Signal.FromAsyncEnumerable(new RepeatedReads<MqttRpcHandledRequest>(responder.HandleNextAsync)).Subscribe(observer);
                 return new MultipleDisposable(serving, subscription);
             });
         }
@@ -94,7 +100,7 @@ public static class MqttRpcResponderExtensions
             {
                 var responder = new MqttRpcResponder(client, methodName, handler, qualityOfServiceLevel);
                 var subscription = await responder.SubscribeAsync(cancellationToken).ConfigureAwait(false);
-                var serving = await SignalAsync.FromAsyncEnumerable(responder.ServeAsync(CancellationToken.None))
+                var serving = await SignalAsync.FromAsyncEnumerable(new RepeatedReads<MqttRpcHandledRequest>(responder.HandleNextAsync))
                     .SubscribeAsync(observer, cancellationToken)
                     .ConfigureAwait(false);
                 return new MultipleDisposableAsync(serving, subscription);

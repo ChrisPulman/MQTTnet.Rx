@@ -22,7 +22,7 @@ internal static class ServerTracking
         SignalFactory.Create<T>(observer =>
         {
             var tracker = createTracker();
-            var reading = SignalFactory.FromAsyncEnumerable(tracker.ReadAsync(CancellationToken.None)).Subscribe(observer);
+            var reading = SignalFactory.FromAsyncEnumerable(new RepeatedReads<T>(tracker.ReadAsync)).Subscribe(observer);
             return new MultipleDisposable(reading, tracker);
         });
 
@@ -35,15 +35,16 @@ internal static class ServerTracking
         SignalAsync.Create<T>(async (observer, cancellationToken) =>
         {
             var tracker = createTracker();
-            var reading = await SignalAsync.FromAsyncEnumerable(tracker.ReadAsync(CancellationToken.None))
+            var reading = await SignalAsync.FromAsyncEnumerable(new RepeatedReads<T>(tracker.ReadAsync))
                 .SubscribeAsync(observer, cancellationToken)
                 .ConfigureAwait(false);
             return DisposableAsync.Create(
                 (reading, tracker),
-                static state =>
+                static async state =>
                 {
+                    // The reader stops first, because a disposed tracker does not wait any longer.
+                    await state.reading.DisposeAsync().ConfigureAwait(false);
                     state.tracker.Dispose();
-                    return state.reading.DisposeAsync();
                 });
         });
 }

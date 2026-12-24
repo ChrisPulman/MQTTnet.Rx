@@ -45,20 +45,17 @@ internal sealed class ConnectedClientTracker : IServerTracker<IReadOnlyList<Mqtt
     }
 
     /// <inheritdoc/>
-    public async IAsyncEnumerable<IReadOnlyList<MqttClientStatusProperties>> ReadAsync(
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    public async ValueTask<IReadOnlyList<MqttClientStatusProperties>> ReadAsync(CancellationToken cancellationToken)
     {
-        await foreach (var _ in _changes.Reader.ReadAllAsync(cancellationToken).ConfigureAwait(false))
+        _ = await _changes.Reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+        var clients = await BrokerStatusReader.ReadClientsAsync(_server).ConfigureAwait(false);
+        var properties = new List<MqttClientStatusProperties>(clients.Count);
+        foreach (var client in clients)
         {
-            var clients = await BrokerStatusReader.ReadClientsAsync(_server).ConfigureAwait(false);
-            var properties = new List<MqttClientStatusProperties>(clients.Count);
-            foreach (var client in clients)
-            {
-                properties.Add(client.Properties());
-            }
-
-            yield return properties;
+            properties.Add(client.Properties());
         }
+
+        return properties;
     }
 
     /// <summary>Requests a new read.</summary>

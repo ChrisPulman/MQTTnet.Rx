@@ -123,14 +123,17 @@ public static class MqttTopicTemplateMessageExtensions
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(topicTemplate);
             return SignalAsync.Create<MqttTopicTemplateMessage>(async (observer, cancellationToken) =>
-                await TopicTemplateOperation.SubscribeAsync(
+            {
+                var subscription = await TopicTemplateOperation.SubscribeAsync(
                         client,
                         topicTemplate,
                         qualityOfServiceLevel,
                         subtree,
                         message => observer.OnNextAsync(message, cancellationToken),
                         cancellationToken)
-                    .ConfigureAwait(false));
+                    .ConfigureAwait(false);
+                return new MultipleDisposableAsync(subscription);
+            });
         }
     }
 

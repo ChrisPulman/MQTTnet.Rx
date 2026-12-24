@@ -12,6 +12,7 @@ namespace MQTTnet.Rx.Extensions;
 #endif
 
 /// <summary>Owns one broker subscription and receives its messages.</summary>
+/// <remarks>The owner disposes it once.</remarks>
 internal sealed class MqttMessageSubscription : IDisposable, IAsyncDisposable
 {
     /// <summary>The subscribed client.</summary>
@@ -22,9 +23,6 @@ internal sealed class MqttMessageSubscription : IDisposable, IAsyncDisposable
 
     /// <summary>The subscribed topic filter.</summary>
     private readonly string _topicFilter;
-
-    /// <summary>Tracks disposal.</summary>
-    private int _disposed;
 
     /// <summary>Initializes a new instance of the <see cref="MqttMessageSubscription"/> class.</summary>
     /// <param name="client">The subscribed client.</param>
@@ -48,11 +46,6 @@ internal sealed class MqttMessageSubscription : IDisposable, IAsyncDisposable
     /// <returns>A value task that represents the asynchronous operation.</returns>
     public async ValueTask DisposeAsync()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) != 0)
-        {
-            return;
-        }
-
         _client.ApplicationMessageReceivedAsync -= OnReceivedAsync;
         try
         {
@@ -80,6 +73,7 @@ internal sealed class MqttMessageSubscription : IDisposable, IAsyncDisposable
         CancellationToken cancellationToken)
     {
         var subscription = new MqttMessageSubscription(client, topicFilter.Topic, receive);
+        var accepted = false;
         try
         {
             var options = new MqttClientSubscribeOptionsBuilder().WithTopicFilter(topicFilter).Build();
@@ -93,12 +87,15 @@ internal sealed class MqttMessageSubscription : IDisposable, IAsyncDisposable
                 }
             }
 
+            accepted = true;
             return subscription;
         }
-        catch
+        finally
         {
-            await subscription.DisposeAsync().ConfigureAwait(false);
-            throw;
+            if (!accepted)
+            {
+                await subscription.DisposeAsync().ConfigureAwait(false);
+            }
         }
     }
 

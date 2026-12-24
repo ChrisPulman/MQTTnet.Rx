@@ -16,6 +16,9 @@ namespace MQTTnet.Rx.Extensions.Rpc;
 /// <summary>Provides ReactiveUI.Primitives wrappers for MQTTnet RPC clients.</summary>
 public static class MqttRpcReactiveExtensions
 {
+    /// <summary>Decodes bytes as a UTF-8 string.</summary>
+    private static readonly Func<byte[], string> DecodeUtf8 = Encoding.UTF8.GetString;
+
     /// <summary>Provides MQTT RPC client factory extensions.</summary>
     /// <param name="mqttClient">The MQTT client used for request and response messages.</param>
     extension(IMqttClient mqttClient)
@@ -316,10 +319,4 @@ public static class MqttRpcReactiveExtensions
     /// <returns>An empty RPC parameter dictionary.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IDictionary<string, object> EmptyParameters() => new Dictionary<string, object>();
-
-    /// <summary>Decodes bytes as a UTF-8 string.</summary>
-    /// <param name="response">The response bytes.</param>
-    /// <returns>The decoded string.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string DecodeUtf8(byte[] response) => Encoding.UTF8.GetString(response);
 }

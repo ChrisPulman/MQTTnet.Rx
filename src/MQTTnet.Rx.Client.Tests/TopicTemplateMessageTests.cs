@@ -59,6 +59,7 @@ public sealed class TopicTemplateMessageTests
             Filter,
             () => broker.BridgeClient.TopicTemplateMessages(Template).Subscribe(recorder));
 
+        _ = await broker.BridgeClient.SubscribeAsync("factory/ignored");
         _ = await broker.ProbeClient.PublishStringAsync("factory/ignored", "0");
         _ = await broker.ProbeClient.PublishStringAsync(Topic, "1");
         var received = await recorder.NextAsync();

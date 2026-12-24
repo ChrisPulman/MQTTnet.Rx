@@ -85,7 +85,7 @@ public static class MqttServerMonitoringExtensions
         public IObservable<MqttServerStatistics> Statistics(TimeSpan interval, TimeProvider timeProvider)
         {
             ValidatePolling(server, interval, timeProvider);
-            return SignalFactory.FromAsyncEnumerable(PollAsync(server, interval, timeProvider, CancellationToken.None));
+            return ServerTracking.Track(() => new StatisticsReader(server, interval, timeProvider));
         }
 
         /// <summary>Observes the load of the broker asynchronously.</summary>
@@ -104,27 +104,7 @@ public static class MqttServerMonitoringExtensions
         public IObservableAsync<MqttServerStatistics> ObserveStatistics(TimeSpan interval, TimeProvider timeProvider)
         {
             ValidatePolling(server, interval, timeProvider);
-            return SignalAsync.FromAsyncEnumerable(PollAsync(server, interval, timeProvider, CancellationToken.None));
-        }
-    }
-
-    /// <summary>Reads the load repeatedly.</summary>
-    /// <param name="server">The broker.</param>
-    /// <param name="interval">The time between two reads.</param>
-    /// <param name="timeProvider">Provides the timer.</param>
-    /// <param name="cancellationToken">Ends the sequence.</param>
-    /// <returns>The loads.</returns>
-    private static async IAsyncEnumerable<MqttServerStatistics> PollAsync(
-        MqttServer server,
-        TimeSpan interval,
-        TimeProvider timeProvider,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
-    {
-        using var timer = new PeriodicTimer(interval, timeProvider);
-        while (true)
-        {
-            yield return await BrokerStatusReader.ReadStatisticsAsync(server).ConfigureAwait(false);
-            _ = await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false);
+            return ServerTracking.TrackAsync(() => new StatisticsReader(server, interval, timeProvider));
         }
     }
 

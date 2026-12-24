@@ -112,28 +112,39 @@ internal sealed class RetainedMessageRecorder : IAsyncDisposable
     private async Task SaveStatesAsync()
     {
         IReadOnlyList<MqttApplicationMessage>? unsaved = null;
-        await foreach (var state in _states.Reader.ReadAllAsync().ConfigureAwait(false))
+        while (await _states.Reader.WaitToReadAsync().ConfigureAwait(false))
         {
-            unsaved = state;
-            try
+            while (_states.Reader.TryRead(out var state))
             {
-                await _store.SaveAsync(state, CancellationToken.None).ConfigureAwait(false);
-                unsaved = null;
-            }
-            catch (Exception exception)
-            {
-                _logger.Publish(
-                    MqttNetLogLevel.Error,
-                    nameof(RetainedMessageRecorder),
-                    "The retained messages could not be saved. The next change or the shutdown saves them again.",
-                    [],
-                    exception);
+                unsaved = await TrySaveAsync(state).ConfigureAwait(false) ? null : state;
             }
         }
 
         if (unsaved is not null)
         {
             await _store.SaveAsync(unsaved, CancellationToken.None).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Saves one state and reports a failure to the logger.</summary>
+    /// <param name="state">The complete state.</param>
+    /// <returns><see langword="true"/> when the state was saved.</returns>
+    private async Task<bool> TrySaveAsync(IReadOnlyList<MqttApplicationMessage> state)
+    {
+        try
+        {
+            await _store.SaveAsync(state, CancellationToken.None).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception exception)
+        {
+            _logger.Publish(
+                MqttNetLogLevel.Error,
+                nameof(RetainedMessageRecorder),
+                "The retained messages could not be saved. The next change or the shutdown saves them again.",
+                [],
+                exception);
+            return false;
         }
     }
 }

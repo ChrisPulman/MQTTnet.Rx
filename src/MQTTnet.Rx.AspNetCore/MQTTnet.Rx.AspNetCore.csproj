@@ -8,6 +8,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\MQTTnet.Rx.Server\RepeatedReads.cs" Link="RepeatedReads.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="MQTTnet.AspNetCore" />
     <PackageReference Include="ReactiveUI.Primitives" />
