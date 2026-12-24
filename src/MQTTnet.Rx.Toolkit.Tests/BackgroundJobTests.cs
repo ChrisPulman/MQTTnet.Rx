@@ -44,6 +44,23 @@ public sealed class BackgroundJobTests
         await Assert.That(job.Status).IsEqualTo("Scan was cancelled.");
     }
 
+    /// <summary>Checks that a task that reacts late to its cancellation still ends after the disposal.</summary>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    public async Task LateTaskEndsAfterDisposalAsync()
+    {
+        await using var context = CreateContext();
+        var job = new BackgroundJob(context, "Scan", string.Empty);
+        var release = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var running = job.RunAsync(_ => release.Task);
+        job.Dispose();
+        await Assert.That(job.IsRunning).IsTrue();
+        release.SetResult("Finished.");
+        await running;
+        await Assert.That(job.IsRunning).IsFalse();
+        await Assert.That(job.Status).IsEqualTo("Finished.");
+    }
+
     /// <summary>Creates shared services whose UI callbacks run at once.</summary>
     /// <returns>The services.</returns>
     private static ToolkitContext CreateContext() => new(new FakeToolkitSession(), TimeProvider.System, static action => action());

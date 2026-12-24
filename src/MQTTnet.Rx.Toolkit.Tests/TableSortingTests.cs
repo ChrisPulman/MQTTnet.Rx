@@ -4,14 +4,17 @@
 
 using System.Collections;
 using System.ComponentModel;
+using System.Text;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using MQTTnet.Protocol;
 using MQTTnet.Rx.Client;
 using MQTTnet.Rx.Toolkit.Configuration;
 using MQTTnet.Rx.Toolkit.Discovery;
 using MQTTnet.Rx.Toolkit.Models;
 using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
+using MQTTnet.Rx.Toolkit.ViewModels;
 using MQTTnet.Rx.Toolkit.Views;
 using TUnit.Core.Executors;
 
@@ -32,7 +35,8 @@ public sealed class TableSortingTests
     [Test]
     public async Task EveryColumnSortsItsTableAsync()
     {
-        await using var host = new ToolkitModelHost();
+        var clock = new ManualTimeProvider();
+        await using var host = new ToolkitModelHost(clock);
         var model = host.Model;
         var later = DateTimeOffset.UnixEpoch.AddDays(1);
         model.LogEntries.Clear();
@@ -45,6 +49,7 @@ public sealed class TableSortingTests
         model.Messages.Add(message with { Timestamp = DateTimeOffset.UnixEpoch, Topic = Low, Payload = Low, Source = Low });
         model.Discovery.Brokers.Add(new(High, 1 + 1, ProbeTransport.Tls, High, High, High));
         model.Discovery.Brokers.Add(new(Low, 1, ProbeTransport.Tcp, Low, Low, Low));
+        AddDevices(model, clock);
         var window = new MainWindow { ViewModel = model };
         window.Show();
         window.ExpandAll();
@@ -72,7 +77,7 @@ public sealed class TableSortingTests
             }
         }
 
-        const int columns = 18;
+        const int columns = 34;
         await Assert.That(sorted).Count().IsEqualTo(columns);
         window.Close();
     }
@@ -94,6 +99,39 @@ public sealed class TableSortingTests
         {
             Environment.SetEnvironmentVariable(variable, previous);
         }
+    }
+
+    /// <summary>Adds two devices with several values and two retained messages. The second row comes first in every ascending order.</summary>
+    /// <param name="model">The view model.</param>
+    /// <param name="clock">The clock of the view model.</param>
+    private static void AddDevices(MainWindowViewModel model, ManualTimeProvider clock)
+    {
+        const string homie = """{"name":"b","type":"b","nodes":{"n":{"properties":{"b":{"datatype":"b","unit":"b"},"a":{"datatype":"a","unit":"a"},"c":{"datatype":"c","unit":"c"}}}}}""";
+        const string homeAssistant = """{"dev":{"name":"a"},"cmps":{"b":{"p":"b","unit_of_meas":"b","stat_t":"b"},"a":{"p":"a","unit_of_meas":"a","stat_t":"a"}}}""";
+        (string Topic, string Payload)[] messages =
+        [
+            ("homie/5/d/$description", homie),
+            ("homie/5/d/$state", "alert"),
+            ("homie/5/d/n/b", High),
+            ("homie/5/d/n/a", Low),
+            ("homie/5/d/n/c", High),
+            ("homeassistant/device/d/config", homeAssistant),
+            (High, High),
+            (Low, Low),
+        ];
+        var time = DateTimeOffset.UnixEpoch.AddDays(1);
+        foreach (var (topic, payload) in messages)
+        {
+            time = time.AddSeconds(-1);
+            model.Devices.Observe(new(topic, Encoding.UTF8.GetBytes(payload), true, time));
+        }
+
+        clock.Advance(DevicesViewModel.UpdateInterval);
+        model.RetainedMessages.Messages =
+        [
+            new(High, 1, MqttQualityOfServiceLevel.AtLeastOnce, High),
+            new(Low, 0, MqttQualityOfServiceLevel.AtMostOnce, Low),
+        ];
     }
 
     /// <summary>Gets the first row in display order.</summary>

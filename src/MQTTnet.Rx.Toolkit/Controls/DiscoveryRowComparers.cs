@@ -35,6 +35,6 @@ internal static class DiscoveryRowComparers
     /// <param name="y">The second text.</param>
     /// <returns>The order, where numbers inside the texts are compared by value.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int CompareText(string x, string y) =>
+    internal static int CompareText(string x, string y) =>
         CultureInfo.CurrentCulture.CompareInfo.Compare(x, y, CompareOptions.IgnoreCase | CompareOptions.NumericOrdering);
 }

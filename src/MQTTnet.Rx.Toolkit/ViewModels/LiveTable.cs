@@ -1,0 +1,68 @@
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using System.Collections.ObjectModel;
+
+namespace MQTTnet.Rx.Toolkit.ViewModels;
+
+/// <summary>Contains the rows of a table by key. Its members belong to the UI thread.</summary>
+/// <typeparam name="T">The content type of a row.</typeparam>
+internal sealed class LiveTable<T>
+{
+    /// <summary>Stores the rows by key.</summary>
+    private readonly Dictionary<string, LiveRow<T>> _byKey = [with(StringComparer.Ordinal)];
+
+    /// <summary>Gets the rows.</summary>
+    internal ObservableCollection<LiveRow<T>> Rows { get; } = [];
+
+    /// <summary>Removes every row.</summary>
+    internal void Clear()
+    {
+        _byKey.Clear();
+        Rows.Clear();
+    }
+
+    /// <summary>Removes a row.</summary>
+    /// <param name="key">The key.</param>
+    internal void Remove(string key)
+    {
+        if (_byKey.Remove(key, out var row))
+        {
+            _ = Rows.Remove(row);
+        }
+    }
+
+    /// <summary>Removes the rows that a new list does not contain.</summary>
+    /// <param name="keys">The keys of the new list.</param>
+    internal void RemoveOthers(HashSet<string> keys)
+    {
+        for (var index = Rows.Count - 1; index >= 0; index--)
+        {
+            var key = Rows[index].Key;
+            if (keys.Contains(key))
+            {
+                continue;
+            }
+
+            _ = _byKey.Remove(key);
+            Rows.RemoveAt(index);
+        }
+    }
+
+    /// <summary>Adds a row, or replaces the content of the row with the same key.</summary>
+    /// <param name="key">The key.</param>
+    /// <param name="item">The content.</param>
+    internal void Set(string key, T item)
+    {
+        if (_byKey.TryGetValue(key, out var row))
+        {
+            row.Item = item;
+            return;
+        }
+
+        row = new(key, item);
+        _byKey.Add(key, row);
+        Rows.Add(row);
+    }
+}

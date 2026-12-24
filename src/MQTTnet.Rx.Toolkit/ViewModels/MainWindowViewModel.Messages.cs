@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 using MQTTnet.Rx.Client;
 using MQTTnet.Rx.Toolkit.Models;
 using ReactiveUI;
@@ -137,9 +138,14 @@ internal sealed partial class MainWindowViewModel
 
     /// <summary>Copies the selected topic into publish and subscribe editors.</summary>
     [ReactiveCommand]
-    private void UseSelectedTopic()
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void UseSelectedTopic() => UseTopic(GetSelectedTopic());
+
+    /// <summary>Copies a topic into the publish and subscribe editors.</summary>
+    /// <param name="topic">The topic, or null when nothing is selected.</param>
+    [ReactiveCommand]
+    private void UseTopic(string? topic)
     {
-        var topic = GetSelectedTopic();
         if (string.IsNullOrWhiteSpace(topic))
         {
             return;

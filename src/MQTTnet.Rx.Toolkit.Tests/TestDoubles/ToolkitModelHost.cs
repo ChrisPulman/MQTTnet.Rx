@@ -13,7 +13,14 @@ internal sealed class ToolkitModelHost : IAsyncDisposable
     private readonly TemporaryDirectory _directory = new();
 
     /// <summary>Initializes a new instance of the <see cref="ToolkitModelHost"/> class.</summary>
-    internal ToolkitModelHost() => Model = new(Session, TimeProvider.System, static action => action(), LayoutPath);
+    internal ToolkitModelHost()
+        : this(TimeProvider.System)
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="ToolkitModelHost"/> class.</summary>
+    /// <param name="timeProvider">The clock.</param>
+    internal ToolkitModelHost(TimeProvider timeProvider) => Model = new(Session, timeProvider, static action => action(), LayoutPath);
 
     /// <summary>Gets the path of the dashboard layout file.</summary>
     internal string LayoutPath => Path.Combine(_directory.Path, "layout.json");

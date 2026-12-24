@@ -54,6 +54,7 @@ internal sealed partial class MainWindowViewModel(ToolkitContext context, Dashbo
             new DashboardLayoutStore(dashboardLayoutPath ?? DashboardLayoutStore.DefaultPath))
     {
         ObserveSession();
+        ObserveDevices();
         _context.Log.Add(
             ToolkitLogLevel.Info,
             "Toolkit",

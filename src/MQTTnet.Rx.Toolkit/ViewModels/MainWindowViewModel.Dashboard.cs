@@ -63,8 +63,16 @@ internal sealed partial class MainWindowViewModel
     private Task AddSelectedTopicDashboardTile()
     {
         var selected = GetSelectedTopic();
-        var topic = string.IsNullOrWhiteSpace(selected) ? Publisher.Topic : selected;
-        if (!IsConcreteTopic(topic))
+        return AddTopicTileAsync(string.IsNullOrWhiteSpace(selected) ? Publisher.Topic : selected);
+    }
+
+    /// <summary>Adds a dashboard tile for a topic and subscribes to the topic.</summary>
+    /// <param name="topic">The topic, which can be missing or contain wildcards.</param>
+    /// <returns>A task that completes when the dashboard tile has been added and subscribed.</returns>
+    [ReactiveCommand]
+    private Task AddTopicTileAsync(string? topic)
+    {
+        if (topic is null || !IsConcreteTopic(topic))
         {
             Log.Add(ToolkitLogLevel.Warning, DashboardSource, "Select or enter a concrete topic before adding a dashboard tile.");
             return Task.CompletedTask;
