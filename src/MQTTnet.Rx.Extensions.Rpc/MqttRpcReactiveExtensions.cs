@@ -176,7 +176,8 @@ public static class MqttRpcReactiveExtensions
             ArgumentNullException.ThrowIfNull(methodName);
             ArgumentNullException.ThrowIfNull(payload);
             ArgumentNullException.ThrowIfNull(parameters);
-            return RpcExecution.Observe(cancellationToken => client.ExecuteAsync(
+            return RpcExecution.Observe(cancellationToken => RpcExecution.ExecuteAsync(
+                client,
                 methodName,
                 payload,
                 qualityOfServiceLevel,

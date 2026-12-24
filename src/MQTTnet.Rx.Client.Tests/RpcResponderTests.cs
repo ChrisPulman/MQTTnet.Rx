@@ -190,6 +190,37 @@ public sealed class RpcResponderTests
             .Throws<MqttCommunicationException>();
     }
 
+    /// <summary>Verifies that a response that the broker refuses is reported as a failure.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task ObserveHandleRpc_ReportsRefusedResponseAsync()
+    {
+        await using var broker = await LiveMqttBroker.StartAsync();
+        _ = await broker.ConnectClientsAsync();
+        broker.Server.InterceptingPublishAsync += static eventArgs =>
+        {
+            if (eventArgs.ApplicationMessage.Topic.EndsWith("/response", StringComparison.Ordinal))
+            {
+                eventArgs.ProcessPublish = false;
+                eventArgs.Response.ReasonCode = MqttPubAckReasonCode.NotAuthorized;
+            }
+
+            return Task.CompletedTask;
+        };
+        using var rpc = broker.ProbeClient.CreateRpcClient();
+        var handled = new SignalRecorder<MqttRpcHandledRequest>();
+        await using var responder = await broker.BridgeClient
+            .ObserveHandleRpc(Method, EchoAsync, MqttQualityOfServiceLevel.AtLeastOnce)
+            .SubscribeAsync(handled, CancellationToken.None);
+
+        await Assert.That(async () => await rpc.ExecuteString(ShortTimeout, Method, RequestText).FirstAsync(ServerTestSupport.Timeout))
+            .Throws<MqttCommunicationTimedOutException>();
+        var outcome = await handled.NextAsync();
+
+        await Assert.That(outcome.Failure).IsTypeOf<MqttCommunicationException>();
+        await Assert.That(outcome.Failure!.Message).Contains("NotAuthorized");
+    }
+
     /// <summary>Verifies that a responder of a closed connection can be disposed.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]

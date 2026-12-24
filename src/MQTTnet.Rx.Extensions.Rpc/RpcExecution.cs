@@ -39,7 +39,8 @@ internal static class RpcExecution
         timeoutSource.CancelAfter(timeout);
         try
         {
-            return await client.ExecuteAsync(
+            return await ExecuteAsync(
+                    client,
                     methodName,
                     payload,
                     qualityOfServiceLevel,
@@ -52,6 +53,37 @@ internal static class RpcExecution
         {
             throw new MqttCommunicationTimedOutException(exception);
         }
+    }
+
+    /// <summary>Executes an RPC request and ends as soon as it is cancelled.</summary>
+    /// <param name="client">The MQTT RPC client.</param>
+    /// <param name="methodName">The RPC method name.</param>
+    /// <param name="payload">The binary request payload.</param>
+    /// <param name="qualityOfServiceLevel">The MQTT quality of service level.</param>
+    /// <param name="parameters">The topic generation parameters.</param>
+    /// <param name="cancellationToken">Cancels the request.</param>
+    /// <returns>A task that produces the binary response payload.</returns>
+    /// <remarks>
+    /// The RPC client of MQTTnet ends a cancelled request only after the broker confirmed that the response topic is
+    /// unsubscribed. This confirmation can take until the client timeout, so the request finishes in the background.
+    /// </remarks>
+    internal static Task<byte[]> ExecuteAsync(
+        IMqttRpcClient client,
+        string methodName,
+        byte[] payload,
+        MqttQualityOfServiceLevel qualityOfServiceLevel,
+        IDictionary<string, object> parameters,
+        CancellationToken cancellationToken)
+    {
+        var request = client.ExecuteAsync(methodName, payload, qualityOfServiceLevel, parameters, cancellationToken);
+
+        // Nobody waits for a request that ends after its cancellation, so its failure is read here.
+        _ = request.ContinueWith(
+            static completed => completed.Exception,
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+        return request.WaitAsync(cancellationToken);
     }
 
     /// <summary>Wraps a task result as a cold asynchronous observable operation.</summary>

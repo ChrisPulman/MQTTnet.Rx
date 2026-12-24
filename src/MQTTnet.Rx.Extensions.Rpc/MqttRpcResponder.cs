@@ -5,6 +5,7 @@
 using System.Buffers;
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
+using MQTTnet.Exceptions;
 using MQTTnet.Packets;
 using MQTTnet.Protocol;
 #if REACTIVE_SHIM
@@ -61,6 +62,13 @@ internal sealed class MqttRpcResponder(
         return await HandleAsync(request, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>Describes a response that the broker refused.</summary>
+    /// <param name="result">The answer of the broker.</param>
+    /// <returns>The failure.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static MqttCommunicationException CreateRefusal(MqttClientPublishResult result) =>
+        new($"The broker refused the RPC response: {result.ReasonCode}.");
+
     /// <summary>Queues a received request.</summary>
     /// <param name="message">The received message.</param>
     /// <returns>A value task that represents the asynchronous operation.</returns>
@@ -89,8 +97,8 @@ internal sealed class MqttRpcResponder(
                 .WithCorrelationData(request.CorrelationData)
                 .WithQualityOfServiceLevel(qualityOfServiceLevel)
                 .Build();
-            _ = await client.PublishAsync(response, cancellationToken).ConfigureAwait(false);
-            return new(request, null);
+            var result = await client.PublishAsync(response, cancellationToken).ConfigureAwait(false);
+            return new(request, result.IsSuccess ? null : CreateRefusal(result));
         }
         catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
         {

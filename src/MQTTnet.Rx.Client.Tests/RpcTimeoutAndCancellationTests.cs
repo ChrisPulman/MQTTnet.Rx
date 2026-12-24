@@ -147,4 +147,49 @@ public sealed class RpcTimeoutAndCancellationTests
 
         await Assert.That(result.Exception).IsTypeOf<MqttCommunicationTimedOutException>();
     }
+
+    /// <summary>Verifies that a timeout and a disposal do not wait for a broker that ignores the final unsubscription.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task Execute_EndsWithoutUnsubscriptionResponseAsync()
+    {
+        await using var broker = await LiveMqttBroker.StartAsync();
+        _ = await broker.ConnectClientsAsync();
+        using var rpc = broker.ProbeClient.CreateRpcClient();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        broker.Server.InterceptingUnsubscriptionAsync += _ => release.Task;
+        try
+        {
+            await Assert.That(async () => await rpc.Execute(ShortTimeout, UnansweredMethod, Payload)
+                    .FirstAsync(ServerTestSupport.Timeout))
+                .Throws<MqttCommunicationTimedOutException>();
+        }
+        finally
+        {
+            release.SetResult();
+        }
+    }
+
+    /// <summary>Verifies that cancelled requests end when the RPC client does not react.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task ObserveExecute_DisposalDoesNotWaitForClientAsync()
+    {
+        var response = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var rpc = Substitute.For<IMqttRpcClient>();
+        _ = rpc.ExecuteAsync(
+                Arg.Any<string>(),
+                Arg.Any<byte[]>(),
+                Arg.Any<MqttQualityOfServiceLevel>(),
+                Arg.Any<IDictionary<string, object>>(),
+                Arg.Any<CancellationToken>())
+            .Returns(response.Task);
+        var subscription = await rpc.ObserveExecute(UnansweredMethod, Payload)
+            .SubscribeAsync(static (_, _) => ValueTask.CompletedTask, CancellationToken.None);
+
+        await subscription.DisposeAsync().AsTask().WaitAsync(ServerTestSupport.Timeout);
+        response.SetException(new MqttCommunicationException("The connection was lost."));
+
+        await Assert.That(response.Task.IsFaulted).IsTrue();
+    }
 }
