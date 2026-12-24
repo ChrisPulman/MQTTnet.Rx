@@ -2,12 +2,14 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 #if REACTIVE_SHIM
 using MQTTnet.Rx.Client.Reactive.ResilientClient.Internal;
 #else
 using MQTTnet.Rx.Client.ResilientClient.Internal;
 #endif
+using MQTTnet.Diagnostics.Logger;
 using MQTTnet.Exceptions;
 using MQTTnet.Rx.Client.Tests.Helpers;
 using Support = MQTTnet.Rx.Client.Tests.Helpers.ResilientClientTestSupport;
@@ -152,8 +154,19 @@ public sealed class ResilientLifecycleTests
     [Test]
     public async Task Dispose_EndsAPublisherThatStartsDuringDisposalAsync()
     {
+        const string PublisherEnd = "Stopped publishing messages.";
+        const int PublisherCount = 2;
         using var transport = new ScriptedMqttClient();
-        var client = Support.CreateClient(transport);
+        var logger = new MqttNetEventLogger();
+        var endedPublishers = new ConcurrentQueue<string>();
+        logger.LogMessagePublished += (_, args) =>
+        {
+            if (args.LogMessage.Message == PublisherEnd)
+            {
+                endedPublishers.Enqueue(PublisherEnd);
+            }
+        };
+        var client = ResilientMqttClientFactory.Create(transport, logger);
         await client.StartAsync(Support.CreateOptions());
         await client.SubscribeAsync([new() { Topic = Topic }]);
         await Support.WaitUntilAsync(() => transport.SubscribeRequests.Count == 1);
@@ -168,8 +181,10 @@ public sealed class ResilientLifecycleTests
         transport.SetConnected(false);
         await resubscribing.Task.WaitAsync(Support.OperationTimeout);
         client.Dispose();
+        var endCount = endedPublishers.Count;
         var publishedCount = transport.PublishedMessages.Count;
 
+        await Assert.That(endCount).IsEqualTo(PublisherCount);
         await Assert.That(transport.IsDisposed).IsTrue();
         await Assert.That(publishedCount).IsEqualTo(0);
         await Assert.That(client.PendingApplicationMessagesCount).IsEqualTo(0);
