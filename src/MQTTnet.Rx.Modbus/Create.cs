@@ -2,7 +2,10 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using MQTTnet.Protocol;
 
 #if REACTIVE_SHIM
@@ -797,19 +800,39 @@ public static class Create
     /// <summary>Serializes a value to JSON.</summary>
     /// <param name="value">The value to serialize.</param>
     /// <returns>The JSON representation.</returns>
+    [RequiresUnreferencedCode(SerializationExtensions.ReflectionMessage)]
+    [RequiresDynamicCode(SerializationExtensions.ReflectionMessage)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static string Serialize(object? value) => System.Text.Json.JsonSerializer.Serialize(value);
+    public static string Serialize(object? value) => JsonSerializer.Serialize(value);
+
+    /// <summary>Serializes a value to JSON without reflection.</summary>
+    /// <typeparam name="T">The value type.</typeparam>
+    /// <param name="value">The value to serialize.</param>
+    /// <param name="typeInfo">The JSON metadata of the value type, usually from a source-generated context.</param>
+    /// <returns>The JSON representation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string Serialize<T>(T value, JsonTypeInfo<T> typeInfo) => JsonSerializer.Serialize(value, typeInfo);
 
     /// <summary>Deserializes a JSON string.</summary>
     /// <typeparam name="T">The destination type.</typeparam>
     /// <param name="value">The JSON string.</param>
     /// <param name="typeWitness">Values used only to infer <typeparamref name="T"/>.</param>
     /// <returns>The deserialized value.</returns>
+    [RequiresUnreferencedCode(SerializationExtensions.ReflectionMessage)]
+    [RequiresDynamicCode(SerializationExtensions.ReflectionMessage)]
     public static T? DeSerialize<T>(string value, params T[] typeWitness)
     {
         ArgumentNullException.ThrowIfNull(value);
         return value.DeSerialize(typeWitness);
     }
+
+    /// <summary>Deserializes a JSON string without reflection.</summary>
+    /// <typeparam name="T">The destination type.</typeparam>
+    /// <param name="value">The JSON string.</param>
+    /// <param name="typeInfo">The JSON metadata of the destination type, usually from a source-generated context.</param>
+    /// <returns>The deserialized value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static T? DeSerialize<T>(string value, JsonTypeInfo<T> typeInfo) => JsonSerializer.Deserialize(value, typeInfo);
 
     /// <summary>Creates a master for each subscription and keeps it open until the subscription ends.</summary>
     /// <typeparam name="TMaster">The master type.</typeparam>

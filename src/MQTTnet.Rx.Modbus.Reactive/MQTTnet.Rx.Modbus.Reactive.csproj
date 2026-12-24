@@ -4,6 +4,7 @@
     <TargetFrameworks>$(MQTTnetRxTargetFrameworks)</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <IsAotCompatible>true</IsAotCompatible>
     <DefineConstants>$(DefineConstants);REACTIVE_SHIM</DefineConstants>
     <PackageId>MQTTnet.Rx.Modbus.Reactive</PackageId>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
