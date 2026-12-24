@@ -48,7 +48,7 @@ internal static class MqttRequestExchange
             return Task.CompletedTask;
         }
 
-        using var timeout = new CancellationTokenSource(options.Timeout, options.TimeProvider);
+        using var timeout = new CancellationTokenSource(TimerLimits.Limit(options.Timeout), options.TimeProvider);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
         client.ApplicationMessageReceivedAsync += OnMessage;
         try

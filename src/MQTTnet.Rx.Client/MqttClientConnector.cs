@@ -59,7 +59,12 @@ internal static class MqttClientConnector
 
             try
             {
-                ThrowIfRefused(await ConnectAsync(client, options, timeProvider, cancellationToken).ConfigureAwait(false));
+                // Another attempt can have connected the client since the check above.
+                if (!client.IsConnected)
+                {
+                    ThrowIfRefused(await ConnectAsync(client, options, timeProvider, cancellationToken).ConfigureAwait(false));
+                }
+
                 return;
             }
             finally
@@ -127,7 +132,7 @@ internal static class MqttClientConnector
         _ = GetState(client);
 
         // MQTTnet applies the configured timeout only when the token it receives cannot be cancelled.
-        using var timeout = new CancellationTokenSource(options.Timeout, timeProvider);
+        using var timeout = new CancellationTokenSource(TimerLimits.Limit(options.Timeout), timeProvider);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
         try
         {

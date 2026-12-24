@@ -31,7 +31,7 @@ internal static class MqttTopicSubscriptions
         CancellationToken cancellationToken)
     {
         // MQTTnet applies its own time limit only to requests without a cancellable token.
-        using var timeout = new CancellationTokenSource(client.Options?.Timeout ?? DefaultTimeout, timeProvider);
+        using var timeout = new CancellationTokenSource(TimerLimits.Limit(client.Options?.Timeout ?? DefaultTimeout), timeProvider);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
         try
         {

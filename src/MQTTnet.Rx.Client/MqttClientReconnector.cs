@@ -135,7 +135,7 @@ internal sealed class MqttClientReconnector(
         while (true)
         {
             attempt++;
-            await Task.Delay(policy.GetDelay(attempt), timeProvider, cancellationToken).ConfigureAwait(false);
+            await Task.Delay(TimerLimits.Limit(policy.GetDelay(attempt)), timeProvider, cancellationToken).ConfigureAwait(false);
             try
             {
                 var connecting = client.Options is { } options
