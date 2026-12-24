@@ -2,6 +2,7 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using MQTTnet.Server;
 using MQTTnet.Server.EnhancedAuthentication;
 
@@ -39,5 +40,33 @@ public static class ValidatingConnectionOperationExtensions
             return CreateObservable.FromTaskSignal<ExchangeEnhancedAuthenticationResult>(cancellationToken =>
                 eventArgs.ExchangeEnhancedAuthenticationAsync(options, cancellationToken));
         }
+
+        /// <summary>Exchanges enhanced-authentication data with fluent option configuration.</summary>
+        /// <param name="configure">Configures the authentication exchange.</param>
+        /// <returns>A cold authentication exchange.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservable<ExchangeEnhancedAuthenticationResult> ExchangeEnhancedAuthentication(
+            Action<ExchangeEnhancedAuthenticationOptionsFactory> configure) =>
+            eventArgs.ExchangeEnhancedAuthentication(BuildOptions(configure));
+
+        /// <summary>Exchanges enhanced-authentication data asynchronously with fluent option configuration.</summary>
+        /// <param name="configure">Configures the authentication exchange.</param>
+        /// <returns>A cold asynchronous authentication exchange.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<ExchangeEnhancedAuthenticationResult> ObserveExchangeEnhancedAuthentication(
+            Action<ExchangeEnhancedAuthenticationOptionsFactory> configure) =>
+            eventArgs.ObserveExchangeEnhancedAuthentication(BuildOptions(configure));
+    }
+
+    /// <summary>Builds the options of an authentication exchange.</summary>
+    /// <param name="configure">Configures the authentication exchange.</param>
+    /// <returns>The options.</returns>
+    private static ExchangeEnhancedAuthenticationOptions BuildOptions(
+        Action<ExchangeEnhancedAuthenticationOptionsFactory> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        var factory = new ExchangeEnhancedAuthenticationOptionsFactory();
+        configure(factory);
+        return factory.Build();
     }
 }
