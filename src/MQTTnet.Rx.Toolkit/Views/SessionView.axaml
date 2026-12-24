@@ -1,9 +1,16 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" xmlns:diagnostics="clr-namespace:MQTTnet.Rx.Toolkit.Diagnostics" x:Class="MQTTnet.Rx.Toolkit.Views.SessionView" x:DataType="vm:SessionViewModel">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:views="clr-namespace:MQTTnet.Rx.Toolkit.Views" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" xmlns:diagnostics="clr-namespace:MQTTnet.Rx.Toolkit.Diagnostics" x:Class="MQTTnet.Rx.Toolkit.Views.SessionView" x:DataType="vm:SessionViewModel">
   <UserControl.Styles>
     <StyleInclude Source="avares://MQTTnet.Rx.Toolkit/Views/MonitoringStyles.axaml" />
   </UserControl.Styles>
   <Border Classes="panel">
-    <Grid RowDefinitions="Auto,*" RowSpacing="8">
+    <Grid RowSpacing="8">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="3*" MinHeight="100" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="2*" MinHeight="250" />
+      </Grid.RowDefinitions>
       <TextBlock Text="{Binding Summary}" x:Name="SessionSummaryTextBlock" Classes="caption" TextWrapping="Wrap" />
       <DataGrid Grid.Row="1" Classes="dense" RowHeight="NaN" AutoGenerateColumns="False" CanUserSortColumns="False" GridLinesVisibility="Horizontal" x:Name="SessionDataGrid" IsReadOnly="True" IsVisible="{Binding Values.Count}" ItemsSource="{Binding Values}">
         <DataGrid.Styles>
@@ -12,9 +19,9 @@
           </Style>
         </DataGrid.Styles>
         <DataGrid.Columns>
-          <DataGridTextColumn Header="Setting" Binding="{Binding Name}" Width="150" />
-          <DataGridTextColumn Header="Client" Binding="{Binding Client}" Width="150" />
-          <DataGridTemplateColumn Header="Broker" Width="150">
+          <DataGridTextColumn Header="Setting" Binding="{Binding Name}" Width="146" />
+          <DataGridTextColumn Header="Client" Binding="{Binding Client}" Width="138" />
+          <DataGridTemplateColumn Header="Broker" Width="112">
             <DataGridTemplateColumn.CellTemplate>
               <DataTemplate x:DataType="diagnostics:NegotiatedValue">
                 <TextBlock Text="{Binding Broker}" Classes.failure="{Binding IsDifferent}" Margin="8,0,4,0" VerticalAlignment="Center" TextWrapping="Wrap" />
@@ -30,6 +37,9 @@
           </DataGridTemplateColumn>
         </DataGrid.Columns>
       </DataGrid>
+      <GridSplitter Grid.Row="2" Height="4" ResizeDirection="Rows" Background="#343B46" />
+      <TextBlock Grid.Row="3" Text="Latency" Classes="caption" />
+      <views:LatencyView Grid.Row="4" DataContext="{Binding Latency}" />
     </Grid>
   </Border>
 </UserControl>

@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using MQTTnet.Rx.Toolkit.Diagnostics;
 using MQTTnet.Rx.Toolkit.Models;
 using ReactiveUI.Primitives;
@@ -27,16 +26,25 @@ internal sealed partial class SessionViewModel : ViewModelBase, IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="SessionViewModel"/> class.</summary>
     /// <param name="context">The shared Toolkit services.</param>
-    internal SessionViewModel(ToolkitContext context) =>
+    internal SessionViewModel(ToolkitContext context)
+    {
+        Latency = new(context);
         _connection = context.Session.Connection.SubscribePrimitives(change =>
         {
             var attempt = context.Session.LastConnect;
             context.Ui.Post(() => Show(change.State, attempt));
         });
+    }
+
+    /// <summary>Gets the measurement of the time that the broker needs to answer.</summary>
+    public LatencyViewModel Latency { get; }
 
     /// <inheritdoc/>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public void Dispose() => _connection.Dispose();
+    public void Dispose()
+    {
+        Latency.Dispose();
+        _connection.Dispose();
+    }
 
     /// <summary>Describes a connection.</summary>
     /// <param name="state">The current state.</param>

@@ -20,7 +20,15 @@ internal sealed class ToolkitModelHost : IAsyncDisposable
 
     /// <summary>Initializes a new instance of the <see cref="ToolkitModelHost"/> class.</summary>
     /// <param name="timeProvider">The clock of the view model. A manual clock keeps delayed updates on the test thread.</param>
-    internal ToolkitModelHost(TimeProvider timeProvider) => Model = new(Session, timeProvider, static action => action(), LayoutPath);
+    internal ToolkitModelHost(TimeProvider timeProvider)
+        : this(timeProvider, static action => action())
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="ToolkitModelHost"/> class.</summary>
+    /// <param name="timeProvider">The clock of the view model.</param>
+    /// <param name="postToUi">Runs a callback on the UI thread. A window needs this when the tested code changes it from other threads.</param>
+    internal ToolkitModelHost(TimeProvider timeProvider, Action<Action> postToUi) => Model = new(Session, timeProvider, postToUi, LayoutPath);
 
     /// <summary>Gets the path of the dashboard layout file.</summary>
     internal string LayoutPath => Path.Combine(_directory.Path, "layout.json");

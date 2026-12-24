@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Collections;
+using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using MQTTnet.Packets;
@@ -9,6 +11,7 @@ using MQTTnet.Protocol;
 using MQTTnet.Rx.Toolkit.Models;
 using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.Views;
+using ReactiveUI.Primitives;
 using TUnit.Core.Executors;
 
 namespace MQTTnet.Rx.Toolkit.Tests;
@@ -49,6 +52,54 @@ public sealed class SessionViewTests
         Report(host, ConnectionState.Disconnected, new() { ResultCode = MqttClientConnectResultCode.Banned });
         await Assert.That(summary.Text).IsEqualTo("The broker refused the connection at 00:00:00.");
         await Assert.That(host.Model.Session.Values).Count().IsEqualTo(1);
+        window.Close();
+    }
+
+    /// <summary>Checks that the controls follow the measurement and that every column sorts the table.</summary>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    [TestExecutor<ToolkitHeadlessExecutor>]
+    public async Task LatencyIsShownAsync()
+    {
+        const int columns = 4;
+        const int timeoutSeconds = 30;
+        var interval = TimeSpan.FromSeconds(1);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(timeoutSeconds));
+        var clock = new ManualTimeProvider();
+        await using var host = new ToolkitModelHost(clock, static action => Dispatcher.UIThread.Post(action));
+        var window = new MainWindow { ViewModel = host.Model };
+        window.Show();
+        window.OpenTab("Session");
+        var start = window.FindNamed<Button>("StartLatencyButton");
+        var stop = window.FindNamed<Button>("StopLatencyButton");
+        await Assert.That(start.IsEffectivelyEnabled).IsTrue();
+        await Assert.That(stop.IsEffectivelyEnabled).IsFalse();
+        var run = host.Model.Session.Latency.StartCommand.Execute().FirstAsync();
+        await clock.WaitForTimerAsync(interval, timeout.Token);
+        host.Session.OnCall = static (_, _) => Task.FromException(new InvalidOperationException("Lost."));
+        clock.Advance(interval);
+        await clock.WaitForTimerAsync(interval, timeout.Token);
+        Dispatcher.UIThread.RunJobs();
+        await Assert.That(start.IsEffectivelyEnabled).IsFalse();
+        await Assert.That(stop.IsEffectivelyEnabled).IsTrue();
+        await Assert.That(window.FindNamed<ComboBox>("LatencyMethodComboBox").IsEffectivelyEnabled).IsFalse();
+        await Assert.That(window.FindNamed<ItemsControl>("LatencyStatisticsItemsControl").ItemCount).IsGreaterThan(columns);
+        var grid = window.FindNamed<DataGrid>("LatencySamplesDataGrid");
+        await Assert.That(grid.Columns).Count().IsEqualTo(columns);
+        foreach (var column in grid.Columns)
+        {
+            column.Sort(ListSortDirection.Ascending);
+            Dispatcher.UIThread.RunJobs();
+            var first = GetFirst(grid.CollectionView);
+            column.Sort(ListSortDirection.Descending);
+            Dispatcher.UIThread.RunJobs();
+            await Assert.That(GetFirst(grid.CollectionView)).IsNotSameReferenceAs(first).Because(column.Header?.ToString() ?? string.Empty);
+        }
+
+        await host.Model.Session.Latency.StopCommand.Execute().FirstAsync();
+        _ = await run;
+        Dispatcher.UIThread.RunJobs();
+        await Assert.That(start.IsEffectivelyEnabled).IsTrue();
         window.Close();
     }
 
@@ -98,6 +149,15 @@ public sealed class SessionViewTests
         await Assert.That(warnings).Contains("The broker does not store retained messages.");
         await Assert.That(warnings).Contains("The packet has 76 bytes but the broker accepts at most 60.");
         await Assert.That(warnings).Contains("The broker does not accept the shared subscription '$share/group/plant/#'.");
+    }
+
+    /// <summary>Gets the first row in display order.</summary>
+    /// <param name="rows">The rows.</param>
+    /// <returns>The row.</returns>
+    private static object? GetFirst(IEnumerable rows)
+    {
+        var enumerator = rows.GetEnumerator();
+        return enumerator.MoveNext() ? enumerator.Current : null;
     }
 
     /// <summary>Reports an answered connection request.</summary>

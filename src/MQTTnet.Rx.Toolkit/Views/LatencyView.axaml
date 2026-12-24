@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:cc="clr-namespace:CrissCross.Avalonia.UI.Controls;assembly=CrissCross.Avalonia.UI" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" xmlns:latency="clr-namespace:MQTTnet.Rx.Toolkit.Latency" xmlns:packets="clr-namespace:MQTTnet.Rx.Toolkit.Packets" x:Class="MQTTnet.Rx.Toolkit.Views.LatencyView" x:DataType="vm:LatencyViewModel">
+  <UserControl.Styles>
+    <StyleInclude Source="avares://MQTTnet.Rx.Toolkit/Views/MonitoringStyles.axaml" />
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="6">
+    <WrapPanel ItemSpacing="8" LineSpacing="4">
+      <ComboBox x:Name="LatencyMethodComboBox" ItemsSource="{Binding Methods}" SelectedItem="{Binding SelectedMethod, Mode=TwoWay}" IsEnabled="{Binding !IsRunning}" />
+      <TextBlock Text="Pause (ms)" Classes="caption" VerticalAlignment="Center" />
+      <NumericUpDown x:Name="LatencyIntervalNumericUpDown" Value="{Binding IntervalMilliseconds}" Minimum="10" Maximum="3600000" Increment="100" FormatString="0" Width="120" IsEnabled="{Binding !IsRunning}" />
+      <TextBlock Text="Payload (bytes)" Classes="caption" VerticalAlignment="Center" />
+      <NumericUpDown x:Name="LatencyPayloadNumericUpDown" Value="{Binding PayloadSize}" Minimum="1" Maximum="1048576" Increment="32" FormatString="0" Width="120" IsEnabled="{Binding !IsRunning}" />
+      <cc:Button Content="Start" x:Name="StartLatencyButton" Command="{Binding StartCommand}" IsEnabled="{Binding !IsRunning}" />
+      <cc:Button Content="Stop" x:Name="StopLatencyButton" Command="{Binding StopCommand}" IsEnabled="{Binding IsRunning}" />
+      <cc:Button Content="Export" x:Name="ExportLatencyButton" Command="{Binding ExportCommand}" CommandParameter="{Binding $parent[TopLevel].StorageProvider}" />
+    </WrapPanel>
+    <TextBlock Grid.Row="1" Text="{Binding Status}" x:Name="LatencyStatusTextBlock" Classes="caption" TextWrapping="Wrap" />
+    <ItemsControl Grid.Row="2" x:Name="LatencyStatisticsItemsControl" ItemsSource="{Binding Statistics}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <WrapPanel ItemSpacing="16" LineSpacing="4" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="packets:PacketField">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <TextBlock Text="{Binding Name}" Classes="caption" />
+            <TextBlock FontSize="12" Text="{Binding Value}" MinWidth="44" />
+          </StackPanel>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <DataGrid Grid.Row="3" Classes="dense" AutoGenerateColumns="False" GridLinesVisibility="Horizontal" x:Name="LatencySamplesDataGrid" IsReadOnly="True" ItemsSource="{Binding Samples}">
+      <DataGrid.Columns>
+        <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static latency:LatencySample.ByNumber}" Header="No." Binding="{Binding Number}" Width="60" />
+        <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static latency:LatencySample.ByNumber}" Header="Time" Binding="{Binding Timestamp, StringFormat='{}{0:HH:mm:ss.fff}'}" Width="100" />
+        <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static latency:LatencySample.ByDuration}" Header="Duration" Binding="{Binding DurationText}" Width="90" />
+        <DataGridTemplateColumn CanUserSort="True" CustomSortComparer="{x:Static latency:LatencySample.ByResult}" Header="Result" Width="*" MinWidth="160">
+          <DataGridTemplateColumn.CellTemplate>
+            <DataTemplate x:DataType="latency:LatencySample">
+              <TextBlock Text="{Binding Result}" Classes.failure="{Binding IsLost}" Margin="8,0,4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Result}" />
+            </DataTemplate>
+          </DataGridTemplateColumn.CellTemplate>
+        </DataGridTemplateColumn>
+      </DataGrid.Columns>
+    </DataGrid>
+  </Grid>
+</UserControl>

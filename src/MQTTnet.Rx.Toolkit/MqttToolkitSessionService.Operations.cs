@@ -15,6 +15,9 @@ namespace MQTTnet.Rx.Toolkit;
 /// <summary>Exchanges MQTT packets on the open connection.</summary>
 internal sealed partial class MqttToolkitSessionService
 {
+    /// <summary>The displayed name of publishing.</summary>
+    private const string PublishOperation = "Publish";
+
     /// <inheritdoc/>
     public async Task<TimeSpan> PingAsync(CancellationToken cancellationToken)
     {
@@ -29,7 +32,8 @@ internal sealed partial class MqttToolkitSessionService
     {
         var result = await PublishWithoutLogAsync(message, cancellationToken).ConfigureAwait(false);
         var level = result.ReasonCode == MqttClientPublishReasonCode.NoMatchingSubscribers ? ToolkitLogLevel.Warning : ToolkitLogLevel.Info;
-        _outputs.Write(level, "Publish", $"{message.Topic} -> {MqttReasonDescriber.Describe(result.ReasonCode, result.ReasonString, result.UserProperties)}.");
+        var reason = MqttReasonDescriber.Describe(result.ReasonCode, result.ReasonString, result.UserProperties);
+        _outputs.Write(level, PublishOperation, $"{message.Topic} -> {reason}.");
         return result;
     }
 
@@ -38,18 +42,18 @@ internal sealed partial class MqttToolkitSessionService
     {
         ArgumentNullException.ThrowIfNull(message);
         var connection = RequireConnection();
-        WarnAboutLimits(operation, connection.Capabilities.Validate(message));
+        WarnAboutLimits(PublishOperation, connection.Capabilities.Validate(message));
         var result = await connection.ExchangeAsync(
-            "Publish",
+            PublishOperation,
             token => connection.Client.PublishAsync(message, token),
             cancellationToken).ConfigureAwait(false);
-        if (!result.IsSuccess)
+        if (result.IsSuccess)
         {
-            var reason = MqttReasonDescriber.Describe(result.ReasonCode, result.ReasonString, result.UserProperties);
-            throw new InvalidOperationException($"Publish failed for {message.Topic}: {reason}.");
+            return result;
         }
 
-        return result;
+        var reason = MqttReasonDescriber.Describe(result.ReasonCode, result.ReasonString, result.UserProperties);
+        throw new InvalidOperationException($"Publish failed for {message.Topic}: {reason}.");
     }
 
     /// <inheritdoc/>

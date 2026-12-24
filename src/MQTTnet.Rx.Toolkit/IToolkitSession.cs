@@ -67,7 +67,7 @@ internal interface IToolkitSession : IDisposable, IAsyncDisposable
     /// <exception cref="InvalidOperationException">No connection has been opened, or the broker refused the message.</exception>
     Task<MqttClientPublishResult> PublishAsync(MqttApplicationMessage message, CancellationToken cancellationToken);
 
-    /// <summary>Publishes one of many messages, such as those of a replay. The log receives no entry.</summary>
+    /// <summary>Publishes a message without a log entry, for the many messages of a replay or a repeated measurement.</summary>
     /// <param name="message">The message.</param>
     /// <param name="cancellationToken">Cancels the exchange.</param>
     /// <returns>The broker's answer.</returns>
