@@ -2,9 +2,12 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using MQTTnet.Protocol;
 
 #if REACTIVE_SHIM
@@ -20,6 +23,10 @@ namespace MQTTnet.Rx.Client;
 /// </remarks>
 public static class LastWillExtensions
 {
+    /// <summary>The reason why JSON overloads without metadata are not compatible with trimming.</summary>
+    private const string ReflectionMessage =
+        "JSON serialization of the payload uses reflection. Use the overload that takes JsonTypeInfo<T>.";
+
     /// <summary>Provides Last Will and Testament configuration extensions.</summary>
     /// <param name="builder">The options builder to configure.</param>
     extension(MqttClientOptionsBuilder builder)
@@ -68,6 +75,8 @@ public static class LastWillExtensions
         /// <param name="payload">The message payload.</param>
         /// <returns>The configured options builder.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [RequiresUnreferencedCode(ReflectionMessage)]
+        [RequiresDynamicCode(ReflectionMessage)]
         public MqttClientOptionsBuilder WithLastWillJson<T>(string topic, T payload) =>
             builder.WithLastWillJson(
                 topic,
@@ -83,6 +92,8 @@ public static class LastWillExtensions
         /// <param name="qos">The quality of service.</param>
         /// <returns>The configured options builder.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [RequiresUnreferencedCode(ReflectionMessage)]
+        [RequiresDynamicCode(ReflectionMessage)]
         public MqttClientOptionsBuilder WithLastWillJson<T>(
             string topic,
             T payload,
@@ -96,6 +107,8 @@ public static class LastWillExtensions
         /// <param name="retain">Whether the will is retained.</param>
         /// <returns>The configured options builder.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        [RequiresUnreferencedCode(ReflectionMessage)]
+        [RequiresDynamicCode(ReflectionMessage)]
         public MqttClientOptionsBuilder WithLastWillJson<T>(
             string topic,
             T payload,
@@ -382,6 +395,8 @@ public static class LastWillExtensions
         /// <param name="retain">Whether to retain the message. Default is true.</param>
         /// <param name="options">Optional JSON serializer settings.</param>
         /// <returns>The configured options builder for method chaining.</returns>
+        [RequiresUnreferencedCode(ReflectionMessage)]
+        [RequiresDynamicCode(ReflectionMessage)]
         public MqttClientOptionsBuilder WithLastWillJson<T>(
             string topic,
             T payload,
@@ -435,9 +450,17 @@ public static class LastWillExtensions
             ArgumentNullException.ThrowIfNull(clientId);
             ArgumentNullException.ThrowIfNull(timeProvider);
 
-            var status = new ClientStatus { ClientId = clientId, Status = "offline", Timestamp = timeProvider.GetUtcNow().UtcDateTime, };
+            using var json = new MemoryStream();
+            using (var writer = new Utf8JsonWriter(json))
+            {
+                writer.WriteStartObject();
+                writer.WriteString("ClientId"u8, clientId);
+                writer.WriteString("Status"u8, "offline"u8);
+                writer.WriteString("Timestamp"u8, timeProvider.GetUtcNow().UtcDateTime);
+                writer.WriteEndObject();
+            }
 
-            return builder.WithLastWillJson(statusTopic, status, qos);
+            return builder.WithLastWill(statusTopic, json.ToArray(), qos);
         }
 
         /// <summary>Configures a Last Will with a delay before publishing (MQTT 5.0 feature).</summary>
@@ -624,18 +647,123 @@ public static class LastWillExtensions
 
             return builder;
         }
+
+        /// <summary>Configures the Last Will from an application message.</summary>
+        /// <param name="message">
+        /// The message to publish. The topic alias, the subscription identifiers and the duplicate flag do not apply to a
+        /// Last Will.
+        /// </param>
+        /// <returns>The configured options builder.</returns>
+        /// <remarks>User properties are added to those the builder already has.</remarks>
+        public MqttClientOptionsBuilder WithLastWill(MqttApplicationMessage message)
+        {
+            ArgumentNullException.ThrowIfNull(builder);
+            ArgumentNullException.ThrowIfNull(message);
+            ArgumentException.ThrowIfNullOrEmpty(message.Topic);
+
+            _ = builder
+                .WithWillTopic(message.Topic)
+                .WithWillPayload(message.Payload.ToArray())
+                .WithWillQualityOfServiceLevel(message.QualityOfServiceLevel)
+                .WithWillRetain(message.Retain)
+                .WithWillContentType(message.ContentType)
+                .WithWillResponseTopic(message.ResponseTopic)
+                .WithWillCorrelationData(message.CorrelationData)
+                .WithWillMessageExpiryInterval(message.MessageExpiryInterval)
+                .WithWillPayloadFormatIndicator(message.PayloadFormatIndicator);
+
+            if (message.UserProperties is { } userProperties)
+            {
+                foreach (var property in userProperties)
+                {
+                    _ = builder.WithWillUserProperty(property.Name, property.ValueBuffer);
+                }
+            }
+
+            return builder;
+        }
+
+        /// <summary>Configures a delayed Last Will from an application message (MQTT 5.0 feature).</summary>
+        /// <param name="message">The message to publish.</param>
+        /// <param name="delay">The delay after the connection is lost, rounded up to seconds.</param>
+        /// <returns>The configured options builder.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">The delay is negative or too long.</exception>
+        /// <remarks>
+        /// The broker publishes the message at the latest when the session ends, so also set a session expiry interval.
+        /// </remarks>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public MqttClientOptionsBuilder WithLastWill(MqttApplicationMessage message, in TimeSpan delay) =>
+            builder.WithLastWill(message).WithWillDelayInterval(ToSeconds(delay, TimeSpan.Zero, nameof(delay)));
+
+        /// <summary>Sets how long the broker keeps the published Last Will for subscribers (MQTT 5.0 feature).</summary>
+        /// <param name="expiry">The lifetime, rounded up to seconds.</param>
+        /// <returns>The configured options builder.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">The lifetime is not positive or too long.</exception>
+        public MqttClientOptionsBuilder WithLastWillExpiry(in TimeSpan expiry)
+        {
+            ArgumentNullException.ThrowIfNull(builder);
+            return builder.WithWillMessageExpiryInterval(ToSeconds(expiry, TimeSpan.FromTicks(1), nameof(expiry)));
+        }
+
+        /// <summary>Sets the topic for responses to the Last Will (MQTT 5.0 feature).</summary>
+        /// <param name="responseTopic">The response topic.</param>
+        /// <returns>The configured options builder.</returns>
+        public MqttClientOptionsBuilder WithLastWillResponseTopic(string responseTopic)
+        {
+            ArgumentNullException.ThrowIfNull(builder);
+            ArgumentException.ThrowIfNullOrEmpty(responseTopic);
+            return builder.WithWillResponseTopic(responseTopic);
+        }
+
+        /// <summary>Declares whether the Last Will payload is text (MQTT 5.0 feature).</summary>
+        /// <param name="payloadFormat">The payload format.</param>
+        /// <returns>The configured options builder.</returns>
+        public MqttClientOptionsBuilder WithLastWillPayloadFormat(MqttPayloadFormatIndicator payloadFormat)
+        {
+            ArgumentNullException.ThrowIfNull(builder);
+            return builder.WithWillPayloadFormatIndicator(payloadFormat);
+        }
+
+        /// <summary>Configures a retained JSON Last Will without reflection.</summary>
+        /// <typeparam name="T">The payload type.</typeparam>
+        /// <param name="topic">The topic to publish.</param>
+        /// <param name="payload">The object to serialize.</param>
+        /// <param name="jsonTypeInfo">The serialization metadata, usually from a source-generated context.</param>
+        /// <returns>The configured options builder.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public MqttClientOptionsBuilder WithLastWillJson<T>(string topic, T payload, JsonTypeInfo<T> jsonTypeInfo) =>
+            builder.WithLastWillJson(topic, payload, jsonTypeInfo, MqttQualityOfServiceLevel.AtLeastOnce, true);
+
+        /// <summary>Configures a JSON Last Will without reflection.</summary>
+        /// <typeparam name="T">The payload type.</typeparam>
+        /// <param name="topic">The topic to publish.</param>
+        /// <param name="payload">The object to serialize.</param>
+        /// <param name="jsonTypeInfo">The serialization metadata, usually from a source-generated context.</param>
+        /// <param name="qos">The quality of service.</param>
+        /// <param name="retain">Whether the will is retained.</param>
+        /// <returns>The configured options builder.</returns>
+        public MqttClientOptionsBuilder WithLastWillJson<T>(
+            string topic,
+            T payload,
+            JsonTypeInfo<T> jsonTypeInfo,
+            MqttQualityOfServiceLevel qos,
+            bool retain)
+        {
+            ArgumentNullException.ThrowIfNull(jsonTypeInfo);
+            return builder.WithLastWill(topic, JsonSerializer.SerializeToUtf8Bytes(payload, jsonTypeInfo), qos, retain);
+        }
     }
 
-    /// <summary>Represents a client status message for presence detection.</summary>
-    private sealed class ClientStatus
+    /// <summary>Converts an interval to the whole seconds of MQTT packets.</summary>
+    /// <param name="interval">The interval, rounded up.</param>
+    /// <param name="minimum">The shortest accepted interval.</param>
+    /// <param name="parameterName">The name of the validated parameter.</param>
+    /// <returns>The number of seconds.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The interval is too short or too long.</exception>
+    private static uint ToSeconds(in TimeSpan interval, in TimeSpan minimum, string parameterName)
     {
-        /// <summary>Gets or sets the client identifier.</summary>
-        public string ClientId { get; set; } = string.Empty;
-
-        /// <summary>Gets or sets the status (e.g., "online" or "offline").</summary>
-        public string Status { get; set; } = string.Empty;
-
-        /// <summary>Gets or sets the timestamp of the status change.</summary>
-        public DateTime Timestamp { get; set; }
+        ArgumentOutOfRangeException.ThrowIfLessThan(interval, minimum, parameterName);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(interval, TimeSpan.FromSeconds(uint.MaxValue), parameterName);
+        return (uint)Math.Ceiling(interval.TotalSeconds);
     }
 }
