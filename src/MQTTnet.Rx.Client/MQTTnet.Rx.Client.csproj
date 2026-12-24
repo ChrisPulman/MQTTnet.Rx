@@ -21,5 +21,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="MQTTnet.Rx.Client.Tests" />
     <InternalsVisibleTo Include="MQTTnet.Rx.Client.Reactive.Tests" />
+    <InternalsVisibleTo Include="MQTTnet.Rx.Toolkit" />
   </ItemGroup>
 </Project>

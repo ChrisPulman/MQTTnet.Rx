@@ -6,6 +6,7 @@
 using System.Net;
 using System.Net.Sockets;
 using IoT.Driver.TwinCATRx;
+using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
 
 namespace MQTTnet.Rx.Toolkit.Tests;
@@ -52,17 +53,17 @@ public sealed partial class TwinCatToolkitBridgeTests
         _ = ads.RegisterStructure(Symbol, new RigValues { Pressure = InitialPressure });
         await using var service = new MqttToolkitSessionService { TwinCatClientFactory = () => ads };
         var payloads = System.Threading.Channels.Channel.CreateUnbounded<string>();
-        service.MessageReceived += (_, message) =>
+        using var messageSubscription = service.ObserveMessages(message =>
         {
             if (message.Source == "Client received" && message.Topic == "test/rig/Pressure")
             {
                 _ = payloads.Writer.TryWrite(message.Payload);
             }
-        };
+        });
         using var connection = new ConnectionOptionsViewModel { Port = GetAvailablePort() };
         await service.StartEmbeddedServerAsync(connection.Port, timeout.Token);
         await service.ConnectAsync(connection.BuildClientOptions(), timeout.Token);
-        await service.SubscribeAsync(new() { TopicFilter = "test/rig/#" }, timeout.Token);
+        await service.SubscribeAsync("test/rig/#", timeout.Token);
         await service.StartTwinCatBridgeAsync(CreateConfiguration(), timeout.Token);
 
         await Assert.That(await payloads.Reader.ReadAsync(timeout.Token)).IsEqualTo("42");

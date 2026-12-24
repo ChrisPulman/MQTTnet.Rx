@@ -5,6 +5,7 @@
 using MQTTnet.Protocol;
 using MQTTnet.Rx.Client;
 using MQTTnet.Rx.Toolkit.Models;
+using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
 using ReactiveUI.Primitives;
 
@@ -38,7 +39,11 @@ public sealed partial class MainWindowViewModelTests
         var directory = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         try
         {
-            await using var model = new MainWindowViewModel(new(TimeProvider.System), TimeProvider.System, static action => action(), Path.Combine(directory, LayoutFileName));
+            await using var model = new MainWindowViewModel(
+                new MqttToolkitSessionService(TimeProvider.System),
+                TimeProvider.System,
+                static action => action(),
+                Path.Combine(directory, LayoutFileName));
             await model.AddSelectedTopicDashboardTileCommand.Execute().FirstAsync();
             await Assert.That(model.DashboardTiles).Count().IsEqualTo(1);
             await model.DisposeAsync();
@@ -64,7 +69,7 @@ public sealed partial class MainWindowViewModelTests
         var path = Path.Combine(directory, LayoutFileName);
         try
         {
-            await using (var model = new MainWindowViewModel(new(TimeProvider.System), TimeProvider.System, static action => action(), path))
+            await using (var model = new MainWindowViewModel(new MqttToolkitSessionService(TimeProvider.System), TimeProvider.System, static action => action(), path))
             {
                 model.Publisher.Topic = FirstTileTopic;
                 await model.AddSelectedTopicDashboardTileCommand.Execute().FirstAsync();
@@ -98,7 +103,7 @@ public sealed partial class MainWindowViewModelTests
                 await model.SaveDashboardLayoutCommand.Execute().FirstAsync();
             }
 
-            await using var restored = new MainWindowViewModel(new(TimeProvider.System), TimeProvider.System, static action => action(), path);
+            await using var restored = new MainWindowViewModel(new MqttToolkitSessionService(TimeProvider.System), TimeProvider.System, static action => action(), path);
             await Assert.That(restored.DashboardTiles).Count().IsEqualTo(1);
             var tile = restored.DashboardTiles[0];
             await Assert.That(tile.ToLayout()).IsEqualTo(new(FirstTileTopic, DashboardVisualKind.Gauge, false, "bar", TileMinimum, TileMaximum, true, true, MqttQualityOfServiceLevel.ExactlyOnce));
@@ -130,7 +135,7 @@ public sealed partial class MainWindowViewModelTests
         await File.WriteAllTextAsync(path, json);
         try
         {
-            await using var model = new MainWindowViewModel(new(TimeProvider.System), TimeProvider.System, static action => action(), path);
+            await using var model = new MainWindowViewModel(new MqttToolkitSessionService(TimeProvider.System), TimeProvider.System, static action => action(), path);
             await Assert.That(model.DashboardTiles).IsEmpty();
             await Assert.That(model.LogEntries[0].Message.StartsWith("Dashboard layout was not loaded:", StringComparison.Ordinal)).IsEqualTo(warns);
             model.Publisher.Topic = string.Empty;
@@ -154,9 +159,9 @@ public sealed partial class MainWindowViewModelTests
         await File.WriteAllTextAsync(path, "occupied");
         try
         {
-            await using var model = new MainWindowViewModel(new(TimeProvider.System), TimeProvider.System, static action => action(), Path.Combine(path, LayoutFileName));
+            await using var model = new MainWindowViewModel(new MqttToolkitSessionService(TimeProvider.System), TimeProvider.System, static action => action(), Path.Combine(path, LayoutFileName));
             await model.SaveDashboardLayoutCommand.Execute().FirstAsync();
-            await Assert.That(model.LogEntries[0].Level).IsEqualTo("Error");
+            await Assert.That(model.LogEntries[0].Level).IsEqualTo(ToolkitLogLevel.Error);
             await Assert.That(model.LogEntries[0].Message).StartsWith("Dashboard layout was not saved:");
             await Assert.That(await File.ReadAllTextAsync(path)).IsEqualTo("occupied");
         }
@@ -166,45 +171,41 @@ public sealed partial class MainWindowViewModelTests
         }
     }
 
-    /// <summary>Checks tile publishes configure the shared message builder for each supported visual.</summary>
+    /// <summary>Checks a tile publishes its value with matching metadata and does not change the message in the Publish tab.</summary>
     /// <param name="kind">The tile visual kind.</param>
-    /// <param name="payload">The editor value.</param>
-    /// <param name="format">The expected publish format.</param>
+    /// <param name="value">The editor value.</param>
+    /// <param name="payload">The expected payload text.</param>
+    /// <param name="contentType">The expected content type.</param>
+    /// <param name="indicator">The expected payload format indicator.</param>
     /// <returns>The asynchronous assertions.</returns>
     [Test]
-    [Arguments((int)DashboardVisualKind.Toggle, "true", PayloadFormat.Boolean)]
-    [Arguments((int)DashboardVisualKind.Gauge, "42", PayloadFormat.Number)]
-    [Arguments((int)DashboardVisualKind.Json, "{}", PayloadFormat.Json)]
-    [Arguments((int)DashboardVisualKind.Binary, "4142", PayloadFormat.Hex)]
-    [Arguments((int)DashboardVisualKind.Text, "hello", PayloadFormat.Utf8Text)]
-    public async Task TilePublishConfiguresMessageBuilderAsync(int kind, string payload, PayloadFormat format)
+    [Arguments((int)DashboardVisualKind.Toggle, "true", "true", "text/plain", MqttPayloadFormatIndicator.CharacterData)]
+    [Arguments((int)DashboardVisualKind.Gauge, "42", "42", "text/plain", MqttPayloadFormatIndicator.CharacterData)]
+    [Arguments((int)DashboardVisualKind.Json, "{}", "{}", "application/json", MqttPayloadFormatIndicator.CharacterData)]
+    [Arguments((int)DashboardVisualKind.Binary, "4142", "AB", "application/octet-stream", MqttPayloadFormatIndicator.Unspecified)]
+    [Arguments((int)DashboardVisualKind.Text, "hello", "hello", "text/plain", MqttPayloadFormatIndicator.CharacterData)]
+    public async Task TilePublishUsesMatchingMetadataAndKeepsPublishDraftAsync(int kind, string value, string payload, string contentType, MqttPayloadFormatIndicator indicator)
     {
-        var directory = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        try
-        {
-            await using var model = new MainWindowViewModel(new(TimeProvider.System), TimeProvider.System, static action => action(), Path.Combine(directory, LayoutFileName));
-            await model.AddSelectedTopicDashboardTileCommand.Execute().FirstAsync();
-            var tile = model.DashboardTiles[0];
-            tile.VisualKind = (DashboardVisualKind)kind;
-            tile.EditableValue = payload;
-            tile.Retain = false;
-            tile.QualityOfService = MqttQualityOfServiceLevel.ExactlyOnce;
-            model.Publisher.ContentType = string.Empty;
-            await tile.PublishTileCommand.Execute().FirstAsync();
-            await Assert.That(model.Publisher.Topic).IsEqualTo(tile.Topic);
-            await Assert.That(model.Publisher.Payload).IsEqualTo(payload);
-            await Assert.That(model.Publisher.PayloadFormat).IsEqualTo(format);
-            await Assert.That(model.Publisher.Retain).IsFalse();
-            await Assert.That(model.Publisher.QualityOfService).IsEqualTo(MqttQualityOfServiceLevel.ExactlyOnce);
-            await Assert.That(model.Status).IsEqualTo("Publish failed");
-        }
-        finally
-        {
-            if (Directory.Exists(directory))
-            {
-                Directory.Delete(directory, true);
-            }
-        }
+        await using var host = new ToolkitModelHost();
+        var (model, session) = (host.Model, host.Session);
+        await model.AddSelectedTopicDashboardTileCommand.Execute().FirstAsync();
+        var draft = model.Publisher.Payload;
+        var tile = model.DashboardTiles[0];
+        tile.VisualKind = (DashboardVisualKind)kind;
+        tile.EditableValue = value;
+        tile.Retain = false;
+        tile.QualityOfService = MqttQualityOfServiceLevel.ExactlyOnce;
+        await tile.PublishTileCommand.Execute().FirstAsync();
+        await Assert.That(session.Published.Items).Count().IsEqualTo(1);
+        var message = session.Published.Last;
+        await Assert.That(message.Topic).IsEqualTo(tile.Topic);
+        await Assert.That(message.ConvertPayloadToString()).IsEqualTo(payload);
+        await Assert.That(message.ContentType).IsEqualTo(contentType);
+        await Assert.That(message.PayloadFormatIndicator).IsEqualTo(indicator);
+        await Assert.That(message.Retain).IsFalse();
+        await Assert.That(message.QualityOfServiceLevel).IsEqualTo(MqttQualityOfServiceLevel.ExactlyOnce);
+        await Assert.That(model.Publisher.Payload).IsEqualTo(draft);
+        await Assert.That(model.Status).IsEqualTo("Publish complete");
     }
 
 #if WINDOWS

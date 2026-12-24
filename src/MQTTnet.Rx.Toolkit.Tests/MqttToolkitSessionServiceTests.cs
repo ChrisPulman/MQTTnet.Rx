@@ -7,7 +7,9 @@ using System.Net;
 using System.Net.Sockets;
 using MQTTnet.Protocol;
 using MQTTnet.Rx.Client;
+using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
+using ReactiveUI.Primitives;
 
 namespace MQTTnet.Rx.Toolkit.Tests;
 
@@ -45,7 +47,7 @@ public sealed partial class MqttToolkitSessionServiceTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(ConnectTimeoutSeconds));
         await using var service = new MqttToolkitSessionService(TimeProvider.System);
         var logs = new ConcurrentQueue<string>();
-        service.LogReceived += (_, log) => logs.Enqueue(log.ToString());
+        using var logSubscription = service.Log.SubscribePrimitives(log => logs.Enqueue(log.ToString()));
         using var connection = CreateReconnectOptions(port);
         var subscription = new SubscriptionViewModel { TopicFilter = ReconnectTopic };
 
@@ -53,15 +55,14 @@ public sealed partial class MqttToolkitSessionServiceTests
         {
             var received = new ConcurrentQueue<ReceivedMqttMessage>();
             var delivered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            EventHandler<ReceivedMqttMessage> handler = (_, message) =>
+            using var messageSubscription = service.ObserveMessages(message =>
             {
                 received.Enqueue(message);
                 if (message.Source == "Client received")
                 {
                     _ = delivered.TrySetResult();
                 }
-            };
-            service.MessageReceived += handler;
+            });
             try
             {
                 await service.StartEmbeddedServerAsync(port, timeout.Token);
@@ -87,10 +88,6 @@ public sealed partial class MqttToolkitSessionServiceTests
             catch (Exception exception)
             {
                 throw new InvalidOperationException($"Reconnect cycle {cycle}: {string.Join(Environment.NewLine, logs)}", exception);
-            }
-            finally
-            {
-                service.MessageReceived -= handler;
             }
         }
 
@@ -149,7 +146,7 @@ public sealed partial class MqttToolkitSessionServiceTests
         await service.StopEmbeddedServerAsync(timeout.Token);
         await service.DisconnectAsync(timeout.Token);
 
-        await Assert.That(() => service.SubscribeAsync(new() { TopicFilter = ReconnectTopic }, timeout.Token))
+        await Assert.That(() => service.SubscribeAsync(ReconnectTopic, timeout.Token))
             .Throws<InvalidOperationException>();
     }
 

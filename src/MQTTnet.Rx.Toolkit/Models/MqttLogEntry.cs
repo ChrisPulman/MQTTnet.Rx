@@ -4,13 +4,17 @@
 
 namespace MQTTnet.Rx.Toolkit.Models;
 
-/// <summary>Represents a timestamped toolkit log item.</summary>
-/// <param name="Timestamp">The local timestamp assigned to the log entry.</param>
-/// <param name="Level">The severity level used by the Toolkit display.</param>
-/// <param name="Source">The component that produced the log entry.</param>
-/// <param name="Message">The human-readable diagnostic message.</param>
+/// <summary>Describes one Toolkit log entry.</summary>
+/// <param name="Timestamp">The local time when the entry was created.</param>
+/// <param name="Level">The importance of the entry.</param>
+/// <param name="Source">The component that created the entry.</param>
+/// <param name="Message">The entry text.</param>
 internal sealed record MqttLogEntry(
     DateTimeOffset Timestamp,
-    string Level,
+    ToolkitLogLevel Level,
     string Source,
-    string Message);
+    string Message)
+{
+    /// <summary>Gets the exception text, including the stack trace, when the entry reports a failure.</summary>
+    public string? Detail { get; init; }
+}

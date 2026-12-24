@@ -8,6 +8,8 @@ using System.Net.Sockets;
 using System.Threading.Channels;
 using MQTTnet.Protocol;
 using MQTTnet.Rx.Client;
+using MQTTnet.Rx.Toolkit.Models;
+using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
 using ReactiveUI.Primitives;
 using DeliveryChannel = System.Threading.Channels.Channel<MQTTnet.Rx.Client.ReceivedMqttMessage>;
@@ -47,7 +49,11 @@ public sealed partial class MainWindowViewModelTests
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var pending = new ConcurrentQueue<Action>();
-        await using var model = new MainWindowViewModel(new(TimeProvider.System), TimeProvider.System, pending.Enqueue, Path.Combine(Path.GetTempPath(), Path.GetRandomFileName(), LayoutFileName));
+        await using var model = new MainWindowViewModel(
+            new MqttToolkitSessionService(TimeProvider.System),
+            TimeProvider.System,
+            pending.Enqueue,
+            Path.Combine(Path.GetTempPath(), Path.GetRandomFileName(), LayoutFileName));
         model.Connection.Port = ((IPEndPoint)listener.LocalEndpoint).Port;
         model.Connection.Host = IPAddress.Loopback.ToString();
         var command = model.ConnectCommand.Execute().FirstAsync();
@@ -147,7 +153,7 @@ public sealed partial class MainWindowViewModelTests
         model.LogEntries.Clear();
         for (var index = 0; index < LogLimit; index++)
         {
-            model.LogEntries.Add(new(DateTimeOffset.UnixEpoch, "Info", "old", "old"));
+            model.LogEntries.Add(new(DateTimeOffset.UnixEpoch, ToolkitLogLevel.Info, "old", "old"));
         }
 
         using var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -157,10 +163,10 @@ public sealed partial class MainWindowViewModelTests
         using var connection = new ConnectionOptionsViewModel { Port = port };
         var delivered = ObserveClientMessages(service);
         var issues = System.Threading.Channels.Channel.CreateUnbounded<TopicIssue>();
-        service.TopicIssueDetected += (_, issue) => _ = issues.Writer.TryWrite(issue);
+        using var issueSubscription = service.TopicIssues.SubscribePrimitives(issue => _ = issues.Writer.TryWrite(issue));
         await service.StartEmbeddedServerAsync(port, timeout.Token);
         await service.ConnectAsync(connection.BuildClientOptions(), timeout.Token);
-        await service.SubscribeAsync(new() { TopicFilter = "plant/#" }, timeout.Token);
+        await service.SubscribeAsync("plant/#", timeout.Token);
         var invalid = new MqttApplicationMessageBuilder()
             .WithTopic(InvalidPayloadTopic)
             .WithPayload("invalid JSON")
@@ -252,13 +258,13 @@ public sealed partial class MainWindowViewModelTests
     private static DeliveryChannel ObserveClientMessages(MqttToolkitSessionService service)
     {
         var delivered = System.Threading.Channels.Channel.CreateUnbounded<ReceivedMqttMessage>();
-        service.MessageReceived += (_, message) =>
+        _ = service.ObserveMessages(message =>
         {
             if (message.Source == "Client received")
             {
                 _ = delivered.Writer.TryWrite(message);
             }
-        };
+        });
         return delivered;
     }
 }

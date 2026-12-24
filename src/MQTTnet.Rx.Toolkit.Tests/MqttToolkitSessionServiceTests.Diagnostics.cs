@@ -6,7 +6,9 @@ using System.Collections.Concurrent;
 using MQTTnet.Protocol;
 using MQTTnet.Rx.Client;
 using MQTTnet.Rx.Toolkit.Models;
+using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
+using ReactiveUI.Primitives;
 
 namespace MQTTnet.Rx.Toolkit.Tests;
 
@@ -24,19 +26,19 @@ public sealed partial class MqttToolkitSessionServiceTests
         var issues = new ConcurrentQueue<TopicIssue>();
         var logs = new ConcurrentQueue<MqttLogEntry>();
         var diagnosed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        service.LogReceived += (_, entry) => logs.Enqueue(entry);
-        service.TopicIssueDetected += (_, issue) =>
+        using var logSubscription = service.Log.SubscribePrimitives(logs.Enqueue);
+        using var issueSubscription = service.TopicIssues.SubscribePrimitives(issue =>
         {
             issues.Enqueue(issue);
             if (issues.Count == expectedIssues)
             {
                 _ = diagnosed.TrySetResult();
             }
-        };
+        });
         var port = GetAvailablePort();
         await service.StartEmbeddedServerAsync(port, timeout.Token);
         await service.ConnectAsync(CreateExternalOptions(port), timeout.Token);
-        await service.SubscribeAsync(new() { TopicFilter = ReconnectTopic }, timeout.Token);
+        await service.SubscribeAsync(ReconnectTopic, timeout.Token);
         await service.PublishAsync(
             new MqttApplicationMessageBuilder().WithTopic(ReconnectTopic).WithPayload("{invalid")
                 .WithContentType("application/json").WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce).Build(),
@@ -66,14 +68,14 @@ public sealed partial class MqttToolkitSessionServiceTests
         await using var service = new MqttToolkitSessionService();
         var disconnected = new TaskCompletionSource<MqttLogEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
         var states = new ConcurrentQueue<bool>();
-        service.ConnectionChanged += (_, state) => states.Enqueue(state);
-        service.LogReceived += (_, log) =>
+        using var stateSubscription = service.ObserveConnected(states.Enqueue);
+        using var logSubscription = service.Log.SubscribePrimitives(log =>
         {
-            if (log.Source == "Client" && log.Level == "Warning")
+            if (log.Source == "Client" && log.Level == ToolkitLogLevel.Warning)
             {
                 _ = disconnected.TrySetResult(log);
             }
-        };
+        });
         await service.ConnectAsync(CreateExternalOptions(port), timeout.Token);
         await broker.DisconnectClientAsync("toolkit-external", new() { ReasonCode = MqttDisconnectReasonCode.AdministrativeAction });
         var warning = await disconnected.Task.WaitAsync(timeout.Token);

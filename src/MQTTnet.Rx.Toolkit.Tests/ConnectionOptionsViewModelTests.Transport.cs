@@ -34,7 +34,7 @@ public sealed partial class ConnectionOptionsViewModelTests
     private static readonly string[] ExpectedWebSocketSubProtocols = ["mqtt", "mqttv5", "custom"];
 
     /// <summary>Stores the expected parsed proxy bypass patterns.</summary>
-    private static readonly string[] ExpectedWebSocketProxyBypassList = ["localhost", ".*\\.internal", "127.0.0.1"];
+    private static readonly string[] ExpectedWebSocketProxyBypassList = ["localhost", ".*\\.internal", "127\\.0\\.0\\.\\d{1,3}"];
 
     /// <summary>Verifies literal addresses and DNS names retain the configured TCP channel settings.</summary>
     /// <param name="host">The remote endpoint.</param>
@@ -127,7 +127,7 @@ public sealed partial class ConnectionOptionsViewModelTests
             WebSocketProxyDomain = "proxy-domain",
             WebSocketProxyBypassOnLocal = false,
             WebSocketProxyUseDefaultCredentials = true,
-            WebSocketProxyBypassList = " localhost; .*\\.internal, 127.0.0.1\n",
+            WebSocketProxyBypassList = " localhost; .*\\.internal\r\n127\\.0\\.0\\.\\d{1,3}\n",
             WebSocketCookies = "invalid\n=ignored\nsession=abc=def",
             WebSocketOptionsConfigurator = static builder => builder.WithKeepAliveInterval(TimeSpan.FromSeconds(ComposedWebSocketKeepAliveSeconds)),
         };

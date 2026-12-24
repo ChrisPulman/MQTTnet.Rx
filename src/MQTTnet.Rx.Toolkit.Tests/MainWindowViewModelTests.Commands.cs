@@ -115,7 +115,7 @@ public sealed partial class MainWindowViewModelTests
     /// <summary>Creates an isolated model with immediate UI dispatch and a missing layout file.</summary>
     /// <returns>The model.</returns>
     private static MainWindowViewModel CreateModel() => new(
-        new(TimeProvider.System),
+        new MqttToolkitSessionService(TimeProvider.System),
         TimeProvider.System,
         static action => action(),
         Path.Combine(Path.GetTempPath(), Path.GetRandomFileName(), LayoutFileName));

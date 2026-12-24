@@ -32,6 +32,9 @@ public sealed partial class ConnectionOptionsViewModelTests
     /// <summary>Stores an option value that should be ignored.</summary>
     private const string IgnoredValue = "ignored";
 
+    /// <summary>Stores the authentication method used with scripted responses.</summary>
+    private const string ScriptedMethod = "SCRAM";
+
     /// <summary>Stores the binary payload expected from hex and Base64 inputs.</summary>
     private const string ConfiguredBinaryDataHex = "00FF";
 
@@ -167,31 +170,31 @@ public sealed partial class ConnectionOptionsViewModelTests
         var options = connection.BuildClientOptions();
         await Assert.That(options.AuthenticationMethod).IsEqualTo("challenge-method");
         await Assert.That(Convert.ToHexString(options.AuthenticationData)).IsEqualTo(ConfiguredBinaryDataHex);
-        await Assert.That(options.EnhancedAuthenticationHandler).IsNull();
+        await Assert.That(options.EnhancedAuthenticationHandler).IsTypeOf<ScriptedEnhancedAuthenticationHandler>();
     }
 
-    /// <summary>Verifies an injected handler takes precedence over scripted responses and initial authentication.</summary>
+    /// <summary>Verifies an injected handler replaces scripted responses while the method is still sent.</summary>
     /// <returns>The asynchronous verification.</returns>
     [Test]
     public async Task BuildClientOptions_InjectedAuthenticationHandlerTakesPrecedenceAsync()
     {
         var handler = Substitute.For<IMqttEnhancedAuthenticationHandler>();
-        using var connection = new ConnectionOptionsViewModel { EnhancedAuthenticationHandler = handler, EnhancedAuthenticationMethod = IgnoredValue };
+        using var connection = new ConnectionOptionsViewModel { EnhancedAuthenticationHandler = handler, EnhancedAuthenticationMethod = ScriptedMethod };
         connection.EnhancedAuthenticationSteps.Add(new() { Data = IgnoredValue });
         var options = connection.BuildClientOptions();
         await Assert.That(options.EnhancedAuthenticationHandler).IsSameReferenceAs(handler);
-        await Assert.That(options.AuthenticationMethod).IsNull();
+        await Assert.That(options.AuthenticationMethod).IsEqualTo(ScriptedMethod);
     }
 
-    /// <summary>Verifies scripted responses create the authentication handler used by MQTTnet.</summary>
+    /// <summary>Verifies scripted responses create the MQTTnet handler and the method that lets a broker send challenges.</summary>
     /// <returns>The asynchronous verification.</returns>
     [Test]
     public async Task BuildClientOptions_ScriptedAuthenticationCreatesHandlerAsync()
     {
-        using var connection = new ConnectionOptionsViewModel { EnhancedAuthenticationMethod = IgnoredValue };
+        using var connection = new ConnectionOptionsViewModel { EnhancedAuthenticationMethod = ScriptedMethod };
         connection.EnhancedAuthenticationSteps.Add(new() { Data = "response" });
         var options = connection.BuildClientOptions();
         await Assert.That(options.EnhancedAuthenticationHandler).IsTypeOf<ScriptedEnhancedAuthenticationHandler>();
-        await Assert.That(options.AuthenticationMethod).IsNull();
+        await Assert.That(options.AuthenticationMethod).IsEqualTo(ScriptedMethod);
     }
 }

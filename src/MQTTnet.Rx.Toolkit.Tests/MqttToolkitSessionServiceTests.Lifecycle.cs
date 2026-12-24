@@ -6,6 +6,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using MQTTnet.Protocol;
+using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 
 namespace MQTTnet.Rx.Toolkit.Tests;
 
@@ -57,7 +58,7 @@ public sealed partial class MqttToolkitSessionServiceTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
         await using var service = new MqttToolkitSessionService();
         var states = new ConcurrentQueue<bool>();
-        service.ConnectionChanged += (_, state) => states.Enqueue(state);
+        using var stateSubscription = service.ObserveConnected(states.Enqueue);
         var options = webSocket
             ? new MqttClientOptionsBuilder().WithWebSocketServer(builder => builder.WithUri($"ws://127.0.0.1:{port}/mqtt")).Build()
             : CreateExternalOptions(port);

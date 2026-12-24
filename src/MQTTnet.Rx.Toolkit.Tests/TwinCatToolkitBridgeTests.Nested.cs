@@ -5,6 +5,7 @@
 #if WINDOWS
 using System.Threading.Channels;
 using IoT.Driver.TwinCATRx;
+using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
 
 namespace MQTTnet.Rx.Toolkit.Tests;
@@ -34,17 +35,17 @@ public sealed partial class TwinCatToolkitBridgeTests
         _ = ads.RegisterStructure(Symbol, new NestedRig { Sensor = new() { Pressure = InitialPressure }, Ready = true });
         await using var service = new MqttToolkitSessionService { TwinCatClientFactory = () => ads };
         var messages = System.Threading.Channels.Channel.CreateUnbounded<(string Topic, string Payload)>();
-        service.MessageReceived += (_, message) =>
+        using var messageSubscription = service.ObserveMessages(message =>
         {
             if (message.Source == "Client received")
             {
                 _ = messages.Writer.TryWrite((message.Topic, message.Payload));
             }
-        };
+        });
         using var connection = new ConnectionOptionsViewModel { Port = GetAvailablePort() };
         await service.StartEmbeddedServerAsync(connection.Port, timeout.Token);
         await service.ConnectAsync(connection.BuildClientOptions(), timeout.Token);
-        await service.SubscribeAsync(new() { TopicFilter = "test/rig/#" }, timeout.Token);
+        await service.SubscribeAsync("test/rig/#", timeout.Token);
         var configuration = CreateConfiguration();
         configuration.AdsPort = adsPort;
         await service.StartTwinCatBridgeAsync(configuration, timeout.Token);

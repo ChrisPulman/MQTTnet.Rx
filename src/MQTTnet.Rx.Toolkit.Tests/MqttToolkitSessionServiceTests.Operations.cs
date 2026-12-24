@@ -9,8 +9,10 @@ using MQTTnet.Packets;
 using MQTTnet.Protocol;
 using MQTTnet.Rx.Server;
 using MQTTnet.Rx.Toolkit.Models;
+using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
 using MQTTnet.Server;
+using ReactiveUI.Primitives;
 
 namespace MQTTnet.Rx.Toolkit.Tests;
 
@@ -45,7 +47,7 @@ public sealed partial class MqttToolkitSessionServiceTests
         await broker.StartAsync();
         await using var service = new MqttToolkitSessionService();
         var logs = new ConcurrentQueue<MqttLogEntry>();
-        service.LogReceived += (_, log) => logs.Enqueue(log);
+        using var logSubscription = service.Log.SubscribePrimitives(logs.Enqueue);
         await service.ConnectAsync(CreateExternalOptions(port), timeout.Token);
         var subscription = new SubscriptionViewModel
         {
@@ -104,7 +106,7 @@ public sealed partial class MqttToolkitSessionServiceTests
         await service.ConnectAsync(CreateExternalOptions(port), timeout.Token);
         var failure = await GetObservedExceptionAsync(unsubscribe
             ? service.UnsubscribeAsync(ReconnectTopic, timeout.Token)
-            : service.SubscribeAsync(new() { TopicFilter = ReconnectTopic }, timeout.Token));
+            : service.SubscribeAsync(ReconnectTopic, timeout.Token));
         await Assert.That(failure).IsTypeOf<InvalidOperationException>();
         await Assert.That(failure!.Message).Contains(ReconnectTopic);
         await Assert.That(failure.Message).Contains("NotAuthorized");
