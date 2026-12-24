@@ -28,6 +28,14 @@ namespace MQTTnet.Rx.Client;
 /// </remarks>
 public static class AcknowledgementExtensions
 {
+    /// <summary>Leaves the acknowledgement of a message to the application.</summary>
+    private static readonly Func<MqttApplicationMessageReceivedEventArgs, MqttApplicationMessageReceivedEventArgs>
+        DisableAutoAcknowledge = static args =>
+        {
+            args.AutoAcknowledge = false;
+            return args;
+        };
+
     /// <summary>Provides acknowledgement operators for received messages.</summary>
     /// <param name="source">The received messages.</param>
     extension(IObservable<MqttApplicationMessageReceivedEventArgs> source)
@@ -152,16 +160,6 @@ public static class AcknowledgementExtensions
             return CreateObservable.FromAsyncTask(
                 cancellationToken => RejectAsync(args, reasonCode, reason, cancellationToken));
         }
-    }
-
-    /// <summary>Leaves the acknowledgement of a message to the application.</summary>
-    /// <param name="args">The received message.</param>
-    /// <returns>The same message.</returns>
-    private static MqttApplicationMessageReceivedEventArgs DisableAutoAcknowledge(
-        MqttApplicationMessageReceivedEventArgs args)
-    {
-        args.AutoAcknowledge = false;
-        return args;
     }
 
     /// <summary>Sends a negative acknowledgement.</summary>
