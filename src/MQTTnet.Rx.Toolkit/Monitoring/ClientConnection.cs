@@ -51,8 +51,9 @@ internal sealed class ClientConnection : IDisposable
         _registry = registry;
         _outputs = outputs;
         _timeProvider = timeProvider;
-        Client = new MqttClientFactory(new MqttNetLogBridge(outputs, "MQTTnet client")).CreateMqttClient();
+        Client = new MqttClientFactory(new MqttNetLogBridge(outputs, "MQTTnet client")).CreateMqttClient().UseServerKeepAlive();
         ClientId = request.Options.ClientId;
+        RequestedKeepAlive = request.Options.KeepAlivePeriod;
         Hook();
     }
 
@@ -70,6 +71,9 @@ internal sealed class ClientConnection : IDisposable
 
     /// <summary>Gets the requested client options.</summary>
     internal MqttClientOptions Options => _request.Options;
+
+    /// <summary>Gets the requested keep alive. The options hold the value of the broker while the client is connected.</summary>
+    internal TimeSpan RequestedKeepAlive { get; }
 
     /// <summary>Gets the policy applied after the connection is lost.</summary>
     internal MqttReconnectPolicy? ReconnectPolicy => _request.ReconnectPolicy;

@@ -41,13 +41,13 @@ internal static class NegotiatedSession
             if (options.ProtocolVersion == MqttProtocolVersion.V500)
             {
                 values.Add(CompareExpiry(options, result));
-                values.Add(CompareKeepAlive(options, result));
+                values.Add(CompareKeepAlive(attempt.RequestedKeepAlive, result));
                 AddLimits(values, options, result);
                 AddFeatures(values, result);
             }
             else
             {
-                values.Add(new("Keep alive", FormatKeepAlive(options.KeepAlivePeriod), AsRequested, string.Empty, false));
+                values.Add(new("Keep alive", FormatKeepAlive(attempt.RequestedKeepAlive), AsRequested, string.Empty, false));
                 values.Add(new("Limits", string.Empty, NotStated, "Only brokers with MQTT 5 announce their limits and features.", false));
             }
         }
@@ -209,13 +209,12 @@ internal static class NegotiatedSession
     }
 
     /// <summary>Compares the keep-alive periods.</summary>
-    /// <param name="options">The request.</param>
+    /// <param name="requested">The requested period, or zero for none.</param>
     /// <param name="result">The answer.</param>
     /// <returns>The setting.</returns>
-    private static NegotiatedValue CompareKeepAlive(MqttClientOptions options, MqttClientConnectResult result)
+    private static NegotiatedValue CompareKeepAlive(TimeSpan requested, MqttClientConnectResult result)
     {
         const string name = "Keep alive";
-        var requested = options.KeepAlivePeriod;
         var granted = TimeSpan.FromSeconds(result.ServerKeepAlive);
         var client = FormatKeepAlive(requested);
         if (granted == TimeSpan.Zero || granted == requested)
@@ -223,10 +222,9 @@ internal static class NegotiatedSession
             return new(name, client, AsRequested, string.Empty, false);
         }
 
-        // MQTTnet reports the period of the broker, but keeps sending PINGREQ in the requested period.
         var isShorter = requested == TimeSpan.Zero || granted < requested;
         var note = isShorter
-            ? $"The broker ends a connection without packets after 1.5 times this period, but the client still uses its own value. Request {FormatKeepAlive(granted)} or less."
+            ? "The client uses this period, because the broker ends a connection without packets after 1.5 times this time."
             : "The broker accepts longer pauses than requested.";
         return new(name, client, FormatKeepAlive(granted), note, true);
     }

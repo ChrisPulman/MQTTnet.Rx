@@ -348,7 +348,7 @@ public static class Create
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static SharedClientLifetime<IMqttClient> CreateMqttClientLifetime(
         Func<MqttClientFactory, IMqttClient> clientFactory) =>
-        new(() => clientFactory(MqttFactory), ClientShutdown.DisconnectAsync);
+        new(() => clientFactory(MqttFactory).UseServerKeepAlive(), ClientShutdown.DisconnectAsync);
 
     /// <summary>Creates an observable sequence that provides a shared resilient MQTT client.</summary>
     /// <param name="clientFactory">Creates the client.</param>

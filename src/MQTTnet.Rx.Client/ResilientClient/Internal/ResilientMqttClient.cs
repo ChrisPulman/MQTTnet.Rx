@@ -95,6 +95,7 @@ internal sealed partial class ResilientMqttClient : Disposable, IResilientMqttCl
 
         _logger = logger.WithSource(nameof(ResilientMqttClient));
         _redirects = new(InternalClient, _logger);
+        ServerKeepAlive.Follow(InternalClient);
 
         InternalClient.ApplicationMessageReceivedAsync += HandleApplicationMessageReceivedAsync;
         InternalClient.ConnectedAsync += HandleConnectedAsync;

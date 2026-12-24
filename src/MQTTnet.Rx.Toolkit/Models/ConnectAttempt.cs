@@ -11,4 +11,8 @@ namespace MQTTnet.Rx.Toolkit.Models;
 internal sealed record ConnectAttempt(
     DateTimeOffset Timestamp,
     MqttClientOptions Options,
-    MqttClientConnectResult Result);
+    MqttClientConnectResult Result)
+{
+    /// <summary>Gets the requested keep alive. The options hold the value of the broker while the client is connected.</summary>
+    public TimeSpan RequestedKeepAlive { get; init; } = Options.KeepAlivePeriod;
+}

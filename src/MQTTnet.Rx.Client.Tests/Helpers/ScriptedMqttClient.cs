@@ -231,6 +231,10 @@ internal sealed class ScriptedMqttClient : IMqttClient
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal Task RaiseConnectingAsync(MqttClientOptions options) => _connectingAsync?.Invoke(new(options)) ?? Task.CompletedTask;
 
+    /// <summary>Gets the number of attached packet handlers.</summary>
+    /// <returns>The number of handlers.</returns>
+    internal int GetPacketHandlerCount() => _inspectPacketAsync?.GetInvocationList().Length ?? 0;
+
     /// <summary>Gets the number of attached message handlers.</summary>
     /// <returns>The number of handlers.</returns>
     internal int GetMessageHandlerCount() => ApplicationMessageReceivedAsync?.GetInvocationList().Length ?? 0;

@@ -202,6 +202,7 @@ internal static class MqttClientConnector
         public static ConnectionState Create(IMqttClient client)
         {
             _ = TopicAliasResolver.For(client);
+            ServerKeepAlive.Follow(client);
             var state = new ConnectionState();
             client.ConnectingAsync += state.OnConnectingAsync;
             client.ConnectedAsync += state.OnConnectedAsync;

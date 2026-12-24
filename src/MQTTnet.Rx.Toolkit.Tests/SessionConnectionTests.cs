@@ -10,6 +10,7 @@ using MQTTnet.Formatter;
 using MQTTnet.Packets;
 using MQTTnet.Protocol;
 using MQTTnet.Rx.Client;
+using MQTTnet.Rx.Server;
 using MQTTnet.Rx.Toolkit.Models;
 using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Server;
@@ -293,6 +294,24 @@ public sealed class SessionConnectionTests
         await session.DisconnectAsync(cancellationToken);
         await Assert.That(log.Contains(static entry => entry.Message == $"Connected as {assigned}; result Success.")).IsTrue();
         await Assert.That(await session.Broker!.Server.GetClientsAsync()).IsEmpty();
+    }
+
+    /// <summary>Checks that the client uses the keep alive of the broker and that the requested one is still shown.</summary>
+    /// <param name="cancellationToken">Ends the test.</param>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    [Timeout(TestTimeoutMilliseconds)]
+    public async Task KeepAliveOfTheBrokerIsUsedAsync(CancellationToken cancellationToken)
+    {
+        const int demanded = 7;
+        var requested = TimeSpan.FromMinutes(1);
+        await using var broker = await LoopbackBroker.StartAsync(static _ => { });
+        using var advertisement = broker.Server.AdvertiseCapabilities(new() { ServerKeepAlive = demanded });
+        await using var session = new MqttToolkitSessionService();
+        var options = LoopbackBroker.CreateOptions(broker.Port).WithKeepAlivePeriod(requested).Build();
+        await session.ConnectAsync(options, cancellationToken);
+        await Assert.That(options.KeepAlivePeriod).IsEqualTo(TimeSpan.FromSeconds(demanded));
+        await Assert.That(session.LastConnect!.RequestedKeepAlive).IsEqualTo(requested);
     }
 
     /// <summary>Creates a message with acknowledged delivery.</summary>

@@ -86,7 +86,7 @@ public sealed class NegotiatedSessionTests
         await AssertAsync(values, "User property api-key", string.Empty, "***");
         await Assert.That(Find(values, ConnectionName).Note).IsEqualTo("limited");
         await Assert.That(Find(values, "Session").Note).StartsWith("The broker had no stored session.");
-        await Assert.That(Find(values, KeepAlive).Note).EndsWith("Request 10 s or less.");
+        await Assert.That(Find(values, KeepAlive).Note).StartsWith("The client uses this period");
     }
 
     /// <summary>Checks the periods that need no change of the request.</summary>

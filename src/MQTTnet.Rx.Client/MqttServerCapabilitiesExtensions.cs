@@ -37,6 +37,20 @@ public static class MqttServerCapabilitiesExtensions
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttServerCapabilities> ObserveServerCapabilities() =>
             client.ServerCapabilities().ToSignal();
+
+        /// <summary>Makes the client use the keep alive that a broker demands, which MQTTnet does not do.</summary>
+        /// <returns>The same client.</returns>
+        /// <remarks>
+        /// Clients of this library do this already. Call it for a client that you created with MQTTnet and connect
+        /// yourself, before it connects. <see cref="MqttClientOptions.KeepAlivePeriod"/> then holds the demanded value
+        /// while the connection lasts.
+        /// </remarks>
+        public IMqttClient UseServerKeepAlive()
+        {
+            ArgumentNullException.ThrowIfNull(client);
+            ServerKeepAlive.Follow(client);
+            return client;
+        }
     }
 
     /// <summary>Provides capabilities for synchronous MQTT client sequences.</summary>

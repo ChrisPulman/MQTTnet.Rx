@@ -252,7 +252,7 @@ internal sealed partial class MqttToolkitSessionService : IToolkitSession
             throw;
         }
 
-        LastConnect = new(_outputs.Now, connection.Options, result);
+        LastConnect = new(_outputs.Now, connection.Options, result) { RequestedKeepAlive = connection.RequestedKeepAlive };
         var accepted = result.ResultCode == MqttClientConnectResultCode.Success;
         if (accepted)
         {
