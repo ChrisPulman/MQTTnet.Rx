@@ -31,21 +31,6 @@ public static class ReactiveClientOperationsExtensions
     /// <summary>The default interval, in seconds, between periodic ping requests.</summary>
     private const int DefaultPingIntervalSeconds = 30;
 
-    /// <summary>Provides event subscription actions for an MQTT client.</summary>
-    /// <param name="client">The MQTT client whose events are subscribed.</param>
-    private sealed class MqttClientAsyncEventHandlers(IMqttClient client)
-    {
-        /// <summary>Adds a connected event handler.</summary>
-        /// <param name="handler">The handler to add.</param>
-        public void AddConnected(Func<MqttClientConnectedEventArgs, Task> handler) =>
-            client.ConnectedAsync += handler;
-
-        /// <summary>Removes a connected event handler.</summary>
-        /// <param name="handler">The handler to remove.</param>
-        public void RemoveConnected(Func<MqttClientConnectedEventArgs, Task> handler) =>
-            client.ConnectedAsync -= handler;
-    }
-
     /// <summary>Provides reactive operations for observable MQTT clients.</summary>
     /// <param name="client">The MQTT client stream.</param>
     extension(IObservable<IMqttClient> client)
@@ -201,19 +186,13 @@ public static class ReactiveClientOperationsExtensions
         public IObservable<IMqttClient> WaitForConnection(TimeSpan? timeout) =>
             client.SelectMany(c =>
             {
-                if (c.IsConnected)
-                {
-                    return Signal.Return(c);
-                }
+                var connected = ConnectionStatusSubscription
+                    .Observe(Signal.Return(c))
+                    .Where(static isConnected => isConnected)
+                    .Take(1)
+                    .Select(_ => c);
 
-                var connected = c.Connected().Take(1).Select(_ => c);
-
-                if (timeout.HasValue)
-                {
-                    connected = connected.Timeout(timeout.Value);
-                }
-
-                return connected;
+                return timeout is { } limit ? connected.Timeout(limit) : connected;
             });
 
         /// <summary>Publishes a message and returns an observable of the publish result.</summary>
@@ -533,22 +512,7 @@ public static class ReactiveClientOperationsExtensions
         {
             ArgumentNullException.ThrowIfNull(client);
 
-            return client.SelectMany(c =>
-            {
-                var eventHandlers = new MqttClientAsyncEventHandlers(c);
-                var connected = c.IsConnected
-                    ? SignalAsync.Return(c)
-                    : CreateObservable
-                        .FromAsyncEventSignal<MqttClientConnectedEventArgs>(
-                            eventHandlers.AddConnected,
-                            eventHandlers.RemoveConnected)
-                        .Take(1)
-                        .Select(_ => c);
-
-                return timeout.HasValue
-                    ? connected.Timeout(timeout.Value, TimeProvider.System)
-                    : connected;
-            });
+            return client.ToObservable().WaitForConnection(timeout).ToSignal();
         }
 
         /// <summary>Publishes a message and returns an asynchronous observable of the publish result.</summary>

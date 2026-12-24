@@ -5,6 +5,7 @@
 using System.Runtime.CompilerServices;
 using System.Threading.Channels;
 using MQTTnet.Rx.Client.Tests.Helpers;
+using NSubstitute;
 using ReactiveUI.Primitives.Async;
 using StatusChannel = System.Threading.Channels.Channel;
 #if REACTIVE_SHIM
@@ -99,6 +100,68 @@ public sealed class ConnectionStatusTests
         await Assert.That(async () => await clients.ToAsyncSource().ConnectionStatus().ToObservable().CollectAsync(OperationTimeout))
             .Throws<InvalidOperationException>();
     }
+
+    /// <summary>Verifies that waiting for a connection leaves no handler behind.</summary>
+    /// <param name="asynchronous">Whether to use the asynchronous sequence.</param>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task WaitForConnectionDetachesFromTheClientAsync(bool asynchronous)
+    {
+        using var client = new MockMqttClient();
+        var connected = WaitForConnection(client, null, asynchronous).FirstAsync(OperationTimeout);
+
+        await client.SimulateConnectedAsync();
+
+        await Assert.That(await connected).IsSameReferenceAs(client);
+        await Assert.That(client.ConnectedHandlerCount).IsZero();
+    }
+
+    /// <summary>Verifies that a connection is noticed when it is established while the wait starts.</summary>
+    /// <param name="asynchronous">Whether to use the asynchronous sequence.</param>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task WaitForConnectionNoticesAnEarlyConnectionAsync(bool asynchronous)
+    {
+        var isConnected = false;
+        using var client = Substitute.For<IMqttClient>();
+        _ = client.IsConnected.Returns(_ => isConnected);
+        client.When(static value => value.ConnectedAsync += Arg.Any<Func<MqttClientConnectedEventArgs, Task>>()).Do(_ => isConnected = true);
+
+        await Assert.That(await WaitForConnection(client, null, asynchronous).FirstAsync(OperationTimeout)).IsSameReferenceAs(client);
+    }
+
+    /// <summary>Verifies that a wait fails when its time is over and leaves no handler behind.</summary>
+    /// <param name="asynchronous">Whether to use the asynchronous sequence.</param>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task WaitForConnectionEndsAtItsTimeoutAsync(bool asynchronous)
+    {
+        using var client = new MockMqttClient();
+        var failed = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        using var subscription = WaitForConnection(client, TimeSpan.FromMilliseconds(1), asynchronous)
+            .Subscribe(static _ => { }, error => failed.TrySetResult(error), static () => { });
+
+        await Assert.That(await failed.Task.WaitAsync(OperationTimeout)).IsTypeOf<TimeoutException>();
+        await Assert.That(client.ConnectedHandlerCount).IsZero();
+    }
+
+    /// <summary>Waits for the connection of a client.</summary>
+    /// <param name="client">The client.</param>
+    /// <param name="timeout">The longest time to wait.</param>
+    /// <param name="asynchronous">Whether to use the asynchronous sequence.</param>
+    /// <returns>The connected client.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<IMqttClient> WaitForConnection(IMqttClient client, TimeSpan? timeout, bool asynchronous) =>
+        asynchronous
+            ? SignalAsync.Return(client).WaitForConnection(timeout).ToObservable()
+            : Signal.Emit(client).WaitForConnection(timeout);
 
     /// <summary>Reads the next status.</summary>
     /// <param name="statuses">The statuses.</param>
