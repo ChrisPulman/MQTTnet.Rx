@@ -15,26 +15,38 @@ public sealed class ConnectionProfileStoreTests
     /// <summary>The name of a profile that is saved twice.</summary>
     private const string South = "South";
 
-    /// <summary>Checks that saved profiles are read again and that only the user can read the file where the system supports it.</summary>
+    /// <summary>Checks that saved profiles are read again.</summary>
     /// <returns>The asynchronous assertions.</returns>
     [Test]
     public async Task ProfilesSurviveRestartAsync()
     {
         using var directory = new TemporaryDirectory();
         var path = Path.Combine(directory.Path, "nested", ConnectionProfileStore.FileName);
-        var store = new ConnectionProfileStore(path, !OperatingSystem.IsWindows());
+        var store = new ConnectionProfileStore(path, false);
         await Assert.That(store.Load()).IsEmpty();
         store.Save([Create("North"), Create(South)]);
         store.Save([Create(South), Create("West")]);
         await Assert.That(store.Load().ConvertAll(static profile => profile.Name)).IsEquivalentTo([South, "West"]);
         await Assert.That(Directory.GetFiles(Path.GetDirectoryName(path)!)).Count().IsEqualTo(1);
-        if (!OperatingSystem.IsWindows())
+    }
+
+    /// <summary>Checks that only the user can read a file with Unix permissions, and that Windows does not create one.</summary>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    public async Task UnixPermissionsProtectTheFileAsync()
+    {
+        using var directory = new TemporaryDirectory();
+        var path = directory.CreateFilePath(ConnectionProfileStore.FileName);
+        var store = new ConnectionProfileStore(path, true);
+        if (OperatingSystem.IsWindows())
         {
-            await Assert.That(File.GetUnixFileMode(path)).IsEqualTo(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            await Assert.That(() => store.Save([Create(South)])).ThrowsExactly<PlatformNotSupportedException>();
+            await Assert.That(Directory.GetFiles(directory.Path)).IsEmpty();
+            return;
         }
 
-        new ConnectionProfileStore(path, false).Save([Create("East")]);
-        await Assert.That(store.Load()).Count().IsEqualTo(1);
+        store.Save([Create(South)]);
+        await Assert.That(File.GetUnixFileMode(path)).IsEqualTo(UnixFileMode.UserRead | UnixFileMode.UserWrite);
     }
 
     /// <summary>Checks that an unreadable file is kept and does not block later saves.</summary>
