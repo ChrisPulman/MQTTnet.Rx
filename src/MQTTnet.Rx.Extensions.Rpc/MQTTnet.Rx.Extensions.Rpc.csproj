@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\MQTTnet.Rx.Extensions.TopicTemplate\MqttMessageSubscription.cs" Link="MqttMessageSubscription.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="MQTTnet.Extensions.Rpc" />
     <PackageReference Include="ReactiveUI.Primitives" />
     <PackageReference Include="ReactiveUI.Primitives.Async" />
