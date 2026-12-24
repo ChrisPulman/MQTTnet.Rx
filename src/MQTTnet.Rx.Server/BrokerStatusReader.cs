@@ -89,14 +89,12 @@ internal static class BrokerStatusReader
     /// <param name="statistics">The load so far.</param>
     /// <param name="client">The client.</param>
     /// <returns>The load including the client.</returns>
-    /// <remarks>
-    /// MQTTnet counts bytes from the view of the broker, but packets and messages from the view of the client.
-    /// </remarks>
+    /// <remarks>MQTTnet counts from the view of the client: what the client sent is what the broker received.</remarks>
     private static MqttServerStatistics Add(MqttServerStatistics statistics, MqttClientStatus client) =>
         statistics with
         {
-            BytesReceived = statistics.BytesReceived + client.BytesReceived,
-            BytesSent = statistics.BytesSent + client.BytesSent,
+            BytesReceived = statistics.BytesReceived + client.BytesSent,
+            BytesSent = statistics.BytesSent + client.BytesReceived,
             ReceivedPacketsCount = statistics.ReceivedPacketsCount + client.SentPacketsCount,
             SentPacketsCount = statistics.SentPacketsCount + client.ReceivedPacketsCount,
             ReceivedApplicationMessagesCount =

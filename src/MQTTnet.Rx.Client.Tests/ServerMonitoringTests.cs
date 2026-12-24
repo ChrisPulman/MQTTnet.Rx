@@ -249,6 +249,7 @@ public sealed class ServerMonitoringTests
     [Arguments(true)]
     public async Task Statistics_ReportBrokerLoadAsync(bool isAsynchronous)
     {
+        const int payloadSize = 10_000;
         var port = ServerTestSupport.ReservePort();
         using var server = ServerTestSupport.CreateServer(port);
         var timeProvider = new ServerTimeProvider(DateTimeOffset.UnixEpoch);
@@ -261,7 +262,7 @@ public sealed class ServerMonitoringTests
         await server.StartAsync();
         using var client = await ServerTestSupport.ConnectAsync(port, ClientId);
         using var other = await ServerTestSupport.ConnectAsync(port, "other");
-        _ = await client.PublishStringAsync(FirstTopic, "1", MqttQualityOfServiceLevel.AtLeastOnce, true);
+        _ = await client.PublishStringAsync(FirstTopic, new('1', payloadSize), MqttQualityOfServiceLevel.AtLeastOnce, true);
         timeProvider.Advance(Interval);
         var running = await recorder.NextAsync();
         await subscription.DisposeAsync();
@@ -275,8 +276,8 @@ public sealed class ServerMonitoringTests
         await Assert.That(running.ReceivedApplicationMessagesCount).IsEqualTo(1);
         await Assert.That(running.SentApplicationMessagesCount).IsEqualTo(0);
         await Assert.That(running.ReceivedPacketsCount).IsGreaterThan(0);
-        await Assert.That(running.BytesReceived).IsGreaterThan(0);
-        await Assert.That(running.BytesSent).IsGreaterThan(0);
+        await Assert.That(running.BytesReceived).IsGreaterThan(payloadSize);
+        await Assert.That(running.BytesSent).IsBetween(1, payloadSize);
     }
 
     /// <summary>Verifies that the default timer emits and that impossible intervals are rejected.</summary>

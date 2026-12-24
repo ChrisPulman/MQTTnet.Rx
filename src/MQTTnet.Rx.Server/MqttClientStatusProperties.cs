@@ -13,8 +13,8 @@ namespace MQTTnet.Rx.Server;
 #endif
 
 /// <summary>Represents a point-in-time snapshot of all public MQTT client-status properties.</summary>
-/// <param name="BytesReceived">The bytes that the broker received from the client.</param>
-/// <param name="BytesSent">The bytes that the broker sent to the client.</param>
+/// <param name="BytesReceived">The bytes that the client received from the broker.</param>
+/// <param name="BytesSent">The bytes that the client sent to the broker.</param>
 /// <param name="ConnectedTimestamp">The connection timestamp.</param>
 /// <param name="RemoteEndPoint">The remote endpoint.</param>
 /// <param name="Endpoint">The remote endpoint text.</param>
