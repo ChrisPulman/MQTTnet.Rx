@@ -59,6 +59,21 @@ public sealed class ServerCertificateValidatorTests
         await Assert.That(accepted.Validate(new(server, chain, SslPolicyErrors.RemoteCertificateChainErrors, new MqttClientTcpOptions()))).IsTrue();
     }
 
+    /// <summary>Checks that an unknown revocation state is tolerated only for private authorities, which often publish no revocation list.</summary>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    public async Task UnknownRevocationNeedsPrivateAuthorityAsync()
+    {
+        using var authority = TestCertificates.CreateAuthority("Plant CA");
+        using var received = new X509Chain();
+        using var system = new ServerCertificateValidator(CreateSettings([])).CreateChain(received);
+        using var custom = new ServerCertificateValidator(CreateSettings([authority])).CreateChain(received);
+        await Assert.That(system.ChainPolicy.VerificationFlags).IsEqualTo(X509VerificationFlags.NoFlag);
+        await Assert.That(system.ChainPolicy.TrustMode).IsEqualTo(X509ChainTrustMode.System);
+        await Assert.That(custom.ChainPolicy.VerificationFlags).IsEqualTo(X509VerificationFlags.IgnoreEndRevocationUnknown);
+        await Assert.That(custom.ChainPolicy.TrustMode).IsEqualTo(X509ChainTrustMode.CustomRootTrust);
+    }
+
     /// <summary>Checks which options accept a chain problem.</summary>
     /// <param name="problem">The chain problem.</param>
     /// <param name="allowUntrusted">Whether untrusted certificates are allowed.</param>

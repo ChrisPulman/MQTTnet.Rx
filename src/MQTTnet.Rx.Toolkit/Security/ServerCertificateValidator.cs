@@ -65,12 +65,11 @@ internal sealed class ServerCertificateValidator(ServerCertificateSettings setti
     /// <summary>Creates a chain with the configured trust and revocation settings.</summary>
     /// <param name="received">The chain that contains the intermediate certificates sent by the server.</param>
     /// <returns>The caller-owned chain.</returns>
-    private X509Chain CreateChain(X509Chain received)
+    internal X509Chain CreateChain(X509Chain received)
     {
         var chain = new X509Chain();
         var policy = chain.ChainPolicy;
         policy.RevocationMode = settings.IgnoreRevocationErrors ? X509RevocationMode.NoCheck : settings.RevocationMode;
-        policy.VerificationFlags = X509VerificationFlags.IgnoreEndRevocationUnknown;
         _ = policy.ApplicationPolicy.Add(new(ServerAuthenticationUsage));
         foreach (var element in received.ChainElements)
         {
@@ -80,6 +79,7 @@ internal sealed class ServerCertificateValidator(ServerCertificateSettings setti
         if (settings.Trusted.Count > 0)
         {
             policy.TrustMode = X509ChainTrustMode.CustomRootTrust;
+            policy.VerificationFlags = X509VerificationFlags.IgnoreEndRevocationUnknown;
             policy.CustomTrustStore.AddRange(settings.Trusted);
         }
 
