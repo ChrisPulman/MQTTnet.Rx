@@ -78,6 +78,24 @@ public sealed class ResilientQueueStorageTests
         await Assert.That(loaded[1].ApplicationMessage!.UserProperties).IsNull();
     }
 
+    /// <summary>A message with an empty identifier does not make the file unreadable.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task FileStorage_KeepsAnEmptyIdentifierAsync()
+    {
+        using var folder = new StorageFolder();
+        var storage = new FileResilientMqttClientStorage(folder.FilePath);
+        var message = Support.CreateMessage(First);
+        message.Id = Guid.Empty;
+
+        await storage.SaveQueuedMessagesAsync([message, Support.CreateMessage(Second)]);
+        var loaded = await storage.LoadQueuedMessagesAsync();
+
+        await Assert.That(loaded.Count).IsEqualTo(TwoMessages);
+        await Assert.That(loaded[0].Id).IsEqualTo(Guid.Empty);
+        await Assert.That(storage.UnreadableFilePath).IsNull();
+    }
+
     /// <summary>A save replaces the file completely and leaves no temporary file.</summary>
     /// <returns>The test task.</returns>
     [Test]

@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers;
+using System.Text.Json.Serialization;
 using MQTTnet.Protocol;
 
 #if REACTIVE_SHIM
@@ -15,6 +16,8 @@ namespace MQTTnet.Rx.Client.ResilientClient.Internal;
 internal sealed class StoredMessage
 {
     /// <summary>Gets the message identifier.</summary>
+    /// <remarks>The value is written even when it is empty, because a queue file must contain it.</remarks>
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
     public required Guid Id { get; init; }
 
     /// <summary>Gets the topic.</summary>
