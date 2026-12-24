@@ -13,6 +13,7 @@ using MQTTnet.Rx.Server.Reactive;
 using MQTTnet.Rx.Server;
 #endif
 using ReactiveUI.Primitives.Async;
+using ReactiveUI.Primitives.Disposables;
 
 namespace MQTTnet.Rx.Client.Tests.Helpers;
 
@@ -113,14 +114,16 @@ internal static class ServerTestSupport
     /// <summary>Subscribes to a server factory and waits for the running server.</summary>
     /// <param name="servers">The server factory sequence.</param>
     /// <returns>The running server and the subscription that owns it.</returns>
+    /// <remarks>Disposing the subscription waits until the server stopped and saved its state.</remarks>
     internal static async Task<(MqttServer Server, IDisposable Subscription)> StartAsync(
         IObservable<(MqttServer Server, MqttServerSession Disposable)> servers)
     {
-        var started = new TaskCompletionSource<MqttServer>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource<MqttServerSession>(TaskCreationOptions.RunContinuationsAsynchronously);
         var subscription = servers.Subscribe(
-            value => _ = started.TrySetResult(value.Server),
+            value => _ = started.TrySetResult(value.Disposable),
             exception => _ = started.TrySetException(exception));
-        return (await started.Task.WaitAsync(Timeout).ConfigureAwait(false), subscription);
+        var session = await started.Task.WaitAsync(Timeout).ConfigureAwait(false);
+        return (session.Server, new MultipleDisposable(session, subscription));
     }
 
     /// <summary>Subscribes to an asynchronous server factory and waits for the running server.</summary>
