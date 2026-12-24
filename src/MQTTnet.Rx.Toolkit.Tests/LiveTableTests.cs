@@ -29,8 +29,10 @@ public sealed class LiveTableTests
         Show("d1", "b2");
         await AssertShownAsync("d1", "b2");
         await Assert.That(table.Rows[0]).IsSameReferenceAs(last);
+        await Assert.That(table.Selected).IsSameReferenceAs(last);
         Show();
         await Assert.That(table.Rows).IsEmpty();
+        await Assert.That(table.Selected).IsNull();
         Show("d2");
         await Assert.That(table.Rows[0]).IsNotSameReferenceAs(last);
 

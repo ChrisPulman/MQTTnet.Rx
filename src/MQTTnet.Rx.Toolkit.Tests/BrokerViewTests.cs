@@ -19,6 +19,9 @@ public sealed class BrokerViewTests
     /// <summary>The upper limit of a test.</summary>
     private const int TestTimeoutMilliseconds = 60_000;
 
+    /// <summary>The name of the table of the clients.</summary>
+    private const string ClientsGrid = "BrokerClientsDataGrid";
+
     /// <summary>The titles of the broker tabs with two entries in every table.</summary>
     private static readonly string[] FilledHeaders = ["Settings", "Clients (2)", "Sessions (2)", "Subscriptions (2)", "Retained (2)", "Problems (2)"];
 
@@ -109,8 +112,8 @@ public sealed class BrokerViewTests
 
         var disconnect = window.FindNamed<Button>("DisconnectClientButton");
         await Assert.That(disconnect.IsEnabled).IsFalse();
-        window.FindNamed<DataGrid>("BrokerClientsDataGrid").Reveal();
-        window.FindNamed<DataGrid>("BrokerClientsDataGrid").SelectedIndex = 0;
+        window.FindNamed<DataGrid>(ClientsGrid).Reveal();
+        window.FindNamed<DataGrid>(ClientsGrid).SelectedIndex = 0;
         Dispatcher.UIThread.RunJobs();
         await Assert.That(disconnect.IsEnabled).IsTrue();
         disconnect.Command!.Execute(null);
@@ -135,6 +138,34 @@ public sealed class BrokerViewTests
         window.Close();
 
         Task WaitAsync(Func<bool> condition) => Polling.WaitUntilAsync(() => Task.FromResult(condition()), cancellationToken);
+    }
+
+    /// <summary>Checks that the grid never selects a row that nobody has chosen, because the buttons act on the selected row.</summary>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    public async Task SelectionNeverMovesToAnotherClientAsync()
+    {
+        await using var host = new ToolkitModelHost();
+        var table = host.Model.EmbeddedBroker.Monitor.Clients;
+        var clients = BrokerSamples.CreateSnapshot().Clients.Items;
+        var window = new MainWindow { ViewModel = host.Model };
+        window.Show();
+        var grid = window.FindNamed<DataGrid>(ClientsGrid);
+        grid.Reveal();
+        table.Show(clients, clients.Count, string.Empty);
+        Dispatcher.UIThread.RunJobs();
+        var chosen = table.Rows[0];
+        grid.SelectedItem = chosen;
+        table.Show([clients[1], clients[0]], clients.Count, string.Empty);
+        Dispatcher.UIThread.RunJobs();
+        await Assert.That(table.Selected).IsSameReferenceAs(chosen);
+        await Assert.That(grid.SelectedItem).IsSameReferenceAs(chosen);
+        table.Show([clients[1]], 1, string.Empty);
+        Dispatcher.UIThread.RunJobs();
+        await Assert.That(table.Selected).IsNull();
+        await Assert.That(grid.SelectedItem).IsNull();
+        await Assert.That(window.FindNamed<Button>("DisconnectClientButton").IsEnabled).IsFalse();
+        window.Close();
     }
 
     /// <summary>Checks that the metrics tab offers either to read or to stop.</summary>

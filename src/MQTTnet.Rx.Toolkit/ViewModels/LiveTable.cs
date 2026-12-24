@@ -37,6 +37,7 @@ internal sealed partial class LiveTable<T>(Func<T, string> getKey) : ViewModelBa
     /// <param name="note">An explanation of the missing entries, or an empty string.</param>
     internal void Show(IReadOnlyList<T> items, int count, string note)
     {
+        var selected = Selected;
         Count = count;
         Note = note;
         var keys = new string[items.Count];
@@ -45,10 +46,14 @@ internal sealed partial class LiveTable<T>(Func<T, string> getKey) : ViewModelBa
             keys[index] = getKey(items[index]);
         }
 
-        _rows.RemoveOthers([with(StringComparer.Ordinal), .. keys]);
+        HashSet<string> present = [with(StringComparer.Ordinal), .. keys];
+        _rows.RemoveOthers(present);
         for (var index = 0; index < keys.Length; index++)
         {
             _rows.Place(index, keys[index], items[index]);
         }
+
+        // A grid selects a neighbour when the selected row is removed or moved, but the buttons must act only on a row that the user has chosen.
+        Selected = selected is not null && present.Contains(selected.Key) ? selected : null;
     }
 }
