@@ -2,10 +2,12 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Text;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -66,6 +68,7 @@ public sealed class MonitoringViewTests
         }
 
         await Assert.That(model.IsMessagesTabOpen).IsFalse();
+        await Assert.That(model.Statistics.Rows).Count().IsEqualTo(1);
         await Assert.That(model.Issues.Rows).Count().IsEqualTo(1);
         window.Close();
     }
@@ -148,6 +151,29 @@ public sealed class MonitoringViewTests
         window.Close();
     }
 
+    /// <summary>Checks the texts of a chart and the value below the pointer.</summary>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    public async Task ChartShowsValueBelowPointerAsync()
+    {
+        const double width = 400;
+        const double height = 100;
+        const double largest = 30;
+        var chart = new RateChart();
+        var window = new Window { Content = chart, Width = width, Height = height };
+        window.Show();
+        await Assert.That(ReadTexts(chart)).IsEqualTo("1 messages/s;");
+        chart.Values = [0, 1, largest];
+        await Assert.That(ReadTexts(chart)).IsEqualTo("50 messages/s;3 s ago;now;");
+        window.MouseMove(new(width - 1, height / (1 + 1)));
+        await Assert.That(ReadTexts(chart)).IsEqualTo("50 messages/s;3 s ago;now;30 messages/s, 1 s ago;");
+        chart.IsBytes = true;
+        await Assert.That(ReadTexts(chart)).IsEqualTo("50 B/s;3 s ago;now;30 B/s, 1 s ago;");
+        window.MouseMove(new(width * (1 + 1), height));
+        await Assert.That(ReadTexts(chart)).IsEqualTo("50 B/s;3 s ago;now;");
+        window.Close();
+    }
+
     /// <summary>Checks that the file dialogs suggest a type and a name and open the chosen file.</summary>
     /// <returns>The asynchronous assertions.</returns>
     [Test]
@@ -207,6 +233,42 @@ public sealed class MonitoringViewTests
         for (var number = 0; number < count; number++)
         {
             host.Session.Outputs.ReportMessage(MessageSamples.Observe(Topic, $"{number}"));
+        }
+    }
+
+    /// <summary>Draws a chart and collects its texts.</summary>
+    /// <param name="chart">The chart.</param>
+    /// <returns>The texts in the order of drawing, each followed by a semicolon.</returns>
+    private static string ReadTexts(RateChart chart)
+    {
+        Dispatcher.UIThread.RunJobs();
+        var drawing = new DrawingGroup();
+        using (var context = drawing.Open())
+        {
+            chart.Render(context);
+        }
+
+        var texts = new StringBuilder();
+        AddTexts(drawing, texts);
+        return texts.ToString();
+    }
+
+    /// <summary>Collects the texts of a drawing.</summary>
+    /// <param name="drawing">The drawing.</param>
+    /// <param name="texts">Receives the texts.</param>
+    private static void AddTexts(Drawing drawing, StringBuilder texts)
+    {
+        if (drawing is GlyphRunDrawing { GlyphRun: { } run })
+        {
+            _ = texts.Append(run.Characters.Span).Append(';');
+        }
+
+        if (drawing is DrawingGroup group)
+        {
+            foreach (var child in group.Children)
+            {
+                AddTexts(child, texts);
+            }
         }
     }
 }

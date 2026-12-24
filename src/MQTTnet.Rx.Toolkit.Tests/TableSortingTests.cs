@@ -13,6 +13,7 @@ using MQTTnet.Rx.Toolkit.Discovery;
 using MQTTnet.Rx.Toolkit.MessageChecks;
 using MQTTnet.Rx.Toolkit.MessageHistory;
 using MQTTnet.Rx.Toolkit.Models;
+using MQTTnet.Rx.Toolkit.Statistics;
 using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
 using MQTTnet.Rx.Toolkit.Views;
@@ -75,7 +76,7 @@ public sealed class TableSortingTests
             }
         }
 
-        const int columns = 78;
+        const int columns = 88;
         await Assert.That(sorted).Count().IsEqualTo(columns);
         window.Close();
     }
@@ -143,6 +144,7 @@ public sealed class TableSortingTests
         {
             StoredMessage message => message.Message.Topic == LowTopic,
             LiveRow<IssueGroup> issue => issue.Data.Topic == LowTopic,
+            LiveRow<TopicTraffic> traffic => traffic.Data.Topic == LowTopic,
             var row => ReferenceEquals(row, ((IList)grid.ItemsSource!)[1]),
         };
     }
@@ -152,7 +154,7 @@ public sealed class TableSortingTests
     /// other topics are silent at the end.
     /// </summary>
     /// <param name="session">The session.</param>
-    /// <param name="clock">The clock of the session.</param>
+    /// <param name="clock">The clock of the statistics.</param>
     private static void ReceiveTraffic(FakeToolkitSession session, ManualTimeProvider clock)
     {
         const int messages = 5;

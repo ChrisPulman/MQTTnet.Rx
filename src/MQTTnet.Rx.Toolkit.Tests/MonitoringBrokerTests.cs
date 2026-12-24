@@ -11,7 +11,7 @@ using ReactiveUI.Primitives;
 
 namespace MQTTnet.Rx.Toolkit.Tests;
 
-/// <summary>Verifies the message history and the checks with real traffic of a broker.</summary>
+/// <summary>Verifies recording, statistics, checks and replay against a broker on the loopback address.</summary>
 public sealed class MonitoringBrokerTests
 {
     /// <summary>The topic used by the tests.</summary>
@@ -35,6 +35,7 @@ public sealed class MonitoringBrokerTests
         await using var session = new MqttToolkitSessionService(TimeProvider.System);
         await using var context = new ToolkitContext(session, TimeProvider.System, static action => action());
         using var history = new MessageHistoryViewModel(context);
+        using var statistics = new StatisticsViewModel(context);
         using var issues = new IssueListViewModel(context);
         using var received = new Recording<ObservedMessage>(session.Messages);
         await session.ConnectAsync(broker.CreateOptions().Build(), timeout.Token);
@@ -46,8 +47,10 @@ public sealed class MonitoringBrokerTests
 
         _ = await received.WaitForAsync(static message => message.Message.Payload == "{", timeout.Token);
         history.Refresh();
+        statistics.Refresh();
         issues.Refresh();
         await Assert.That(history.Rows).Count().IsEqualTo(messages);
+        await Assert.That(statistics.Rows[0].Data.Count).IsEqualTo(messages);
         await Assert.That(issues.Rows).Count().IsEqualTo(1);
         history.Files = new FakeFilePicker(directory.CreateFilePath("traffic.jsonl"));
         await history.ExportCaptureCommand.Execute().FirstAsync();

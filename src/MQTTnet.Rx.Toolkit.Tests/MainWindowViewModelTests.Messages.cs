@@ -169,11 +169,14 @@ public sealed partial class MainWindowViewModelTests
         DrainUi(pending);
         model.History.Refresh();
         model.Issues.Refresh();
+        model.Statistics.Refresh();
         await Assert.That(model.History.Rows).Count().IsEqualTo(ObservationPairCount);
         await Assert.That(model.History.Rows[0].Message.Topic).IsEqualTo(InvalidPayloadTopic);
         await Assert.That(model.Issues.Rows).Count().IsEqualTo(1);
         await Assert.That(model.Issues.Rows[0].Data.Topic).IsEqualTo(InvalidPayloadTopic);
         await Assert.That(model.Issues.Rows[0].Data.Count).IsEqualTo(1);
+        await Assert.That(model.Statistics.Rows[0].Data.Topic).IsEqualTo(InvalidPayloadTopic);
+        await Assert.That(model.Statistics.Rows[0].Data.Count).IsEqualTo(1);
         await Assert.That(model.LogEntries).Count().IsEqualTo(LogLimit);
         await Assert.That(model.LogEntries[0].Source).IsNotEqualTo("old");
     }

@@ -7,7 +7,7 @@ using MQTTnet.Rx.Toolkit.Statistics;
 
 namespace MQTTnet.Rx.Toolkit.Tests;
 
-/// <summary>Verifies the texts of numbers, sizes and times.</summary>
+/// <summary>Verifies the numbers shown by the statistics and the ends of the chart axes.</summary>
 public sealed class RateFormatTests
 {
     /// <summary>Checks that a size uses the unit that fits best.</summary>
@@ -51,6 +51,25 @@ public sealed class RateFormatTests
     [Arguments("1.03:00:00", "1 d 3 h")]
     public async Task TimesHaveUnitsAsync(string value, string text) =>
         await Assert.That(RateText.FormatTime(TimeSpan.Parse(value, CultureInfo.InvariantCulture)).Replace(',', '.')).IsEqualTo(text);
+
+    /// <summary>Checks that an axis ends at a round number in the unit of its values.</summary>
+    /// <param name="largest">The largest value.</param>
+    /// <param name="isBytes">Whether the value is a number of bytes.</param>
+    /// <param name="maximum">The expected axis end.</param>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    [Arguments(0, false, 1)]
+    [Arguments(1, true, 1)]
+    [Arguments(10, false, 10)]
+    [Arguments(13, false, 20)]
+    [Arguments(43, false, 50)]
+    [Arguments(612, false, 1000)]
+    [Arguments(1300, false, 2000)]
+    [Arguments(700, true, 1000)]
+    [Arguments(1300, true, 2048)]
+    [Arguments(3_145_728, true, 5_242_880)]
+    public async Task AxesEndAtRoundNumbersAsync(double largest, bool isBytes, double maximum) =>
+        await Assert.That(RateScale.GetMaximum(largest, isBytes)).IsEqualTo(maximum);
 
     /// <summary>Makes a number independent of the user's language.</summary>
     /// <param name="text">The number.</param>

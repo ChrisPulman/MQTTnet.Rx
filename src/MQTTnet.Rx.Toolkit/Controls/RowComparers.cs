@@ -7,6 +7,7 @@ using System.Runtime.CompilerServices;
 using MQTTnet.Rx.Toolkit.MessageChecks;
 using MQTTnet.Rx.Toolkit.MessageHistory;
 using MQTTnet.Rx.Toolkit.Models;
+using MQTTnet.Rx.Toolkit.Statistics;
 using MQTTnet.Rx.Toolkit.ViewModels;
 
 namespace MQTTnet.Rx.Toolkit.Controls;
@@ -70,6 +71,36 @@ internal static class RowComparers
 
     /// <summary>Gets the order of issues by topic.</summary>
     public static IComparer IssueTopic { get; } = CreateLive<IssueGroup>(static (x, y) => CompareText(x.Topic, y.Topic));
+
+    /// <summary>Gets the order of topics by average payload size.</summary>
+    public static IComparer TrafficAverageSize { get; } = CreateLive<TopicTraffic>(static (x, y) => x.AverageSize.CompareTo(y.AverageSize));
+
+    /// <summary>Gets the order of topics by number of messages.</summary>
+    public static IComparer TrafficCount { get; } = CreateLive<TopicTraffic>(static (x, y) => x.Count.CompareTo(y.Count));
+
+    /// <summary>Gets the order of topics by usual interval.</summary>
+    public static IComparer TrafficInterval { get; } = CreateLive<TopicTraffic>(static (x, y) => Nullable.Compare(x.Interval, y.Interval));
+
+    /// <summary>Gets the order of topics by newest payload size.</summary>
+    public static IComparer TrafficLastSize { get; } = CreateLive<TopicTraffic>(static (x, y) => x.LastSize.CompareTo(y.LastSize));
+
+    /// <summary>Gets the order of topics by largest payload size.</summary>
+    public static IComparer TrafficMaximumSize { get; } = CreateLive<TopicTraffic>(static (x, y) => x.MaximumSize.CompareTo(y.MaximumSize));
+
+    /// <summary>Gets the order of topics by message rate.</summary>
+    public static IComparer TrafficRate { get; } = CreateLive<TopicTraffic>(static (x, y) => x.Rate.CompareTo(y.Rate));
+
+    /// <summary>Gets the order of topics by silence. Active topics come first.</summary>
+    public static IComparer TrafficSilence { get; } = CreateLive<TopicTraffic>(static (x, y) => Nullable.Compare(x.Silence, y.Silence));
+
+    /// <summary>Gets the order of topics by newest message.</summary>
+    public static IComparer TrafficTime { get; } = CreateLive<TopicTraffic>(static (x, y) => x.LastSeen.CompareTo(y.LastSeen));
+
+    /// <summary>Gets the order of topics by name.</summary>
+    public static IComparer TrafficTopic { get; } = CreateLive<TopicTraffic>(static (x, y) => CompareText(x.Topic, y.Topic));
+
+    /// <summary>Gets the order of topics by newest value.</summary>
+    public static IComparer TrafficValue { get; } = CreateLive<TopicTraffic>(static (x, y) => CompareText(x.LastValue, y.LastValue));
 
     /// <summary>Compares text in the order of the user's language.</summary>
     /// <param name="x">The first text.</param>
