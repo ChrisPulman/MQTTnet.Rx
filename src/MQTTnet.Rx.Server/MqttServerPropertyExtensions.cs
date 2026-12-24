@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using System.Threading.Channels;
 using MQTTnet.Server;
 
 #if REACTIVE_SHIM
@@ -200,20 +201,21 @@ public static class MqttServerPropertyExtensions
         }
     }
 
-    /// <summary>Initializes a new instance of the <see cref="ServerStateAsyncSubscription"/> class.</summary>
+    /// <summary>Owns an asynchronous lifecycle-state subscription.</summary>
     /// <param name="server">The observed server.</param>
     /// <param name="observer">The lifecycle observer.</param>
     /// <param name="cancellationToken">Cancels notifications.</param>
+    /// <remarks>
+    /// The server waits for its event handlers, so the handlers only queue the state. The observer can therefore start
+    /// and stop the server while it handles a state.
+    /// </remarks>
     internal sealed class ServerStateAsyncSubscription(
         MqttServer server,
         IObserverAsync<bool> observer,
         CancellationToken cancellationToken) : IAsyncDisposable
     {
-        /// <summary>Serializes notifications.</summary>
-        private readonly Create.LifecycleGate _delivery = new();
-
-        /// <summary>Signals completion of the initial notification.</summary>
-        private readonly TaskCompletionSource _initialized = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        /// <summary>Queues the states that the observer has not received yet.</summary>
+        private readonly Channel<bool> _states = System.Threading.Channels.Channel.CreateUnbounded<bool>();
 
         /// <summary>Tracks disposal.</summary>
         private int _disposed;
@@ -227,82 +229,87 @@ public static class MqttServerPropertyExtensions
         /// <inheritdoc/>
         public ValueTask DisposeAsync()
         {
-            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            if (Interlocked.Exchange(ref _disposed, 1) == 0)
             {
-                return ValueTask.CompletedTask;
+                server.StartedAsync -= OnStartedAsync;
+                server.StoppedAsync -= OnStoppedAsync;
+                _ = _states.Writer.TryComplete();
             }
 
-            server.StartedAsync -= OnStartedAsync;
-            server.StoppedAsync -= OnStoppedAsync;
-            _ = _initialized.TrySetResult();
             return ValueTask.CompletedTask;
         }
 
-        /// <summary>Attaches lifecycle handlers and emits the initial state first.</summary>
-        /// <returns>A value task that represents initialization.</returns>
+        /// <summary>Attaches lifecycle handlers, emits the initial state and then delivers the queued states.</summary>
+        /// <returns>A value task that represents the initial notification.</returns>
         internal async ValueTask InitializeAsync()
         {
             server.StartedAsync += OnStartedAsync;
             server.StoppedAsync += OnStoppedAsync;
-            var initialized = false;
             try
             {
                 await PublishAsync(server.IsStarted).ConfigureAwait(false);
-                initialized = true;
-                _ = _initialized.TrySetResult();
             }
-            finally
+            catch
             {
-                if (!initialized)
-                {
-                    await DisposeAsync().ConfigureAwait(false);
-                    _ = _initialized.TrySetResult();
-                }
+                await DisposeAsync().ConfigureAwait(false);
+                throw;
             }
+
+            _ = DeliverAsync();
         }
 
-        /// <summary>Publishes one distinct serialized lifecycle state.</summary>
+        /// <summary>Publishes one distinct lifecycle state.</summary>
         /// <param name="value">The lifecycle state.</param>
         /// <returns>A value task that represents the notification.</returns>
         internal async ValueTask PublishAsync(bool value)
         {
-            await _delivery.EnterAsync(CancellationToken.None).ConfigureAwait(false);
+            if (Volatile.Read(ref _disposed) != 0 || (_hasValue && _value == value))
+            {
+                return;
+            }
+
+            _hasValue = true;
+            _value = value;
+            await observer.OnNextAsync(value, cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>Delivers the queued states in order until the subscription ends.</summary>
+        /// <returns>A task that represents the delivery.</returns>
+        private async Task DeliverAsync()
+        {
             try
             {
-                if (Volatile.Read(ref _disposed) != 0 || (_hasValue && _value == value))
+                await foreach (var state in _states.Reader.ReadAllAsync(CancellationToken.None).ConfigureAwait(false))
                 {
-                    return;
+                    await PublishAsync(state).ConfigureAwait(false);
                 }
-
-                _hasValue = true;
-                _value = value;
-                await observer.OnNextAsync(value, cancellationToken).ConfigureAwait(false);
             }
-            finally
+            catch (Exception exception)
             {
-                _delivery.Exit();
+                await DisposeAsync().ConfigureAwait(false);
+                await observer.OnCompletedAsync(ReactiveUI.Primitives.Result.Failure(exception)).ConfigureAwait(false);
             }
         }
 
-        /// <summary>Handles a server started event.</summary>
+        /// <summary>Queues the started state.</summary>
         /// <param name="_">The unused event arguments.</param>
-        /// <returns>A task that represents the notification.</returns>
+        /// <returns>A completed task.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private Task OnStartedAsync(EventArgs _) => PublishAfterInitializationAsync(true);
+        private Task OnStartedAsync(EventArgs _) => QueueAsync(true);
 
-        /// <summary>Handles a server stopped event.</summary>
+        /// <summary>Queues the stopped state.</summary>
         /// <param name="_">The unused event arguments.</param>
-        /// <returns>A task that represents the notification.</returns>
+        /// <returns>A completed task.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        private Task OnStoppedAsync(EventArgs _) => PublishAfterInitializationAsync(false);
+        private Task OnStoppedAsync(EventArgs _) => QueueAsync(false);
 
-        /// <summary>Publishes a lifecycle state after the initial notification.</summary>
+        /// <summary>Queues a state.</summary>
         /// <param name="value">The lifecycle state.</param>
-        /// <returns>A task that represents the notification.</returns>
-        private async Task PublishAfterInitializationAsync(bool value)
+        /// <returns>A completed task.</returns>
+        private Task QueueAsync(bool value)
         {
-            await _initialized.Task.ConfigureAwait(false);
-            await PublishAsync(value).ConfigureAwait(false);
+            _ = _states.Writer.TryWrite(value);
+            return Task.CompletedTask;
         }
     }
 }
