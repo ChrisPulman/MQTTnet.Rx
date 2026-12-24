@@ -185,7 +185,9 @@ public sealed class RpcTimeoutAndCancellationTests
                 Arg.Any<CancellationToken>())
             .Returns(response.Task);
         var subscription = await rpc.ObserveExecute(UnansweredMethod, Payload)
-            .SubscribeAsync(static (_, _) => ValueTask.CompletedTask, CancellationToken.None);
+            .SubscribeAsync(static (_, _) => ValueTask.CompletedTask, CancellationToken.None)
+            .AsTask()
+            .WaitAsync(ServerTestSupport.Timeout);
 
         await subscription.DisposeAsync().AsTask().WaitAsync(ServerTestSupport.Timeout);
         response.SetException(new MqttCommunicationException("The connection was lost."));

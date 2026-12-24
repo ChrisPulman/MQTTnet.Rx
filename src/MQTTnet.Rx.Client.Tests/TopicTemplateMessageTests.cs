@@ -13,6 +13,7 @@ using MQTTnet.Rx.Extensions.TopicTemplate.Reactive;
 using MQTTnet.Rx.Extensions.TopicTemplate;
 #endif
 using MQTTnet.Server;
+using NSubstitute;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Async;
 using ReactiveUI.Primitives.Signals;
@@ -45,6 +46,32 @@ public sealed class TopicTemplateMessageTests
 
     /// <summary>The second template of a batch subscription.</summary>
     private static readonly MqttTopicTemplate OtherTemplate = new("factory/{machine}/alarm");
+
+    /// <summary>Verifies that a subscription is returned before the broker answers and that disposing it cancels the operation.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task ObserveOperations_ReturnSubscriptionBeforeResponseAsync()
+    {
+        using var client = Substitute.For<IMqttClient>();
+        var tokens = new List<CancellationToken>();
+        _ = client.SubscribeAsync(Arg.Any<MqttClientSubscribeOptions>(), Arg.Any<CancellationToken>())
+            .Returns(call => WaitForCancellationAsync<MqttClientSubscribeResult>(tokens, call.Arg<CancellationToken>()));
+        _ = client.PublishAsync(Arg.Any<MqttApplicationMessage>(), Arg.Any<CancellationToken>())
+            .Returns(call => WaitForCancellationAsync<MqttClientPublishResult>(tokens, call.Arg<CancellationToken>()));
+
+        var subscribing = await client.ObserveSubscribeTopicTemplate(Template)
+            .SubscribeAsync(static (_, _) => ValueTask.CompletedTask, CancellationToken.None)
+            .AsTask()
+            .WaitAsync(ServerTestSupport.Timeout);
+        var publishing = await client.ObservePublishTopicTemplate(Template.WithParameter(Parameter, Machine))
+            .SubscribeAsync(static (_, _) => ValueTask.CompletedTask, CancellationToken.None)
+            .AsTask()
+            .WaitAsync(ServerTestSupport.Timeout);
+        await subscribing.DisposeAsync().AsTask().WaitAsync(ServerTestSupport.Timeout);
+        await publishing.DisposeAsync().AsTask().WaitAsync(ServerTestSupport.Timeout);
+
+        await Assert.That(tokens.ConvertAll(static token => token.IsCancellationRequested)).IsEquivalentTo([true, true]);
+    }
 
     /// <summary>Verifies that messages keep their parameters and that disposing removes the broker subscription.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
@@ -269,6 +296,17 @@ public sealed class TopicTemplateMessageTests
             return Task.CompletedTask;
         };
         return unsubscribed.Task;
+    }
+
+    /// <summary>Records the token of an operation that ends only when it is cancelled.</summary>
+    /// <typeparam name="T">The result type.</typeparam>
+    /// <param name="tokens">Receives the token.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>A task that never produces a result.</returns>
+    private static Task<T> WaitForCancellationAsync<T>(List<CancellationToken> tokens, CancellationToken cancellationToken)
+    {
+        tokens.Add(cancellationToken);
+        return new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously).Task.WaitAsync(cancellationToken);
     }
 
     /// <summary>Creates a received message.</summary>
