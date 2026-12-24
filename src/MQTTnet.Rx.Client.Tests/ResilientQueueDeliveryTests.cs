@@ -210,6 +210,30 @@ public sealed class ResilientQueueDeliveryTests
         await Assert.That(storage.GetTopics()).IsEqualTo(string.Empty);
     }
 
+    /// <summary>A storage that cannot remove a published message does not end the publisher.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task FailedRemoval_DoesNotStopThePublisherAsync()
+    {
+        using var transport = new ScriptedMqttClient();
+        using var client = Support.CreateClient(transport);
+        var storage = new ScriptedQueueStorage(Support.CreateMessage(First), Support.CreateMessage(Second));
+        storage.BeforeSave = () =>
+        {
+            if (storage.SaveCount == 1)
+            {
+                throw new IOException("scripted save failure");
+            }
+        };
+
+        await client.StartAsync(Support.CreateOptions(options => options.Storage = storage));
+        await Support.WaitUntilAsync(() => client.PendingApplicationMessagesCount == 0);
+        await client.StopAsync();
+
+        await Assert.That(Support.GetPublishedTopics(transport)).IsEqualTo($"{First},{Second}");
+        await Assert.That(storage.GetTopics()).IsEqualTo(string.Empty);
+    }
+
     /// <summary>A run without storage does not write to the storage of the previous run.</summary>
     /// <returns>The test task.</returns>
     [Test]

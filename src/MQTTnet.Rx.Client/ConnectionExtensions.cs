@@ -154,6 +154,12 @@ public static class ConnectionExtensions
         public IObservableAsync<MqttClientDisconnectedEventArgs> ObserveDisconnected() =>
             client.DisconnectedAsyncObservable;
 
+        /// <summary>Observes queued messages before they are published.</summary>
+        /// <returns>The messages. The client waits for each observer, which can reject the message.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<InterceptingPublishMessageEventArgs> ObserveInterceptingPublishMessage() =>
+            client.InterceptingPublishMessageAsyncObservable;
+
         /// <summary>Observes subscription-synchronization failures.</summary>
         /// <returns>An asynchronous observable sequence of subscription synchronization failures.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

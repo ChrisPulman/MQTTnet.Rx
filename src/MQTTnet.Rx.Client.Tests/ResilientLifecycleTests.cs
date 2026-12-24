@@ -3,6 +3,11 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+#if REACTIVE_SHIM
+using MQTTnet.Rx.Client.Reactive.ResilientClient.Internal;
+#else
+using MQTTnet.Rx.Client.ResilientClient.Internal;
+#endif
 using MQTTnet.Exceptions;
 using MQTTnet.Rx.Client.Tests.Helpers;
 using Support = MQTTnet.Rx.Client.Tests.Helpers.ResilientClientTestSupport;
@@ -15,12 +20,6 @@ public sealed class ResilientLifecycleTests
 {
     /// <summary>The topic of the tests.</summary>
     private const string Topic = "lifecycle/topic";
-
-    /// <summary>The number of attempts that show a working reconnect loop.</summary>
-    private const int SeveralAttempts = 3;
-
-    /// <summary>The time in which a reconnect loop without a delay makes many attempts.</summary>
-    private static readonly TimeSpan ObservationTime = TimeSpan.FromMilliseconds(100);
 
     /// <summary>Stopping from an awaited callback of the background loops completes.</summary>
     /// <param name="callback">The callback that stops the client.</param>
@@ -205,13 +204,18 @@ public sealed class ResilientLifecycleTests
         using var client = Support.CreateClient(transport);
         client.ConnectingFailedEvent += static (_, _) => throw new InvalidOperationException("scripted observer");
 
-        await client.StartAsync(Support.CreateOptions(static options => options.AutoReconnectDelay = TimeSpan.FromMinutes(1)));
-        await Support.WaitUntilAsync(() => transport.ConnectCount >= 1);
-        await Task.Delay(ObservationTime);
-        var attempts = transport.ConnectCount;
+        var timeProvider = new RecordingTimeProvider();
+        var delay = TimeSpan.FromHours(1);
+
+        await client.StartAsync(Support.CreateOptions(options =>
+        {
+            options.AutoReconnectDelay = delay;
+            options.TimeProvider = timeProvider;
+        }));
+        await Support.WaitUntilAsync(() => transport.ConnectCount > 1);
         await client.StopAsync(false);
 
-        await Assert.That(attempts).IsLessThan(SeveralAttempts);
+        await Assert.That(timeProvider.GetDelays()).StartsWith($"{delay}");
     }
 
     /// <summary>A stop that closes the connection raises a state change.</summary>
@@ -229,6 +233,125 @@ public sealed class ResilientLifecycleTests
         await client.StopAsync();
 
         await Assert.That(string.Join(',', states)).IsEqualTo("True,False");
+    }
+
+    /// <summary>A canceled wait for the stop does not cancel the stop.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task StopAsync_ContinuesAfterACanceledWaitAsync()
+    {
+        using var transport = new ScriptedMqttClient();
+        using var client = Support.CreateClient(transport);
+        var disconnecting = Support.CreateSignal();
+        var release = Support.CreateSignal();
+        transport.DisconnectHandler = async (_, _) =>
+        {
+            disconnecting.SetResult();
+            await release.Task;
+        };
+        await client.StartAsync(Support.CreateOptions());
+        await Support.WaitUntilAsync(() => client.IsConnected);
+
+        using var cancellation = new CancellationTokenSource();
+        var stopping = client.StopAsync(true, cancellation.Token);
+        await disconnecting.Task.WaitAsync(Support.OperationTimeout);
+        await cancellation.CancelAsync();
+        await Assert.That(async () => await stopping).Throws<OperationCanceledException>();
+        release.SetResult();
+        await client.StopAsync().WaitAsync(Support.OperationTimeout);
+
+        await Assert.That(client.IsConnected).IsFalse();
+        await Assert.That(transport.DisconnectCount).IsEqualTo(1);
+    }
+
+    /// <summary>A failed load keeps the messages that were queued before and allows another start.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task StartAsync_KeepsTheQueueWhenTheLoadFailsAsync()
+    {
+        using var transport = new ScriptedMqttClient();
+        using var client = Support.CreateClient(transport);
+        await client.StartAsync(Support.CreateOptions());
+        await client.StopAsync();
+        await client.EnqueueAsync(Support.CreateMessage(Topic));
+        var storage = new ScriptedQueueStorage { LoadGate = Task.FromException(new IOException("scripted load failure")) };
+
+        await Assert.That(async () => await client.StartAsync(Support.CreateOptions(options => options.Storage = storage))).Throws<IOException>();
+        await Assert.That(client.IsStarted).IsFalse();
+        await Assert.That(client.PendingApplicationMessagesCount).IsEqualTo(1);
+        await client.StartAsync(Support.CreateOptions());
+        await Support.WaitUntilAsync(() => client.PendingApplicationMessagesCount == 0);
+        await client.StopAsync();
+
+        await Assert.That(Support.GetPublishedTopics(transport)).IsEqualTo(Topic);
+    }
+
+    /// <summary>A canceled start does not start the client.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task StartAsync_CanBeCanceledDuringTheLoadAsync()
+    {
+        using var transport = new ScriptedMqttClient();
+        using var client = Support.CreateClient(transport);
+        using var cancellation = new CancellationTokenSource();
+        var storage = new ScriptedQueueStorage { LoadGate = Support.CreateSignal().Task };
+
+        var starting = client.StartAsync(Support.CreateOptions(options => options.Storage = storage), cancellation.Token);
+        await storage.LoadStarted.Task.WaitAsync(Support.OperationTimeout);
+        await cancellation.CancelAsync();
+
+        await Assert.That(async () => await starting.WaitAsync(Support.OperationTimeout)).Throws<OperationCanceledException>();
+        await Assert.That(client.IsStarted).IsFalse();
+        await Assert.That(transport.ConnectCount).IsEqualTo(0);
+    }
+
+    /// <summary>A restart inside an awaited callback fails instead of waiting for itself.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task StartAsync_InsideTheCallbackThatStoppedTheClientFailsAsync()
+    {
+        using var transport = new ScriptedMqttClient();
+        using var client = Support.CreateClient(transport);
+        var restarted = new TaskCompletionSource<Exception?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var registration = client.RegisterConnectionStateChangedHandler(async (_, _) =>
+        {
+            if (!client.IsConnected)
+            {
+                return;
+            }
+
+            await client.StopAsync();
+            try
+            {
+                await client.StartAsync(Support.CreateOptions(), CancellationToken.None);
+                _ = restarted.TrySetResult(null);
+            }
+            catch (InvalidOperationException exception)
+            {
+                _ = restarted.TrySetResult(exception);
+            }
+        });
+
+        await client.StartAsync(Support.CreateOptions());
+        var exception = await restarted.Task.WaitAsync(Support.OperationTimeout);
+        await client.StopAsync().WaitAsync(Support.OperationTimeout);
+
+        await Assert.That(exception).IsNotNull();
+        await Assert.That(client.IsStarted).IsFalse();
+    }
+
+    /// <summary>A stop request after the end of the work is harmless.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task BackgroundOperation_AcceptsAStopRequestAfterItsEndAsync()
+    {
+        var operation = new BackgroundOperation();
+        operation.Dispose();
+        operation.RequestStop();
+
+        await Assert.That(operation.IsCompleted).IsTrue();
+        await Assert.That(operation.IsStopRequested).IsTrue();
+        await Assert.That(operation.StopToken.IsCancellationRequested).IsFalse();
     }
 
     /// <summary>Scripts the transport so that a callback is raised.</summary>
