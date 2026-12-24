@@ -4,8 +4,6 @@
 
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
-using System.Text.Json;
-using System.Threading.Channels;
 using MQTTnet.Diagnostics.Logger;
 using MQTTnet.Server;
 
@@ -38,15 +36,10 @@ public static class Create
     /// <summary>Creates an MQTT server observable sequence.</summary>
     /// <param name="builder">Configures the server options.</param>
     /// <returns>An observable server sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServer(
-        Func<MqttServerOptionsBuilder, MqttServerOptions> builder)
-    {
-        ArgumentNullException.ThrowIfNull(builder);
-
-        var factory = MqttFactory;
-        var options = CreateServerOptions(factory, builder);
-        return CreateMqttServerObservable(() => factory.CreateMqttServer(options));
-    }
+        Func<MqttServerOptionsBuilder, MqttServerOptions> builder) =>
+        MqttServer(builder, new MqttServerLifetimeOptions());
 
     /// <summary>Creates an MQTT server observable sequence using a logger.</summary>
     /// <param name="builder">Configures the server options.</param>
@@ -56,12 +49,9 @@ public static class Create
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
         IMqttNetLogger logger)
     {
-        ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(logger);
 
-        var factory = MqttFactory;
-        var options = CreateServerOptions(factory, builder);
-        return CreateMqttServerObservable(() => factory.CreateMqttServer(options, logger));
+        return MqttServer(builder, new MqttServerLifetimeOptions { Logger = logger });
     }
 
     /// <summary>Creates an MQTT server observable sequence using explicit adapters.</summary>
@@ -72,12 +62,9 @@ public static class Create
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
         IEnumerable<IMqttServerAdapter> serverAdapters)
     {
-        ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(serverAdapters);
 
-        var factory = MqttFactory;
-        var options = CreateServerOptions(factory, builder);
-        return CreateMqttServerObservable(() => factory.CreateMqttServer(options, serverAdapters));
+        return MqttServer(builder, new MqttServerLifetimeOptions { Adapters = serverAdapters });
     }
 
     /// <summary>Creates an MQTT server observable sequence using explicit adapters and a logger.</summary>
@@ -90,27 +77,37 @@ public static class Create
         IEnumerable<IMqttServerAdapter> serverAdapters,
         IMqttNetLogger logger)
     {
-        ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(serverAdapters);
         ArgumentNullException.ThrowIfNull(logger);
 
-        var factory = MqttFactory;
-        var options = CreateServerOptions(factory, builder);
-        return CreateMqttServerObservable(() => factory.CreateMqttServer(options, serverAdapters, logger));
+        return MqttServer(
+            builder,
+            new MqttServerLifetimeOptions { Adapters = serverAdapters, Logger = logger });
+    }
+
+    /// <summary>Creates an MQTT server observable sequence with configured start and stop behavior.</summary>
+    /// <param name="builder">Configures the server options.</param>
+    /// <param name="options">Configures the pre-start callback, the stop, the retained-message store, the logger and the adapters.</param>
+    /// <returns>An observable server sequence.</returns>
+    public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServer(
+        Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
+        MqttServerLifetimeOptions options)
+    {
+        var lifetime = CreateLifetime(builder, options);
+        return SignalFactory.Create<(MqttServer Server, MqttServerSession Disposable)>(async (observer, cancellationToken) =>
+        {
+            var session = await lifetime.AcquireAsync(cancellationToken).ConfigureAwait(false);
+            return await NotifySynchronousObserverAsync(observer, session).ConfigureAwait(false);
+        }).Retry(MaximumServerRetries);
     }
 
     /// <summary>Creates an asynchronous MQTT server sequence.</summary>
     /// <param name="builder">Configures the server options.</param>
     /// <returns>An asynchronous observable server sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> MqttServerSignal(
-        Func<MqttServerOptionsBuilder, MqttServerOptions> builder)
-    {
-        ArgumentNullException.ThrowIfNull(builder);
-
-        var factory = MqttFactory;
-        var options = CreateServerOptions(factory, builder);
-        return CreateMqttServerSignal(() => factory.CreateMqttServer(options));
-    }
+        Func<MqttServerOptionsBuilder, MqttServerOptions> builder) =>
+        MqttServerSignal(builder, new MqttServerLifetimeOptions());
 
     /// <summary>Creates an asynchronous MQTT server sequence using a logger.</summary>
     /// <param name="builder">Configures the server options.</param>
@@ -120,12 +117,9 @@ public static class Create
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
         IMqttNetLogger logger)
     {
-        ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(logger);
 
-        var factory = MqttFactory;
-        var options = CreateServerOptions(factory, builder);
-        return CreateMqttServerSignal(() => factory.CreateMqttServer(options, logger));
+        return MqttServerSignal(builder, new MqttServerLifetimeOptions { Logger = logger });
     }
 
     /// <summary>Creates an asynchronous MQTT server sequence using explicit adapters.</summary>
@@ -136,12 +130,9 @@ public static class Create
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
         IEnumerable<IMqttServerAdapter> serverAdapters)
     {
-        ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(serverAdapters);
 
-        var factory = MqttFactory;
-        var options = CreateServerOptions(factory, builder);
-        return CreateMqttServerSignal(() => factory.CreateMqttServer(options, serverAdapters));
+        return MqttServerSignal(builder, new MqttServerLifetimeOptions { Adapters = serverAdapters });
     }
 
     /// <summary>Creates an asynchronous MQTT server sequence using explicit adapters and a logger.</summary>
@@ -154,133 +145,152 @@ public static class Create
         IEnumerable<IMqttServerAdapter> serverAdapters,
         IMqttNetLogger logger)
     {
-        ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(serverAdapters);
         ArgumentNullException.ThrowIfNull(logger);
 
-        var factory = MqttFactory;
-        var options = CreateServerOptions(factory, builder);
-        return CreateMqttServerSignal(() => factory.CreateMqttServer(options, serverAdapters, logger));
+        return MqttServerSignal(
+            builder,
+            new MqttServerLifetimeOptions { Adapters = serverAdapters, Logger = logger });
     }
 
-    /// <summary>Creates an MQTT server sequence with retained messages.</summary>
+    /// <summary>Creates an asynchronous MQTT server sequence with configured start and stop behavior.</summary>
+    /// <param name="builder">Configures the server options.</param>
+    /// <param name="options">Configures the pre-start callback, the stop, the retained-message store, the logger and the adapters.</param>
+    /// <returns>An asynchronous observable server sequence.</returns>
+    public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> MqttServerSignal(
+        Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
+        MqttServerLifetimeOptions options)
+    {
+        var lifetime = CreateLifetime(builder, options);
+        return SignalAsync.Create<(MqttServer Server, MqttServerSession Disposable)>(
+            async (observer, cancellationToken) =>
+        {
+            MqttServerSession session;
+            try
+            {
+                session = await lifetime.AcquireAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // Retry only repeats a source that completes with the failure.
+                await observer.OnCompletedAsync(ReactiveUI.Primitives.Result.Failure(exception)).ConfigureAwait(false);
+                return DisposableAsync.Empty;
+            }
+
+            return await NotifyObserverAsync(observer, session, cancellationToken).ConfigureAwait(false);
+        }).Retry(MaximumServerRetries);
+    }
+
+    /// <summary>Creates an MQTT server observable sequence with retained messages.</summary>
     /// <param name="builder">Configures the server options.</param>
     /// <returns>An observable server sequence.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(
+    public static IObservable<(MqttServer Server, MqttServerSession Disposable)>
+        MqttServerWithRetainedMessages(
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder) =>
         MqttServerWithRetainedMessages(builder, (string?)null);
 
-    /// <summary>Creates an MQTT server sequence with retained messages.</summary>
+    /// <summary>Creates an MQTT server observable sequence with retained messages.</summary>
     /// <param name="builder">Configures the server options.</param>
-    /// <param name="retainedMessageDirectory">The retained-message directory.</param>
+    /// <param name="retainedMessageDirectory">The retained-message directory, or <see langword="null"/> for the system temporary directory.</param>
     /// <returns>An observable server sequence.</returns>
-    public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IObservable<(MqttServer Server, MqttServerSession Disposable)>
+        MqttServerWithRetainedMessages(
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
-        string? retainedMessageDirectory)
-    {
-        ArgumentNullException.ThrowIfNull(builder);
+        string? retainedMessageDirectory) =>
+        MqttServer(builder, new MqttServerLifetimeOptions { RetainedMessageStore = CreateFileStore(retainedMessageDirectory) });
 
-        var storePath = Path.Combine(retainedMessageDirectory ?? Path.GetTempPath(), RetainedMessagesFileName);
-        var factory = MqttFactory;
-        var options = CreateServerOptions(factory, builder);
-        return CreateMqttServerWithRetainedMessagesObservable(() => factory.CreateMqttServer(options), storePath);
-    }
-
-    /// <summary>Creates an MQTT server sequence with retained messages using a logger.</summary>
+    /// <summary>Creates an MQTT server observable sequence with retained messages using a logger.</summary>
     /// <param name="builder">Configures the server options.</param>
     /// <param name="logger">The MQTTnet logger used by the created server.</param>
     /// <returns>An observable server sequence.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(
+    public static IObservable<(MqttServer Server, MqttServerSession Disposable)>
+        MqttServerWithRetainedMessages(
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
         IMqttNetLogger logger) =>
         MqttServerWithRetainedMessages(builder, logger, (string?)null);
 
-    /// <summary>Creates an MQTT server sequence with retained messages using a logger.</summary>
+    /// <summary>Creates an MQTT server observable sequence with retained messages using a logger.</summary>
     /// <param name="builder">Configures the server options.</param>
     /// <param name="logger">The MQTTnet logger used by the created server.</param>
-    /// <param name="retainedMessageDirectory">The retained-message directory.</param>
+    /// <param name="retainedMessageDirectory">The retained-message directory, or <see langword="null"/> for the system temporary directory.</param>
     /// <returns>An observable server sequence.</returns>
-    public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(
+    public static IObservable<(MqttServer Server, MqttServerSession Disposable)>
+        MqttServerWithRetainedMessages(
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
         IMqttNetLogger logger,
         string? retainedMessageDirectory)
     {
-        ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(logger);
 
-        var storePath = Path.Combine(retainedMessageDirectory ?? Path.GetTempPath(), RetainedMessagesFileName);
-        var factory = MqttFactory;
-        var options = CreateServerOptions(factory, builder);
-        return CreateMqttServerWithRetainedMessagesObservable(() => factory.CreateMqttServer(options, logger), storePath);
+        return MqttServer(
+            builder,
+            new MqttServerLifetimeOptions { Logger = logger, RetainedMessageStore = CreateFileStore(retainedMessageDirectory) });
     }
 
-    /// <summary>Creates an MQTT server sequence with retained messages using explicit adapters.</summary>
+    /// <summary>Creates an MQTT server observable sequence with retained messages using explicit adapters.</summary>
     /// <param name="builder">Configures the server options.</param>
     /// <param name="serverAdapters">The server adapters used by the created server.</param>
     /// <returns>An observable server sequence.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(
+    public static IObservable<(MqttServer Server, MqttServerSession Disposable)>
+        MqttServerWithRetainedMessages(
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
         IEnumerable<IMqttServerAdapter> serverAdapters) =>
         MqttServerWithRetainedMessages(builder, serverAdapters, (string?)null);
 
-    /// <summary>Creates an MQTT server sequence with retained messages using explicit adapters.</summary>
+    /// <summary>Creates an MQTT server observable sequence with retained messages using explicit adapters.</summary>
     /// <param name="builder">Configures the server options.</param>
     /// <param name="serverAdapters">The server adapters used by the created server.</param>
-    /// <param name="retainedMessageDirectory">The retained-message directory.</param>
+    /// <param name="retainedMessageDirectory">The retained-message directory, or <see langword="null"/> for the system temporary directory.</param>
     /// <returns>An observable server sequence.</returns>
-    public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(
+    public static IObservable<(MqttServer Server, MqttServerSession Disposable)>
+        MqttServerWithRetainedMessages(
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
         IEnumerable<IMqttServerAdapter> serverAdapters,
         string? retainedMessageDirectory)
     {
-        ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(serverAdapters);
 
-        var storePath = Path.Combine(retainedMessageDirectory ?? Path.GetTempPath(), RetainedMessagesFileName);
-        var factory = MqttFactory;
-        var options = CreateServerOptions(factory, builder);
-        return CreateMqttServerWithRetainedMessagesObservable(
-            () => factory.CreateMqttServer(options, serverAdapters),
-            storePath);
+        return MqttServer(
+            builder,
+            new MqttServerLifetimeOptions { Adapters = serverAdapters, RetainedMessageStore = CreateFileStore(retainedMessageDirectory) });
     }
 
-    /// <summary>Creates an MQTT server sequence with retained messages using explicit adapters and a logger.</summary>
+    /// <summary>Creates an MQTT server observable sequence with retained messages using explicit adapters and a logger.</summary>
     /// <param name="builder">Configures the server options.</param>
     /// <param name="serverAdapters">The server adapters used by the created server.</param>
     /// <param name="logger">The MQTTnet logger used by the created server.</param>
     /// <returns>An observable server sequence.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(
+    public static IObservable<(MqttServer Server, MqttServerSession Disposable)>
+        MqttServerWithRetainedMessages(
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
         IEnumerable<IMqttServerAdapter> serverAdapters,
         IMqttNetLogger logger) =>
         MqttServerWithRetainedMessages(builder, serverAdapters, logger, (string?)null);
 
-    /// <summary>Creates an MQTT server sequence with retained messages using explicit adapters and a logger.</summary>
+    /// <summary>Creates an MQTT server observable sequence with retained messages using explicit adapters and a logger.</summary>
     /// <param name="builder">Configures the server options.</param>
     /// <param name="serverAdapters">The server adapters used by the created server.</param>
     /// <param name="logger">The MQTTnet logger used by the created server.</param>
-    /// <param name="retainedMessageDirectory">The retained-message directory.</param>
+    /// <param name="retainedMessageDirectory">The retained-message directory, or <see langword="null"/> for the system temporary directory.</param>
     /// <returns>An observable server sequence.</returns>
-    public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(
+    public static IObservable<(MqttServer Server, MqttServerSession Disposable)>
+        MqttServerWithRetainedMessages(
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
         IEnumerable<IMqttServerAdapter> serverAdapters,
         IMqttNetLogger logger,
         string? retainedMessageDirectory)
     {
-        ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(serverAdapters);
         ArgumentNullException.ThrowIfNull(logger);
 
-        var storePath = Path.Combine(retainedMessageDirectory ?? Path.GetTempPath(), RetainedMessagesFileName);
-        var factory = MqttFactory;
-        var options = CreateServerOptions(factory, builder);
-        return CreateMqttServerWithRetainedMessagesObservable(
-            () => factory.CreateMqttServer(options, serverAdapters, logger),
-            storePath);
+        return MqttServer(
+            builder,
+            new MqttServerLifetimeOptions { Adapters = serverAdapters, Logger = logger, RetainedMessageStore = CreateFileStore(retainedMessageDirectory) });
     }
 
     /// <summary>Creates an asynchronous MQTT server sequence with retained messages.</summary>
@@ -294,20 +304,14 @@ public static class Create
 
     /// <summary>Creates an asynchronous MQTT server sequence with retained messages.</summary>
     /// <param name="builder">Configures the server options.</param>
-    /// <param name="retainedMessageDirectory">The retained-message directory.</param>
+    /// <param name="retainedMessageDirectory">The retained-message directory, or <see langword="null"/> for the system temporary directory.</param>
     /// <returns>An asynchronous observable server sequence.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)>
         MqttServerWithRetainedMessagesSignal(
         Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
-        string? retainedMessageDirectory)
-    {
-        ArgumentNullException.ThrowIfNull(builder);
-
-        var storePath = Path.Combine(retainedMessageDirectory ?? Path.GetTempPath(), RetainedMessagesFileName);
-        var factory = MqttFactory;
-        var options = CreateServerOptions(factory, builder);
-        return CreateMqttServerWithRetainedMessagesSignal(() => factory.CreateMqttServer(options), storePath);
-    }
+        string? retainedMessageDirectory) =>
+        MqttServerSignal(builder, new MqttServerLifetimeOptions { RetainedMessageStore = CreateFileStore(retainedMessageDirectory) });
 
     /// <summary>Creates an asynchronous MQTT server sequence with retained messages using a logger.</summary>
     /// <param name="builder">Configures the server options.</param>
@@ -323,7 +327,7 @@ public static class Create
     /// <summary>Creates an asynchronous MQTT server sequence with retained messages using a logger.</summary>
     /// <param name="builder">Configures the server options.</param>
     /// <param name="logger">The MQTTnet logger used by the created server.</param>
-    /// <param name="retainedMessageDirectory">The retained-message directory.</param>
+    /// <param name="retainedMessageDirectory">The retained-message directory, or <see langword="null"/> for the system temporary directory.</param>
     /// <returns>An asynchronous observable server sequence.</returns>
     public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)>
         MqttServerWithRetainedMessagesSignal(
@@ -331,13 +335,11 @@ public static class Create
         IMqttNetLogger logger,
         string? retainedMessageDirectory)
     {
-        ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(logger);
 
-        var storePath = Path.Combine(retainedMessageDirectory ?? Path.GetTempPath(), RetainedMessagesFileName);
-        var factory = MqttFactory;
-        var options = CreateServerOptions(factory, builder);
-        return CreateMqttServerWithRetainedMessagesSignal(() => factory.CreateMqttServer(options, logger), storePath);
+        return MqttServerSignal(
+            builder,
+            new MqttServerLifetimeOptions { Logger = logger, RetainedMessageStore = CreateFileStore(retainedMessageDirectory) });
     }
 
     /// <summary>Creates an asynchronous MQTT server sequence with retained messages using explicit adapters.</summary>
@@ -354,7 +356,7 @@ public static class Create
     /// <summary>Creates an asynchronous MQTT server sequence with retained messages using explicit adapters.</summary>
     /// <param name="builder">Configures the server options.</param>
     /// <param name="serverAdapters">The server adapters used by the created server.</param>
-    /// <param name="retainedMessageDirectory">The retained-message directory.</param>
+    /// <param name="retainedMessageDirectory">The retained-message directory, or <see langword="null"/> for the system temporary directory.</param>
     /// <returns>An asynchronous observable server sequence.</returns>
     public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)>
         MqttServerWithRetainedMessagesSignal(
@@ -362,15 +364,11 @@ public static class Create
         IEnumerable<IMqttServerAdapter> serverAdapters,
         string? retainedMessageDirectory)
     {
-        ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(serverAdapters);
 
-        var storePath = Path.Combine(retainedMessageDirectory ?? Path.GetTempPath(), RetainedMessagesFileName);
-        var factory = MqttFactory;
-        var options = CreateServerOptions(factory, builder);
-        return CreateMqttServerWithRetainedMessagesSignal(
-            () => factory.CreateMqttServer(options, serverAdapters),
-            storePath);
+        return MqttServerSignal(
+            builder,
+            new MqttServerLifetimeOptions { Adapters = serverAdapters, RetainedMessageStore = CreateFileStore(retainedMessageDirectory) });
     }
 
     /// <summary>Creates an asynchronous MQTT server sequence with retained messages using explicit adapters and a logger.</summary>
@@ -390,7 +388,7 @@ public static class Create
     /// <param name="builder">Configures the server options.</param>
     /// <param name="serverAdapters">The server adapters used by the created server.</param>
     /// <param name="logger">The MQTTnet logger used by the created server.</param>
-    /// <param name="retainedMessageDirectory">The retained-message directory.</param>
+    /// <param name="retainedMessageDirectory">The retained-message directory, or <see langword="null"/> for the system temporary directory.</param>
     /// <returns>An asynchronous observable server sequence.</returns>
     public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)>
         MqttServerWithRetainedMessagesSignal(
@@ -399,16 +397,12 @@ public static class Create
         IMqttNetLogger logger,
         string? retainedMessageDirectory)
     {
-        ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(serverAdapters);
         ArgumentNullException.ThrowIfNull(logger);
 
-        var storePath = Path.Combine(retainedMessageDirectory ?? Path.GetTempPath(), RetainedMessagesFileName);
-        var factory = MqttFactory;
-        var options = CreateServerOptions(factory, builder);
-        return CreateMqttServerWithRetainedMessagesSignal(
-            () => factory.CreateMqttServer(options, serverAdapters, logger),
-            storePath);
+        return MqttServerSignal(
+            builder,
+            new MqttServerLifetimeOptions { Adapters = serverAdapters, Logger = logger, RetainedMessageStore = CreateFileStore(retainedMessageDirectory) });
     }
 
     /// <summary>Notifies an asynchronous observer and releases the session if the observer rejects it.</summary>
@@ -453,223 +447,26 @@ public static class Create
         }
     }
 
-    /// <summary>Builds server options that the host network can open.</summary>
-    /// <param name="factory">Creates the options builder.</param>
+    /// <summary>Creates the lifetime of a shared server that the host network can open.</summary>
     /// <param name="builder">Configures the server options.</param>
-    /// <returns>The configured server options.</returns>
+    /// <param name="options">Configures the start and the stop.</param>
+    /// <returns>The lifetime.</returns>
+    private static MqttServerLifetime CreateLifetime(
+        Func<MqttServerOptionsBuilder, MqttServerOptions> builder,
+        MqttServerLifetimeOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        ArgumentNullException.ThrowIfNull(options);
+
+        var factory = MqttFactory;
+        var serverOptions = builder(factory.CreateServerOptionsBuilder()).AdaptToHost(Socket.OSSupportsIPv6);
+        return new(factory, serverOptions, options);
+    }
+
+    /// <summary>Creates the default file store of a directory.</summary>
+    /// <param name="retainedMessageDirectory">The directory, or <see langword="null"/> for the system temporary directory.</param>
+    /// <returns>The file store.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static MqttServerOptions CreateServerOptions(
-        MqttServerFactory factory,
-        Func<MqttServerOptionsBuilder, MqttServerOptions> builder) =>
-        builder(factory.CreateServerOptionsBuilder()).AdaptToHost(Socket.OSSupportsIPv6);
-
-    /// <summary>Creates an MQTT server observable sequence from a server factory callback.</summary>
-    /// <param name="serverFactory">Creates the server.</param>
-    /// <returns>An observable server sequence.</returns>
-    private static IObservable<(MqttServer Server, MqttServerSession Disposable)> CreateMqttServerObservable(
-        Func<MqttServer> serverFactory)
-    {
-        var lifetime = new MqttServerLifetime(serverFactory);
-        return SignalFactory.Create<(MqttServer Server, MqttServerSession Disposable)>(async (observer, cancellationToken) =>
-        {
-            var session = await lifetime.AcquireAsync(cancellationToken).ConfigureAwait(false);
-            return await NotifySynchronousObserverAsync(observer, session).ConfigureAwait(false);
-        }).Retry(MaximumServerRetries);
-    }
-
-    /// <summary>Creates an asynchronous MQTT server sequence from a server factory callback.</summary>
-    /// <param name="serverFactory">Creates the server.</param>
-    /// <returns>An asynchronous observable server sequence.</returns>
-    private static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> CreateMqttServerSignal(
-        Func<MqttServer> serverFactory)
-    {
-        var lifetime = new MqttServerLifetime(serverFactory);
-        return SignalAsync.Create<(MqttServer Server, MqttServerSession Disposable)>(
-            async (observer, cancellationToken) =>
-        {
-            var session = await lifetime.AcquireAsync(cancellationToken).ConfigureAwait(false);
-            return await NotifyObserverAsync(observer, session, cancellationToken).ConfigureAwait(false);
-        }).Retry(MaximumServerRetries);
-    }
-
-    /// <summary>Creates an MQTT server sequence with retained messages from a server factory callback.</summary>
-    /// <param name="serverFactory">Creates the server.</param>
-    /// <param name="storePath">The retained-message store path.</param>
-    /// <returns>An observable server sequence.</returns>
-    private static IObservable<(MqttServer Server, MqttServerSession Disposable)>
-        CreateMqttServerWithRetainedMessagesObservable(
-        Func<MqttServer> serverFactory,
-        string storePath)
-    {
-        var lifetime = new MqttServerLifetime(serverFactory, storePath);
-        return SignalFactory.Create<(MqttServer Server, MqttServerSession Disposable)>(async (observer, cancellationToken) =>
-        {
-            var session = await lifetime.AcquireAsync(cancellationToken).ConfigureAwait(false);
-            return await NotifySynchronousObserverAsync(observer, session).ConfigureAwait(false);
-        }).Retry(MaximumServerRetries);
-    }
-
-    /// <summary>Creates an asynchronous MQTT server sequence with retained messages from a server factory callback.</summary>
-    /// <param name="serverFactory">Creates the server.</param>
-    /// <param name="storePath">The retained-message store path.</param>
-    /// <returns>An asynchronous observable server sequence.</returns>
-    private static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)>
-        CreateMqttServerWithRetainedMessagesSignal(
-        Func<MqttServer> serverFactory,
-        string storePath)
-    {
-        var lifetime = new MqttServerLifetime(serverFactory, storePath);
-        return SignalAsync.Create<(MqttServer Server, MqttServerSession Disposable)>(
-            async (observer, cancellationToken) =>
-        {
-            var session = await lifetime.AcquireAsync(cancellationToken).ConfigureAwait(false);
-            return await NotifyObserverAsync(observer, session, cancellationToken).ConfigureAwait(false);
-        }).Retry(MaximumServerRetries);
-    }
-
-    /// <summary>Coordinates the lifecycle of a shared MQTT server instance.</summary>
-    /// <param name="serverFactory">Creates the MQTT server instance.</param>
-    /// <param name="retainedStorePath">The optional retained-message store path.</param>
-    internal sealed class MqttServerLifetime(Func<MqttServer> serverFactory, string? retainedStorePath = null)
-    {
-        /// <summary>Serializes server acquisition and release operations.</summary>
-        private readonly LifecycleGate _gate = new();
-
-        /// <summary>Handles retained-message loading while the server is active.</summary>
-        private Func<LoadingRetainedMessagesEventArgs, Task>? _retainedHandler;
-
-        /// <summary>Stores the currently active shared server.</summary>
-        private MqttServer? _server;
-
-        /// <summary>Tracks the number of active server sessions.</summary>
-        private int _subscriptionCount;
-
-        /// <summary>Acquires a session for the shared MQTT server.</summary>
-        /// <param name="cancellationToken">Cancels acquisition before the server is available.</param>
-        /// <returns>A session that releases the server when disposed.</returns>
-        internal async Task<MqttServerSession> AcquireAsync(CancellationToken cancellationToken)
-        {
-            await _gate.EnterAsync(cancellationToken).ConfigureAwait(false);
-            try
-            {
-                if (_subscriptionCount == 0)
-                {
-                    var server = serverFactory();
-                    _server = server;
-                    try
-                    {
-                        AttachRetainedHandler(server);
-                        await server.StartAsync().ConfigureAwait(false);
-                    }
-                    catch
-                    {
-                        DetachRetainedHandler(server);
-                        _server = null;
-                        server.Dispose();
-                        throw;
-                    }
-                }
-
-                _subscriptionCount++;
-                return new(_server!, ReleaseAsync);
-            }
-            finally
-            {
-                _gate.Exit();
-            }
-        }
-
-        /// <summary>Attaches the retained-message loader when persistent storage is configured.</summary>
-        /// <param name="server">The server receiving the retained-message loader.</param>
-        private void AttachRetainedHandler(MqttServer server)
-        {
-            if (retainedStorePath is null || _retainedHandler is not null)
-            {
-                return;
-            }
-
-            _retainedHandler = LoadRetainedMessagesAsync;
-            server.LoadingRetainedMessageAsync += _retainedHandler;
-        }
-
-        /// <summary>Detaches the retained-message loader from the supplied server.</summary>
-        /// <param name="server">The server from which the retained-message loader is removed.</param>
-        private void DetachRetainedHandler(MqttServer server)
-        {
-            if (_retainedHandler is null)
-            {
-                return;
-            }
-
-            server.LoadingRetainedMessageAsync -= _retainedHandler;
-            _retainedHandler = null;
-        }
-
-        /// <summary>Loads retained messages from persistent storage.</summary>
-        /// <param name="eventArgs">The event arguments populated with retained messages.</param>
-        /// <returns>A task that represents the asynchronous load operation.</returns>
-        private async Task LoadRetainedMessagesAsync(LoadingRetainedMessagesEventArgs eventArgs)
-        {
-            if (!File.Exists(retainedStorePath))
-            {
-                return;
-            }
-
-            await using var stream = File.OpenRead(retainedStorePath!);
-            var models = await JsonSerializer
-                .DeserializeAsync<List<MqttRetainedMessageModel>>(stream)
-                .ConfigureAwait(false) ?? [];
-            eventArgs.LoadedRetainedMessages = models.ConvertAll(static model => model.ToApplicationMessage());
-        }
-
-        /// <summary>Releases one server session and stops the server after the final session.</summary>
-        /// <returns>A value task that represents the asynchronous release operation.</returns>
-        private async ValueTask ReleaseAsync()
-        {
-            await _gate.EnterAsync(CancellationToken.None).ConfigureAwait(false);
-            try
-            {
-                _subscriptionCount--;
-                if (_subscriptionCount != 0)
-                {
-                    return;
-                }
-
-                var server = _server!;
-                DetachRetainedHandler(server);
-                try
-                {
-                    await server.StopAsync().ConfigureAwait(false);
-                }
-                finally
-                {
-                    _server = null;
-                    server.Dispose();
-                }
-            }
-            finally
-            {
-                _gate.Exit();
-            }
-        }
-    }
-
-    /// <summary>Serializes asynchronous server lifecycle operations.</summary>
-    internal sealed class LifecycleGate
-    {
-        /// <summary>Stores the single token that grants access to the lifecycle gate.</summary>
-        private readonly Channel<byte> _tokens = System.Threading.Channels.Channel.CreateBounded<byte>(1);
-
-        /// <summary>Initializes a new instance of the <see cref="LifecycleGate"/> class.</summary>
-        internal LifecycleGate() => _ = _tokens.Writer.TryWrite(0);
-
-        /// <summary>Enters the gate.</summary>
-        /// <param name="cancellationToken">Cancels the wait to enter the gate.</param>
-        /// <returns>A value task that completes after entering the gate.</returns>
-        internal async ValueTask EnterAsync(CancellationToken cancellationToken) =>
-            _ = await _tokens.Reader.ReadAsync(cancellationToken).ConfigureAwait(false);
-
-        /// <summary>Exits the gate.</summary>
-        internal void Exit() => _ = _tokens.Writer.TryWrite(0);
-    }
+    private static FileMqttRetainedMessageStore CreateFileStore(string? retainedMessageDirectory) =>
+        new(Path.Combine(retainedMessageDirectory ?? Path.GetTempPath(), RetainedMessagesFileName));
 }
