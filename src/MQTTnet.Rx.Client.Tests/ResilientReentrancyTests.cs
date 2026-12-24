@@ -244,8 +244,8 @@ public sealed class ResilientReentrancyTests
         /// <summary>Completes when the callback has restarted the client.</summary>
         private readonly TaskCompletionSource _restarted = Support.CreateSignal();
 
-        /// <summary>The number of open connections at the broker.</summary>
-        private int _connections;
+        /// <summary>The broker.</summary>
+        private readonly MqttServer _server;
 
         /// <summary>The number of callbacks.</summary>
         private int _callbacks;
@@ -256,11 +256,10 @@ public sealed class ResilientReentrancyTests
         internal Session(LiveMqttBroker broker, ResilientCallbackAction action)
         {
             _action = action;
+            _server = broker.Server;
             Client = Support.CreateClient(new MqttClientFactory().CreateMqttClient());
             Options = Support.CreateOptions(options => options.ClientOptions = new MqttClientOptionsBuilder().WithTcpServer("127.0.0.1", broker.Port).Build());
-            broker.Server.ClientConnectedAsync += _ => CountAsync(1);
-            broker.Server.ClientDisconnectedAsync += _ => CountAsync(-1);
-            broker.Server.InterceptingPublishAsync += static args =>
+            _server.InterceptingPublishAsync += static args =>
             {
                 args.Response.ReasonCode = args.ApplicationMessage.Topic == RefusedTopic ? MqttPubAckReasonCode.NotAuthorized : MqttPubAckReasonCode.Success;
                 return Task.CompletedTask;
@@ -335,7 +334,7 @@ public sealed class ResilientReentrancyTests
             }
 
             await Assert.That(Client.IsStarted).IsFalse();
-            await Support.WaitUntilAsync(() => Volatile.Read(ref _connections) == 0);
+            await WaitUntilBrokerHasNoClientAsync();
             await Assert.That(() => Client.StartAsync(Options)).Throws<ObjectDisposedException>();
         }
 
@@ -387,13 +386,15 @@ public sealed class ResilientReentrancyTests
             }
         }
 
-        /// <summary>Counts an open or closed connection.</summary>
-        /// <param name="change">The change of the number.</param>
-        /// <returns>A completed task.</returns>
-        private Task CountAsync(int change)
+        /// <summary>Waits until the broker has closed every connection.</summary>
+        /// <returns>A task that completes when no client is connected.</returns>
+        private async Task WaitUntilBrokerHasNoClientAsync()
         {
-            _ = Interlocked.Add(ref _connections, change);
-            return Task.CompletedTask;
+            using var timeout = new CancellationTokenSource(Support.OperationTimeout);
+            while ((await _server.GetClientsAsync()).Count > 0)
+            {
+                await Task.Delay(Options.ConnectionCheckInterval, timeout.Token);
+            }
         }
     }
 }

@@ -63,7 +63,8 @@ public sealed class ResilientQueueDeliveryTests
         using var registration = client.RegisterApplicationMessageProcessedHandler(
             static (_, _) => ValueTask.FromException(new InvalidOperationException("scripted handler")));
 
-        await client.StartAsync(Support.CreateOptions());
+        // The next connection check would start a publisher that ended, so it must be far away.
+        await client.StartAsync(Support.CreateOptions(static options => options.ConnectionCheckInterval = TimeSpan.FromHours(1)));
         await client.EnqueueAsync(Support.CreateMessage(First));
         await client.EnqueueAsync(Support.CreateMessage(Second));
         await client.EnqueueAsync(Support.CreateMessage(Third));
