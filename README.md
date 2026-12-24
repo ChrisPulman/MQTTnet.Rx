@@ -2308,6 +2308,108 @@ static ModbusIpMaster GetConfiguredModbusMaster() => throw new NotImplementedExc
 
 Keep the returned `IDisposable` or `IAsyncDisposable` for as long as the device-to-MQTT bridge should run. An async resilient bridge uses `ResilientMqttClientSignal()` with the same call and emits `ApplicationMessageProcessedEventArgs`.
 
+### Failure handling
+
+A bridge does not end because of one failed payload, value, or device write. It reports the failure and continues with the next message. Writes of one bridge run one after the other, in the order in which the messages arrive.
+
+- MQTT-to-device methods have an overload that takes `Action<Exception>? onError`. Without a callback, or with `null`, failures go to `System.Diagnostics.Trace` as errors.
+- Device-to-MQTT methods skip a value that they cannot convert or format, and publish the next one. The Mitsubishi, Omron, and TwinCAT packages also trace it.
+- An exception that the callback throws is traced and does not end the bridge.
+- Publications that use a complete `MqttApplicationMessage` factory still pass a factory failure to the subscriber, and the sequence ends.
+
+| Package | Methods with `onError` |
+| --- | --- |
+| Allen-Bradley | `SubscribeABPlcTag`, `SubscribeABPlcTags`, `SubscribeABLogicalTags` |
+| Mitsubishi | `SubscribeMitsubishiTag`, `SubscribeMitsubishiTags` |
+| Modbus | `SubscribeWrite` (synchronous and asynchronous writer), `SubscribeWriteSingleRegister`, `SubscribeWriteMultipleRegisters`, `SubscribeWriteSingleCoil`, `SubscribeWriteMultipleCoils`, `Poll` |
+| Omron | `SubscribeOmronPlcTag`, `SubscribeOmronPlcTagOrdered`, `SubscribeOmronLogicalTags` |
+| S7 | `SubscribeS7PlcTag`, `SubscribeS7PlcTags`, `SubscribeS7LogicalTags` |
+| Serial port | `SubscribeSerialPortWriteLine`, `SubscribeSerialPortWrite` (text and bytes), `SubscribeSerialPortWriteBytes` |
+| TwinCAT | `SubscribeTcTag`, `SubscribeTcLogicalTag`, `SubscribeTcLogicalTags`, `SubscribeTcStructMember`, `SubscribeTcStructWrite` |
+
+```csharp
+using System.Globalization;
+using IoT.Driver.ABPlcRx;
+using IoT.Driver.Core;
+using IoT.Driver.S7PlcRx;
+using IoT.Driver.Serial;
+using MQTTnet.Rx.ABPlc;
+using MQTTnet.Rx.Client;
+using MQTTnet.Rx.S7Plc;
+using MQTTnet.Rx.SerialPort;
+using ReactiveUI.Primitives;
+
+var clients = MQTTnet.Rx.Client.Create.MqttClient()
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
+
+using var speed = clients.SubscribeABPlcTag(
+    "plc/ab/line-speed/set",
+    "LineSpeed",
+    GetAllenBradleyPlc(),
+    static payload => int.Parse(payload, CultureInfo.InvariantCulture),
+    static error => Console.Error.WriteLine($"Line speed: {error.Message}"));
+
+using var pressure = clients.SubscribeS7PlcTag(
+    "plc/s7/pressure/set",
+    GetPressureTag(),
+    GetS7Plc(),
+    static payload => double.Parse(payload, CultureInfo.InvariantCulture),
+    static error => Console.Error.WriteLine($"Pressure: {error.Message}"));
+
+using var display = clients.SubscribeSerialPortWriteLine(
+    "serial/display",
+    GetSerialPort(),
+    static payload => payload.ToUpperInvariant(),
+    static error => Console.Error.WriteLine($"Display: {error.Message}"));
+
+static IABPlcRx GetAllenBradleyPlc() => throw new NotImplementedException();
+static IRxS7 GetS7Plc() => throw new NotImplementedException();
+static LogicalTagKey<double> GetPressureTag() => throw new NotImplementedException();
+static ISerialPortRx GetSerialPort() => throw new NotImplementedException();
+```
+
+`SubscribeABPlcTags` reports every variable that the PLC rejects and every variable that the connection does not know. `SubscribeABLogicalTags` and `SubscribeS7LogicalTags` report every tag whose write failed. The S7 driver returns no result for each variable of a batch, so `SubscribeS7PlcTags` can only report a write that throws.
+
+### Payload formats
+
+- Scalar values are written as text with the invariant culture.
+- Bulk values and arrays are written as JSON. JSON has no form for NaN and infinite numbers, so they are written as the strings `"NaN"`, `"Infinity"`, and `"-Infinity"`.
+- The default bulk payload of `PublishABPlcTags` and `PublishS7PlcTags` is one JSON object with a property for each variable.
+- Bulk values of types that your application defines need reflection-based JSON, which trimmed applications disable. Use the overload with a payload formatter there.
+
+A payload formatter with source-generated JSON works everywhere:
+
+```csharp
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using IoT.Driver.ABPlcRx;
+using MQTTnet.Rx.ABPlc;
+using MQTTnet.Rx.Client;
+using MQTTnet.Rx.Modbus;
+using ReactiveUI.Primitives;
+
+string json = new Recipe("Mix", 90).Serialize(RecipeContext.Default.Recipe);
+Recipe? recipe = json.DeSerialize(RecipeContext.Default.Recipe);
+Console.WriteLine(recipe?.Name);
+
+var clients = MQTTnet.Rx.Client.Create.MqttClient()
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
+using var publish = clients
+    .PublishABPlcTags(
+        "plc/ab/recipe",
+        GetAllenBradleyPlc(),
+        static values => JsonSerializer.Serialize((Recipe)values["ActiveRecipe"]!, RecipeContext.Default.Recipe),
+        "ActiveRecipe")
+    .Subscribe();
+
+static IABPlcRx GetAllenBradleyPlc() => throw new NotImplementedException();
+
+internal sealed record Recipe(string Name, int Seconds);
+
+[JsonSerializable(typeof(Recipe))]
+internal sealed partial class RecipeContext : JsonSerializerContext;
+```
+
 ### Allen-Bradley
 
 `PublishABPlcTag<T>` observes a PLC variable and publishes its values. `SubscribeABPlcTag<T>` parses MQTT text and writes it to the PLC. The `params T[] typeWitness` parameter on publication exists for generic inference; explicit `<T>` is usually clearer.
@@ -2320,9 +2422,7 @@ using ReactiveUI.Primitives;
 
 IABPlcRx plc = GetConfiguredAllenBradleyClient();
 var clients = MQTTnet.Rx.Client.Create.MqttClient()
-    .WithClientOptions(options => options.WithTcpServer("localhost", 1883))
-    .Publish()
-    .RefCount();
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
 
 using var publish = clients
     .PublishABPlcTag<int>("plc/ab/line-speed", "LineSpeed", plc)
@@ -2351,9 +2451,7 @@ using ReactiveUI.Primitives;
 MitsubishiLogicalTagClient plc = GetConfiguredMitsubishiClient();
 LogicalTagKey<int> speed = GetMitsubishiSpeedTag();
 var clients = MQTTnet.Rx.Client.Create.MqttClient()
-    .WithClientOptions(options => options.WithTcpServer("localhost", 1883))
-    .Publish()
-    .RefCount();
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
 
 using var publish = clients
     .PublishMitsubishiTag(
@@ -2377,11 +2475,12 @@ static LogicalTagKey<int> GetMitsubishiSpeedTag() => throw new NotImplementedExc
 
 ### Omron
 
-`PublishOmronPlcTag<T>` and `SubscribeOmronPlcTag<T>` use `IOmronPlcRx` and `LogicalTagKey<T>`. Source-sequence failures are sent to the supplied trace callback. Exceptions thrown while parsing an MQTT payload or performing the synchronous PLC write propagate from the notification; handle them in the surrounding pipeline or in the parser/writer implementation.
+`PublishOmronPlcTag<T>` and `SubscribeOmronPlcTag<T>` use `IOmronPlcRx` and `LogicalTagKey<T>`. `SubscribeOmronPlcTag<T>` writes each value synchronously.
 
-Use `SubscribeOmronPlcTagOrdered<T>` to await native writes in arrival order without blocking MQTT callbacks. Supply an error callback and cancellation token. Disposal or cancellation removes the subscription, cancels the active write, and discards queued writes; parser, source, and native write errors terminate the bridge and reach the error callback. Raw and resilient clients and both observable variants are supported. The existing `SubscribeOmronPlcTag<T>` retains its synchronous callback behavior.
+Use `SubscribeOmronPlcTagOrdered<T>` to await native writes in arrival order without blocking MQTT callbacks. Supply an error callback and cancellation token. Disposal or cancellation removes the subscription, cancels the active write, and discards queued writes. Both methods report parser, source, and write failures and continue. Raw and resilient clients and both observable variants are supported.
 
 ```csharp
+using System.Globalization;
 using IoT.Driver.Core;
 using IoT.Driver.OmronPlcRx;
 using MQTTnet.Rx.Client;
@@ -2389,24 +2488,24 @@ using MQTTnet.Rx.OmronPlc;
 using ReactiveUI.Primitives;
 
 IOmronPlcRx plc = GetConfiguredOmronClient();
-LogicalTagKey<bool> running = GetOmronRunningTag();
+LogicalTagKey<int> speed = new("Speed");
 var clients = MQTTnet.Rx.Client.Create.MqttClient()
-    .WithClientOptions(options => options.WithTcpServer("localhost", 1883))
-    .Publish()
-    .RefCount();
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
 
 using var publish = clients
-    .PublishOmronPlcTag("plc/omron/running", running, plc)
+    .PublishOmronPlcTag("plc/omron/speed", speed, plc)
     .Subscribe();
 
 using var write = clients.SubscribeOmronPlcTag(
-    "plc/omron/running/set",
-    running,
+    "plc/omron/speed/set",
+    speed,
     plc,
-    bool.Parse);
+    static payload => int.Parse(payload, CultureInfo.InvariantCulture),
+    static error => Console.Error.WriteLine($"The speed was not written: {error.Message}"));
+
+Console.ReadLine();
 
 static IOmronPlcRx GetConfiguredOmronClient() => throw new NotImplementedException();
-static LogicalTagKey<bool> GetOmronRunningTag() => throw new NotImplementedException();
 ```
 
 ### Siemens S7
@@ -2423,9 +2522,7 @@ using ReactiveUI.Primitives;
 IRxS7 plc = GetConfiguredS7Client();
 LogicalTagKey<double> pressure = GetS7PressureTag();
 var clients = MQTTnet.Rx.Client.Create.MqttClient()
-    .WithClientOptions(options => options.WithTcpServer("localhost", 1883))
-    .Publish()
-    .RefCount();
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
 
 using var publish = clients
     .PublishS7PlcTag("plc/s7/pressure", pressure, plc)
@@ -2458,9 +2555,7 @@ using ReactiveUI.Primitives.Signals;
 
 ISerialPortRx port = GetConfiguredSerialPort();
 var clients = MQTTnet.Rx.Client.Create.MqttClient()
-    .WithClientOptions(options => options.WithTcpServer("localhost", 1883))
-    .Publish()
-    .RefCount();
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
 
 using var publish = clients
     .PublishSerialPort(
@@ -2486,21 +2581,21 @@ static ISerialPortRx GetConfiguredSerialPort() => throw new NotImplementedExcept
 
 ### TwinCAT
 
-TwinCAT packages are Windows-only. Publication supports both `IRxTcAdsClient` and `IHashTableRx`. MQTT-to-tag extension methods return `IDisposable`. The static compatibility `Create.SubscribeTcTag` methods return `void`, so prefer extension syntax for lifecycle ownership.
+TwinCAT packages are Windows-only. Publication supports both `IRxTcAdsClient` and `IHashTableRx`. The `.Reactive` package takes a `CP.Collections.Reactive.HashTableRx` instead of `IHashTableRx`. MQTT-to-tag extension methods return `IDisposable`. The static compatibility `Create.SubscribeTcTag` methods return `void`, so prefer extension syntax for lifecycle ownership.
+
+The TwinCAT driver brings `System.Reactive` into scope. Import `System.Reactive.Linq` instead of `ReactiveUI.Primitives` in files that use the lean TwinCAT package. With both, the compiler reports `Subscribe` as ambiguous (CS0121).
 
 ```csharp
+using System.Reactive.Linq;
 using CP.Collections;
 using IoT.Driver.TwinCATRx;
 using MQTTnet.Rx.Client;
 using MQTTnet.Rx.TwinCAT;
-using ReactiveUI.Primitives;
 
 IRxTcAdsClient ads = GetConfiguredAdsClient();
 IHashTableRx symbols = GetConfiguredSymbolTable();
 var clients = MQTTnet.Rx.Client.Create.MqttClient()
-    .WithClientOptions(options => options.WithTcpServer("localhost", 1883))
-    .Publish()
-    .RefCount();
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
 
 using var publish = clients
     .PublishTcPlcTag<double>("plc/twincat/temperature", "MAIN.Temperature", ads)
@@ -2524,6 +2619,96 @@ static IHashTableRx GetConfiguredSymbolTable() => throw new NotImplementedExcept
 
 The `IHashTableRx` overload family is available for publication in synchronous and asynchronous extension APIs. See the complete API for the precise current overload set.
 
+#### Logical tags and structures
+
+- `SubscribeTcTag` reports payload and source failures. The ADS connection reports rejected writes through its own `ErrorReceived` sequence.
+- `SubscribeTcLogicalTag` and `SubscribeTcLogicalTags` write one message at a time for each `TwinCatLogicalTagClient`, because a structure member is written by reading and writing the whole structure. A write that the PLC does not confirm within 10 seconds is reported as a `TimeoutException`. Pass `writeTimeout` to change the limit, or `Timeout.InfiniteTimeSpan` to remove it.
+- `PublishTcPlcTag` and `PublishTcPlcRead` have overloads that take a `JsonTypeInfo<T>` for structures that your application defines.
+
+```csharp
+using System.Globalization;
+using System.Reactive.Linq;
+using System.Text.Json.Serialization;
+using IoT.Driver.Core;
+using IoT.Driver.TwinCATRx;
+using MQTTnet.Rx.Client;
+using MQTTnet.Rx.TwinCAT;
+
+IRxTcAdsClient ads = GetConfiguredAdsClient();
+TwinCatLogicalTagClient tags = GetConfiguredLogicalTags();
+var clients = MQTTnet.Rx.Client.Create.MqttClient()
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
+
+using var adsErrors = ads.ErrorReceived.Subscribe(static error => Console.Error.WriteLine($"ADS: {error.Message}"));
+
+using var write = clients.SubscribeTcTag(
+    "plc/twincat/temperature/set",
+    "MAIN.Temperature",
+    ads,
+    static payload => double.Parse(payload, CultureInfo.InvariantCulture),
+    ReportFailure);
+
+using var writeTag = clients.SubscribeTcLogicalTag(
+    "plc/twincat/speed/set",
+    "Motor.Speed",
+    tags,
+    static payload => int.Parse(payload, CultureInfo.InvariantCulture),
+    ReportFailure,
+    writeTimeout: TimeSpan.FromSeconds(2));
+
+using var writeTags = clients.SubscribeTcLogicalTags(
+    "plc/twincat/recipe/set",
+    tags,
+    static payload =>
+    [
+        new LogicalTagValue("Recipe.Id", int.Parse(payload, CultureInfo.InvariantCulture), DateTimeOffset.UtcNow, "Good"),
+        new LogicalTagValue("Recipe.Loaded", true, DateTimeOffset.UtcNow, "Good"),
+    ],
+    ReportFailure);
+
+using var publish = clients
+    .PublishTcPlcTag("plc/twincat/rig", "MAIN.Rig", ads, PlcJsonContext.Default.Rig)
+    .Subscribe();
+
+Console.ReadLine();
+
+static void ReportFailure(Exception error) => Console.Error.WriteLine($"Not written: {error.Message}");
+static IRxTcAdsClient GetConfiguredAdsClient() => throw new NotImplementedException();
+static TwinCatLogicalTagClient GetConfiguredLogicalTags() => throw new NotImplementedException();
+
+internal sealed record Rig(double Pressure, double Temperature);
+
+[JsonSourceGenerationOptions(NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals)]
+[JsonSerializable(typeof(Rig))]
+internal sealed partial class PlcJsonContext : JsonSerializerContext;
+```
+
+`PublishTcStructure` reports a member that cannot be published to `TwinCatStructureOptions.ErrorHandler`, or to `Trace` when no handler is set. The other members and later changes are still published. A failed publish is not repeated; set `RepublishInterval` to send all members regularly.
+
+```csharp
+using System.Reactive.Linq;
+using CP.Collections;
+using MQTTnet.Rx.Client;
+using MQTTnet.Rx.TwinCAT;
+
+HashTableRx rig = GetLinkedStructure();
+var clients = MQTTnet.Rx.Client.Create.MqttClient()
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
+
+using var publish = clients.PublishTcStructure(
+    rig,
+    new TwinCatStructureOptions
+    {
+        TopicPrefix = "plc/twincat/rig",
+        RepublishInterval = TimeSpan.FromSeconds(30),
+        ErrorHandler = static error => Console.Error.WriteLine($"Not published: {error.Message}"),
+    }).Subscribe();
+
+Console.ReadLine();
+
+static HashTableRx GetLinkedStructure() => throw new NotImplementedException();
+```
+
 ### Modbus
 
 Modbus has the broadest bridge surface. `Create.FromMaster` wraps an existing `ModbusIpMaster`; `Create.FromFactory` creates one per subscription. Their state sequence reports connection status, an optional error, and the active master. Async code can use the public `FromMasterAsync` and `FromFactoryAsync` delegates.
@@ -2546,9 +2731,7 @@ var scopedModbus = MQTTnet.Rx.Modbus.Create.FromFactory(GetConfiguredModbusMaste
 var asyncScopedModbus = MQTTnet.Rx.Modbus.ObservableAsyncCreateExtensions
     .FromFactoryAsync(GetConfiguredModbusMaster);
 var clients = MQTTnet.Rx.Client.Create.MqttClient()
-    .WithClientOptions(options => options.WithTcpServer("localhost", 1883))
-    .Publish()
-    .RefCount();
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
 
 using var inputRegisters = clients.PublishInputRegisters(
     modbus,
@@ -2585,22 +2768,69 @@ static ModbusIpMaster GetConfiguredModbusMaster() => throw new NotImplementedExc
 
 Every read family has raw/resilient and synchronous/async-observable forms, with overloads for default point counts/intervals and explicit QoS/retain values. Raw forms emit `MqttClientPublishResult`; resilient forms emit `ApplicationMessageProcessedEventArgs`.
 
+#### Polling and reconnection
+
+The four publishers read for the first time as soon as a master is connected, and never start a read before the last one has ended. After a failed read a bridge waits with an increasing delay of at most five seconds (or the polling interval, if that is longer) and subscribes to the master sequence again. `Create.FromFactory` therefore creates a new master after a connection loss. A master that you pass to `Create.FromMaster` stays yours: the bridges never dispose it.
+
+MQTT-to-Modbus bridges also subscribe to the master sequence again after a failed write. A message that arrives while no master is connected is reported and not written later.
+
+`Poll` offers the same reading loop for any Modbus operation, for IP and serial masters, as `IObservable<T>` and `IObservableAsync<T>`. Combine it with `PublishModbusMessages` to choose the payload and the MQTT properties, and to receive read failures:
+
+```csharp
+using System.Globalization;
+using IoT.Driver.ModbusRx.Device;
+using MQTTnet;
+using MQTTnet.Rx.Client;
+using MQTTnet.Rx.Modbus;
+using ReactiveUI.Primitives;
+
+var clients = MQTTnet.Rx.Client.Create.MqttClient()
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
+var modbus = MQTTnet.Rx.Modbus.Create.FromFactory(ConnectMaster);
+
+var temperatures = modbus.Poll(
+    static master => master.ReadInputRegistersAsync(0, 2),
+    TimeSpan.FromSeconds(1),
+    static error => Console.Error.WriteLine($"Modbus read: {error.Message}"));
+
+using var publish = clients
+    .PublishModbusMessages(temperatures, static registers => new MqttApplicationMessageBuilder()
+        .WithTopic("modbus/temperature")
+        .WithPayload((registers[0] / 10M).ToString(CultureInfo.InvariantCulture))
+        .Build())
+    .Subscribe();
+
+using var write = clients.SubscribeWrite(
+    modbus,
+    "modbus/setpoint",
+    static payload => ushort.Parse(payload, CultureInfo.InvariantCulture),
+    static (master, value) => master.WriteSingleRegisterAsync(100, value),
+    static error => Console.Error.WriteLine($"Modbus write: {error.Message}"));
+
+static ModbusIpMaster ConnectMaster() => throw new NotImplementedException();
+```
+
 #### Custom payloads
 
 `PublishModbus<TPayload>` accepts a reader sequence containing `(Connected, Error, Data)` and a payload factory. `TPayload` is constrained to `notnull`; strings and byte arrays are published directly.
 
 ```csharp
 using System.Text.Json;
+using IoT.Driver.ModbusRx.Device;
 using MQTTnet.Rx.Client;
 using MQTTnet.Rx.Modbus;
 using ReactiveUI.Primitives;
 
+var modbus = MQTTnet.Rx.Modbus.Create.FromFactory(GetConfiguredModbusMaster);
+var clients = MQTTnet.Rx.Client.Create.MqttClient()
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
+
 var reader = modbus
-    .ReadHoldingRegisters(0, 8, 500)
-    .Select(result => (
-        result.Connected,
-        result.Error,
-        Data: (object?)new { Timestamp = DateTimeOffset.UtcNow, result.Data }));
+    .Poll(static master => master.ReadHoldingRegistersAsync(0, 8), TimeSpan.FromMilliseconds(500))
+    .Select(registers => (
+        Connected: true,
+        Error: (Exception?)null,
+        Data: (object?)new { Timestamp = DateTimeOffset.UtcNow, Registers = registers }));
 
 using var custom = clients
     .PublishModbus(
@@ -2608,12 +2838,21 @@ using var custom = clients
         "modbus/custom",
         static data => JsonSerializer.Serialize(data))
     .Subscribe();
+
+static ModbusIpMaster GetConfiguredModbusMaster() => throw new NotImplementedException();
 ```
 
 #### MQTT-to-Modbus writes
 
 ```csharp
+using System.Globalization;
+using IoT.Driver.ModbusRx.Device;
+using MQTTnet.Rx.Client;
 using MQTTnet.Rx.Modbus;
+
+var modbus = MQTTnet.Rx.Modbus.Create.FromFactory(GetConfiguredModbusMaster);
+var clients = MQTTnet.Rx.Client.Create.MqttClient()
+    .WithClientOptions(options => options.WithTcpServer("localhost", 1883));
 
 using var singleRegister = clients.SubscribeWriteSingleRegister(
     modbus,
@@ -2646,12 +2885,14 @@ using var multipleCoils = clients.SubscribeWriteMultipleCoils(
 using var customWrite = clients.SubscribeWrite(
     modbus,
     "modbus/write/custom",
-    static payload => ushort.Parse(payload),
+    static payload => ushort.Parse(payload, CultureInfo.InvariantCulture),
     static (activeMaster, value) =>
         activeMaster.WriteSingleRegisterAsync(1, 20, value));
+
+static ModbusIpMaster GetConfiguredModbusMaster() => throw new NotImplementedException();
 ```
 
-`SubscribeWrite<T>` accepts synchronous `Action<ModbusIpMaster,T>` and asynchronous `Func<ModbusIpMaster,T,Task>` writers. The single/multiple register and coil helpers provide typed parsing and address forwarding. `Serialize` and `DeSerialize<T>` are available as static compatibility methods and extension methods, implemented with `System.Text.Json`.
+`SubscribeWrite<T>` accepts synchronous `Action<ModbusIpMaster,T>` and asynchronous `Func<ModbusIpMaster,T,Task>` writers. The single/multiple register and coil helpers provide typed parsing and address forwarding. `Serialize` and `DeSerialize<T>` are available as static compatibility methods and extension methods, implemented with `System.Text.Json`. Their overloads with a `JsonTypeInfo<T>` need no reflection.
 
 ## Public API reference
 
@@ -4449,13 +4690,13 @@ The industrial bridges accept raw and resilient MQTT client streams, with corres
 | S7Plc | `PublishS7PlcTags` exposes optimized batch reads; `PublishS7LogicalTags` publishes logical-tag batches. | `SubscribeS7PlcTags` and `SubscribeS7LogicalTags` expose their matching batch write paths. |
 | OmronPlc | `PublishOmronLogicalTags` publishes batches from the logical-tag client. | `SubscribeOmronLogicalTags` writes parsed logical-tag batches. |
 | Mitsubishi | `PublishMitsubishiTags` publishes logical-tag batches. | `SubscribeMitsubishiTags` writes parsed batches. |
-| Modbus | `PublishInputRegisters`, `PublishHoldingRegisters`, `PublishInputs` and `PublishCoils` publish register or bit ranges. | `SubscribeWriteSingleRegister`, `SubscribeWriteMultipleRegisters`, `SubscribeWriteSingleCoil` and `SubscribeWriteMultipleCoils` expose matching writes; `SubscribeWrite` accepts custom operations. |
+| Modbus | `PublishInputRegisters`, `PublishHoldingRegisters`, `PublishInputs` and `PublishCoils` publish register or bit ranges. `Poll` reads anything else. | `SubscribeWriteSingleRegister`, `SubscribeWriteMultipleRegisters`, `SubscribeWriteSingleCoil` and `SubscribeWriteMultipleCoils` expose matching writes; `SubscribeWrite` accepts custom operations. |
 | TwinCAT | `PublishTcPlcRead` supports ADS reads, correlation IDs and array lengths; `PublishTcStructMember` observes a structured member; `PublishTcLogicalTags` and `PublishTcLogicalTagReads` expose logical operations. | `SubscribeTcTag`, `SubscribeTcStructMember`, `SubscribeTcStructWrite` and `SubscribeTcLogicalTags` support individual, structured and batch updates. |
 | SerialPort | Line, byte, error and open-state streams supplement the existing framed-message publisher. | Existing text, line and binary write subscriptions use caller-supplied payload conversion. |
 
-Bulk publishers offer payload formatters so the MQTT representation can match the consuming application's schema. Write bridges take payload parsers so driver-specific value types are preserved. Configure logical tags and driver connections through the underlying IoT libraries before attaching a bridge. Hardware connection ownership remains with the application.
+Bulk publishers offer payload formatters so the MQTT representation can match the consuming application's schema. The default formats are described in [Payload formats](#payload-formats). Write bridges take payload parsers so driver-specific value types are preserved, and report failures as described in [Failure handling](#failure-handling). Configure logical tags and driver connections through the underlying IoT libraries before attaching a bridge. Hardware connection ownership remains with the application.
 
-TwinCAT complex values serialize as JSON, including arrays and public fields on ADS structures. Existing scalar boolean and character payloads retain their text representation; numbers use invariant culture. A structure created through the driver's `TwinCatStructureExtensions.CreateStruct` carries its ADS connection metadata: `SubscribeTcStructWrite` edits the driver's cloned structure and writes it through that connection. An unattached `HashTableRx` is a local data model and receives a local update.
+TwinCAT complex values serialize as JSON, including arrays and public fields on ADS structures. Existing scalar boolean and character payloads retain their text representation; numbers use invariant culture. Multidimensional arrays need a payload formatter. A structure created through the driver's `TwinCatStructureExtensions.CreateStruct` carries its ADS connection metadata: `SubscribeTcStructWrite` edits the driver's cloned structure and writes it through that connection. An unattached `HashTableRx` is a local data model and receives a local update.
 
 ## Low-level MQTT operations
 
