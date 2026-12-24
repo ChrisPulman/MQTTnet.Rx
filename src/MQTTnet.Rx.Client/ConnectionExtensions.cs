@@ -28,31 +28,29 @@ public static class ConnectionExtensions
     extension(IObservable<IResilientMqttClient> client)
     {
         /// <summary>Emits each client when it is ready for use.</summary>
-        /// <returns>A shared sequence that emits a client immediately when connected and after each
+        /// <returns>A sequence that emits a client immediately when connected and after each
         /// reconnection.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IResilientMqttClient> WhenReady() =>
-            CreateObservable
-                .RetryForever(
-                    Signal.Create<IResilientMqttClient>(observer =>
-                    {
-                        var subscription = new AssignmentSlot();
-                        var disposables = new MultipleDisposable(subscription);
-                        subscription.Create(
-                            client.Subscribe(connectedClient =>
+            Signal
+                .Create<IResilientMqttClient>(observer =>
+                {
+                    var subscriptions = new MultipleDisposable();
+                    subscriptions.Add(client.Subscribe(
+                        value =>
+                        {
+                            // The events are observed first, so that a connection made meanwhile is not missed.
+                            subscriptions.Add(value.Connected.Subscribe(_ => observer.OnNext(value)));
+                            if (value.IsConnected)
                             {
-                                if (connectedClient.IsConnected)
-                                {
-                                    observer.OnNext(connectedClient);
-                                }
-
-                                disposables.Add(
-                                    new MultipleDisposable { connectedClient.Connected.Subscribe(_ => observer.OnNext(connectedClient)), connectedClient.Disconnected.Subscribe(static _ => { }), });
-                            }));
-                        return disposables;
-                    }))
-                .Publish()
-                .RefCount();
+                                observer.OnNext(value);
+                            }
+                        },
+                        observer.OnError));
+                    return subscriptions;
+                })
+                .Synchronize()
+                .Retry();
     }
 
     /// <summary>Provides readiness extensions for asynchronous resilient MQTT client sequences.</summary>
@@ -62,50 +60,8 @@ public static class ConnectionExtensions
         /// <summary>Emits each client when it is ready for use.</summary>
         /// <returns>An asynchronous sequence that emits a client immediately when connected and after each
         /// reconnection.</returns>
-        public IObservableAsync<IResilientMqttClient> WhenReady()
-        {
-            ArgumentNullException.ThrowIfNull(client);
-
-            return SignalAsync
-                .Create<IResilientMqttClient>(
-                    async (observer, cancellationToken) =>
-                    {
-                        var disposables = new MultipleDisposableAsync();
-
-                        await disposables
-                            .AddAsync(
-                                await client
-                                    .SubscribeAsync(
-                                        async (connectedClient, token) =>
-                                        {
-                                            if (connectedClient.IsConnected)
-                                            {
-                                                await observer
-                                                    .OnNextAsync(connectedClient, token)
-                                                    .ConfigureAwait(false);
-                                            }
-
-                                            await disposables
-                                                .AddAsync(
-                                                    await connectedClient
-                                                        .ObserveConnected()
-                                                        .SubscribeAsync(
-                                                            (_, handlerToken) =>
-                                                                observer.OnNextAsync(
-                                                                    connectedClient,
-                                                                    handlerToken),
-                                                            token)
-                                                        .ConfigureAwait(false))
-                                                .ConfigureAwait(false);
-                                        },
-                                        cancellationToken)
-                                    .ConfigureAwait(false))
-                            .ConfigureAwait(false);
-
-                        return disposables;
-                    })
-                .Retry();
-        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<IResilientMqttClient> WhenReady() => client.ToObservable().WhenReady().ToSignal();
     }
 
     /// <summary>Provides asynchronous event-observation extensions for resilient MQTT clients.</summary>
@@ -153,6 +109,12 @@ public static class ConnectionExtensions
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientDisconnectedEventArgs> ObserveDisconnected() =>
             client.DisconnectedAsyncObservable;
+
+        /// <summary>Observes queued messages before they are published.</summary>
+        /// <returns>The messages. The client waits for each observer, which can reject the message.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<InterceptingPublishMessageEventArgs> ObserveInterceptingPublishMessage() =>
+            client.InterceptingPublishMessageAsyncObservable;
 
         /// <summary>Observes subscription-synchronization failures.</summary>
         /// <returns>An asynchronous observable sequence of subscription synchronization failures.</returns>

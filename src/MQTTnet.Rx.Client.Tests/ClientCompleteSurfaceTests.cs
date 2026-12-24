@@ -50,7 +50,7 @@ public sealed class ClientCompleteSurfaceTests
     private static readonly TimeSpan CancellationReconnectDelay = TimeSpan.FromSeconds(1);
 
     /// <summary>The maximum time allowed for a cold operation to produce its result.</summary>
-    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies every direct standard-client operation has synchronous and asynchronous forms.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>

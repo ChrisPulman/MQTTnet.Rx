@@ -5,11 +5,6 @@
 using System.Runtime.CompilerServices;
 using MQTTnet.Protocol;
 #if REACTIVE_SHIM
-using ModbusCreateExtensions = IoT.Driver.ModbusRx.Reactive.CreateExtensions;
-#else
-using ModbusCreateExtensions = IoT.Driver.ModbusRx.CreateExtensions;
-#endif
-#if REACTIVE_SHIM
 using ModbusMasterState = (bool Connected, System.Exception? Error, IoT.Driver.ModbusRx.Reactive.Device.ModbusIpMaster? Master);
 #else
 using ModbusMasterState = (bool Connected, System.Exception? Error, IoT.Driver.ModbusRx.Device.ModbusIpMaster? Master);
@@ -103,11 +98,12 @@ public static partial class CreateExtensions
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(modbus);
-
             return client.PublishMessage(
-                ModbusCreateExtensions.ReadInputRegisters(modbus, startAddress, numberOfPoints, interval)
-                    .Select(static reading => reading.Data!.Serialize())
-                    .Select(payload => (topic, payload)),
+                PollPayloads(
+                    modbus,
+                    topic,
+                    master => master.ReadInputRegistersAsync(startAddress, numberOfPoints),
+                    interval),
                 qos,
                 retain);
         }
@@ -186,11 +182,12 @@ public static partial class CreateExtensions
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(modbus);
-
             return client.PublishMessage(
-                ModbusCreateExtensions.ReadHoldingRegisters(modbus, startAddress, numberOfPoints, interval)
-                    .Select(static reading => reading.Data!.Serialize())
-                    .Select(payload => (topic, payload)),
+                PollPayloads(
+                    modbus,
+                    topic,
+                    master => master.ReadHoldingRegistersAsync(startAddress, numberOfPoints),
+                    interval),
                 qos,
                 retain);
         }
@@ -269,11 +266,12 @@ public static partial class CreateExtensions
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(modbus);
-
             return client.PublishMessage(
-                ModbusCreateExtensions.ReadInputs(modbus, startAddress, numberOfPoints, interval)
-                    .Select(static reading => reading.Data!.Serialize())
-                    .Select(payload => (topic, payload)),
+                PollPayloads(
+                    modbus,
+                    topic,
+                    master => master.ReadInputsAsync(startAddress, numberOfPoints),
+                    interval),
                 qos,
                 retain);
         }
@@ -352,11 +350,12 @@ public static partial class CreateExtensions
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(modbus);
-
             return client.PublishMessage(
-                ModbusCreateExtensions.ReadCoils(modbus, startAddress, numberOfPoints, interval)
-                    .Select(static reading => reading.Data!.Serialize())
-                    .Select(payload => (topic, payload)),
+                PollPayloads(
+                    modbus,
+                    topic,
+                    master => master.ReadCoilsAsync(startAddress, numberOfPoints),
+                    interval),
                 qos,
                 retain);
         }
@@ -415,8 +414,10 @@ public static partial class CreateExtensions
             if (typeof(TPayload) == typeof(string))
             {
                 return client.PublishMessage(
-                    reader.Where(static value => value.Data is not null)
-                        .Select(value => (topic, (string)(object)payloadFactory(value.Data!))),
+                    BridgeMessages.Create(
+                        reader.Where(static value => value.Data is not null),
+                        topic,
+                        value => (string)(object)payloadFactory(value.Data!)),
                     qos,
                     retain);
             }
@@ -424,8 +425,10 @@ public static partial class CreateExtensions
             if (typeof(TPayload) == typeof(byte[]))
             {
                 return client.PublishMessage(
-                    reader.Where(static value => value.Data is not null)
-                        .Select(value => (topic, (byte[])(object)payloadFactory(value.Data!))),
+                    BridgeMessages.Create(
+                        reader.Where(static value => value.Data is not null),
+                        topic,
+                        value => (byte[])(object)payloadFactory(value.Data!)),
                     qos,
                     retain);
             }

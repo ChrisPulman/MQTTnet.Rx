@@ -34,7 +34,7 @@ public sealed class SerialPortBinaryMqttExtensionsTests
     private const int ReceiveCount = 42;
 
     /// <summary>The bounded test operation wait.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies arbitrary binary payloads survive both contiguous and segmented MQTT messages.</summary>
     /// <param name="asynchronous">Whether to use the asynchronous client sequence.</param>

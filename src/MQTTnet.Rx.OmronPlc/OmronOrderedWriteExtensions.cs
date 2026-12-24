@@ -30,7 +30,7 @@ public static class OmronOrderedWriteExtensions
         /// <param name="cancellationToken">Cancels active and queued writes and the MQTT subscription.</param>
         /// <returns>The disposable lifetime of the ordered write bridge.</returns>
         /// <remarks>Disposal or cancellation removes the MQTT subscription, cancels the active write, and discards queued writes.
-        /// Parser, source, and write failures end the bridge and invoke the required error callback.</remarks>
+        /// A payload that cannot be parsed or written is reported and the next payload is processed. A source failure ends the bridge.</remarks>
         public IDisposable SubscribeOmronPlcTagOrdered<T>(
             string topic,
             LogicalTagKey<T> tag,
@@ -47,7 +47,7 @@ public static class OmronOrderedWriteExtensions
             ArgumentNullException.ThrowIfNull(payloadFactory);
             ArgumentNullException.ThrowIfNull(onError);
 
-            return SubscribeCore(client.SubscribeToTopic(topic, false), tag, plc, payloadFactory, onError, cancellationToken);
+            return SubscribeCore(client.SubscribeToNewMessages(topic, false), tag, plc, payloadFactory, onError, cancellationToken);
         }
     }
 
@@ -65,7 +65,7 @@ public static class OmronOrderedWriteExtensions
         /// <param name="cancellationToken">Cancels active and queued writes and the MQTT subscription.</param>
         /// <returns>The disposable lifetime of the ordered write bridge.</returns>
         /// <remarks>Disposal or cancellation removes the MQTT subscription, cancels the active write, and discards queued writes.
-        /// Parser, source, and write failures end the bridge and invoke the required error callback.</remarks>
+        /// A payload that cannot be parsed or written is reported and the next payload is processed. A source failure ends the bridge.</remarks>
         public IDisposable SubscribeOmronPlcTagOrdered<T>(
             string topic,
             LogicalTagKey<T> tag,
@@ -82,7 +82,7 @@ public static class OmronOrderedWriteExtensions
             ArgumentNullException.ThrowIfNull(payloadFactory);
             ArgumentNullException.ThrowIfNull(onError);
 
-            return SubscribeCore(client.SubscribeToTopic(topic, false), tag, plc, payloadFactory, onError, cancellationToken);
+            return SubscribeCore(client.SubscribeToNewMessages(topic, false), tag, plc, payloadFactory, onError, cancellationToken);
         }
     }
 
@@ -100,7 +100,7 @@ public static class OmronOrderedWriteExtensions
         /// <param name="cancellationToken">Cancels active and queued writes and the MQTT subscription.</param>
         /// <returns>The disposable lifetime of the ordered write bridge.</returns>
         /// <remarks>Disposal or cancellation removes the MQTT subscription, cancels the active write, and discards queued writes.
-        /// Parser, source, and write failures end the bridge and invoke the required error callback.</remarks>
+        /// A payload that cannot be parsed or written is reported and the next payload is processed. A source failure ends the bridge.</remarks>
         public IDisposable SubscribeOmronPlcTagOrdered<T>(
             string topic,
             LogicalTagKey<T> tag,
@@ -130,7 +130,7 @@ public static class OmronOrderedWriteExtensions
         /// <param name="cancellationToken">Cancels active and queued writes and the MQTT subscription.</param>
         /// <returns>The disposable lifetime of the ordered write bridge.</returns>
         /// <remarks>Disposal or cancellation removes the MQTT subscription, cancels the active write, and discards queued writes.
-        /// Parser, source, and write failures end the bridge and invoke the required error callback.</remarks>
+        /// A payload that cannot be parsed or written is reported and the next payload is processed. A source failure ends the bridge.</remarks>
         public IDisposable SubscribeOmronPlcTagOrdered<T>(
             string topic,
             LogicalTagKey<T> tag,
@@ -152,7 +152,7 @@ public static class OmronOrderedWriteExtensions
     /// <param name="tag">The registered destination tag.</param>
     /// <param name="plc">The native driver.</param>
     /// <param name="payloadFactory">The payload parser.</param>
-    /// <param name="onError">The failure callback.</param>
+    /// <param name="onError">Receives the source failure and every payload that was not written.</param>
     /// <param name="cancellationToken">The external cancellation token.</param>
     /// <returns>The combined subscription and cancellation registration.</returns>
     private static IDisposable SubscribeCore<T>(
@@ -172,12 +172,22 @@ public static class OmronOrderedWriteExtensions
                     {
                         cancellationToken.ThrowIfCancellationRequested();
                         token.ThrowIfCancellationRequested();
-                        await plc.WriteValueAsync(tag, payloadFactory(payload), token).ConfigureAwait(false);
+                        try
+                        {
+                            await plc.WriteValueAsync(tag, payloadFactory(payload), token).ConfigureAwait(false);
+                        }
+                        catch (Exception error) when (!token.IsCancellationRequested)
+                        {
+                            OmronBridgeDiagnostics.Report(onError, OmronBridgeDiagnostics.WriteFailure, error);
+                        }
+
                         return true;
                     });
             })
             .Concat()
-            .Subscribe(ObserverFactory.Create<bool>(static _ => { }, onError));
+            .Subscribe(ObserverFactory.Create<bool>(
+                static _ => { },
+                error => OmronBridgeDiagnostics.Report(onError, OmronBridgeDiagnostics.SourceFailure, error)));
         var registration = cancellationToken.Register(subscription.Dispose);
         return MultipleDisposable.Create([subscription, registration]);
     }

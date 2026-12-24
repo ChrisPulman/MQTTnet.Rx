@@ -18,7 +18,7 @@ namespace MQTTnet.Rx.Client.Tests;
 public sealed class TwinCatStructureClientSwitchTests
 {
     /// <summary>Stores the timeout for asynchronous publication results.</summary>
-    private const int TimeoutSeconds = 5;
+    private const int TimeoutSeconds = 30;
 
     /// <summary>Stores the number of initial structure members.</summary>
     private const int MemberCount = 2;

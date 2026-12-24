@@ -48,7 +48,8 @@ public class TwinCatStructureOptions
     [JsonIgnore]
     public Func<TwinCatStructureValue, string>? PayloadFormatter { get; set; }
 
-    /// <summary>Gets or sets a callback that receives asynchronous ADS setup errors.</summary>
+    /// <summary>Gets or sets a callback that receives connection failures and values that could not be published.</summary>
+    /// <remarks>Without a callback, failures are written to the trace listeners.</remarks>
     [JsonIgnore]
     public Action<Exception>? ErrorHandler { get; set; }
 

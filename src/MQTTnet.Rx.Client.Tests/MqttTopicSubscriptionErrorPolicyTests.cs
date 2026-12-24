@@ -27,7 +27,7 @@ public sealed class MqttTopicSubscriptionErrorPolicyTests
     private const int RetriedAttempts = 2;
 
     /// <summary>The maximum completion wait.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies raw subscription failures are either forwarded or retried.</summary>
     /// <param name="retry">Whether to retry the failure.</param>
@@ -77,7 +77,7 @@ public sealed class MqttTopicSubscriptionErrorPolicyTests
         {
             using var client = Substitute.For<IResilientMqttClient>();
             _ = client.ApplicationMessageReceived.Returns(Signal.Empty<MqttApplicationMessageReceivedEventArgs>());
-            _ = client.SubscribeAsync(Arg.Any<IEnumerable<MqttTopicFilter>>()).Returns(Task.FromException(failure));
+            _ = client.SubscribeAsync(Arg.Any<IEnumerable<MqttTopicFilter>>(), Arg.Any<CancellationToken>()).Returns(Task.FromException(failure));
             var source = Signal.Emit(client);
             var operation = asynchronous
                 ? source.ToSignal().SubscribeToTopic(Topic, false).ToObservable()

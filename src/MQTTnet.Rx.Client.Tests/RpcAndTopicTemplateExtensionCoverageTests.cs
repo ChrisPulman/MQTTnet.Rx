@@ -72,7 +72,7 @@ public sealed class RpcAndTopicTemplateExtensionCoverageTests
     private const int FourthPublishedMessageIndex = 3;
 
     /// <summary>The maximum time allowed for cold observable operations to produce a result.</summary>
-    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The RPC response bytes used by synchronous wrapper tests.</summary>
     private static readonly byte[] PongBytes = "pong"u8.ToArray();

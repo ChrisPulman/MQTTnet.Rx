@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:cc="clr-namespace:CrissCross.Avalonia.UI.Controls;assembly=CrissCross.Avalonia.UI" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" xmlns:controls="clr-namespace:MQTTnet.Rx.Toolkit.Controls" x:Class="MQTTnet.Rx.Toolkit.Views.IssuesView" x:DataType="vm:MainWindowViewModel">
+  <Border Classes="panel">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8">
+      <WrapPanel ItemSpacing="12" LineSpacing="8">
+        <TextBox x:Name="IssueTopicTextBox" Width="260" PlaceholderText="Topic or filter" Text="{Binding Issues.TopicFilter}" />
+        <CheckBox x:Name="ConventionsCheckBox" Content="Naming conventions" IsChecked="{Binding Issues.ShowsConventions}" ToolTip.Tip="Lists topics with whitespace, a leading slash or an empty level. MQTT allows them, but they often are mistakes." />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="Large payload above KB" Classes="caption" VerticalAlignment="Center" />
+          <NumericUpDown x:Name="PayloadLimitEditor" Width="130" Minimum="1" Maximum="{Binding Issues.MaximumLimit}" FormatString="N0" Value="{Binding Issues.PayloadLimit}" ToolTip.Tip="Applies to new messages. A payload that is ten times larger than usual for its topic is also listed." />
+        </StackPanel>
+        <cc:Button Content="Clear" x:Name="ClearIssuesButton" Command="{Binding Issues.ClearCommand}" />
+      </WrapPanel>
+      <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBlock x:Name="IssueSummaryTextBlock" Text="{Binding Issues.Summary}" Classes="caption" TextWrapping="Wrap" VerticalAlignment="Center" />
+        <cc:Button Grid.Column="1" Content="Show messages" x:Name="ShowIssueMessagesButton" Command="{Binding ShowMessagesCommand}" CommandParameter="{Binding Issues.Selected?.Data.Topic}" IsEnabled="{Binding Issues.Selected, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </Grid>
+      <Panel Grid.Row="2">
+        <DataGrid AutoGenerateColumns="False" GridLinesVisibility="Horizontal" x:Name="IssuesDataGrid" IsReadOnly="True" ItemsSource="{Binding Issues.Rows}" SelectedItem="{Binding Issues.Selected, Mode=TwoWay}">
+          <DataGrid.Columns>
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.IssueSeverity}" Header="Level" Binding="{Binding Data.Severity}" Width="90" />
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.IssueKind}" Header="Problem" Binding="{Binding Data.KindName}" Width="225" />
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.IssueTopic}" Header="Topic" Binding="{Binding Data.Topic}" Width="*" MinWidth="190" />
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.IssueCount}" Header="Count" Binding="{Binding Data.Count, StringFormat='{}{0:N0}'}" Width="78" />
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.IssueLastSeen}" Header="Last seen" Binding="{Binding Data.LastSeen, StringFormat='{}{0:HH:mm:ss}'}" Width="100" />
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.IssueDetail}" Header="Newest detail" Binding="{Binding Data.Detail}" Width="*" MinWidth="230" />
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.IssueFirstSeen}" Header="First seen" Binding="{Binding Data.FirstSeen, StringFormat='{}{0:HH:mm:ss}'}" Width="100" />
+          </DataGrid.Columns>
+        </DataGrid>
+        <TextBlock x:Name="IssuesEmptyTextBlock" Text="{Binding Issues.EmptyNote}" IsVisible="{Binding Issues.EmptyNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Classes="caption" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
+      </Panel>
+      <SelectableTextBlock Grid.Row="3" x:Name="IssueDetailTextBlock" Text="{Binding Issues.Selected?.Data.Detail}" TextWrapping="Wrap" IsVisible="{Binding Issues.Selected, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </Grid>
+  </Border>
+</UserControl>

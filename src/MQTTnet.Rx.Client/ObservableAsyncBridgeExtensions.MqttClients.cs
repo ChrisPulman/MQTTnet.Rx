@@ -48,13 +48,13 @@ public static partial class ObservableAsyncBridgeExtensions
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(message);
-            return client
-                .CombineLatest(message, static (mqttClient, payload) => (mqttClient, payload))
-                .SelectMany(item =>
-                    CreateObservable.FromAsyncTask(cancellationToken =>
-                        item.mqttClient.PublishAsync(
-                            BuildMessage(item.payload.Topic, item.payload.Payload, qos, retain),
-                            cancellationToken)));
+            return PublishPipeline
+                .Publish(
+                    client.ToObservable(),
+                    message.ToObservable().Select(item => (Func<MqttApplicationMessage>)(() =>
+                        BuildMessage(item.Topic, item.Payload, qos, retain))),
+                    int.MaxValue)
+                .ToSignal();
         }
 
         /// <summary>Publishes byte-array messages with the default quality of service and retain settings.</summary>
@@ -86,13 +86,13 @@ public static partial class ObservableAsyncBridgeExtensions
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(message);
-            return client
-                .CombineLatest(message, static (mqttClient, payload) => (mqttClient, payload))
-                .SelectMany(item =>
-                    CreateObservable.FromAsyncTask(cancellationToken =>
-                        item.mqttClient.PublishAsync(
-                            BuildMessage(item.payload.Topic, item.payload.Payload, qos, retain),
-                            cancellationToken)));
+            return PublishPipeline
+                .Publish(
+                    client.ToObservable(),
+                    message.ToObservable().Select(item => (Func<MqttApplicationMessage>)(() =>
+                        BuildMessage(item.Topic, item.Payload, qos, retain))),
+                    int.MaxValue)
+                .ToSignal();
         }
 
         /// <summary>Publishes string messages configured by a message builder.</summary>
@@ -135,18 +135,13 @@ public static partial class ObservableAsyncBridgeExtensions
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(message);
             ArgumentNullException.ThrowIfNull(messageBuilder);
-            return client
-                .CombineLatest(message, static (mqttClient, payload) => (mqttClient, payload))
-                .SelectMany(item =>
-                    CreateObservable.FromAsyncTask(cancellationToken =>
-                        item.mqttClient.PublishAsync(
-                            BuildMessage(
-                                item.payload.Topic,
-                                item.payload.Payload,
-                                messageBuilder,
-                                qos,
-                                retain),
-                            cancellationToken)));
+            return PublishPipeline
+                .Publish(
+                    client.ToObservable(),
+                    message.ToObservable().Select(item => (Func<MqttApplicationMessage>)(() =>
+                        BuildMessage(item.Topic, item.Payload, messageBuilder, qos, retain))),
+                    int.MaxValue)
+                .ToSignal();
         }
 
         /// <summary>Publishes byte-array messages configured by a message builder.</summary>
@@ -189,18 +184,13 @@ public static partial class ObservableAsyncBridgeExtensions
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(message);
             ArgumentNullException.ThrowIfNull(messageBuilder);
-            return client
-                .CombineLatest(message, static (mqttClient, payload) => (mqttClient, payload))
-                .SelectMany(item =>
-                    CreateObservable.FromAsyncTask(cancellationToken =>
-                        item.mqttClient.PublishAsync(
-                            BuildMessage(
-                                item.payload.Topic,
-                                item.payload.Payload,
-                                messageBuilder,
-                                qos,
-                                retain),
-                            cancellationToken)));
+            return PublishPipeline
+                .Publish(
+                    client.ToObservable(),
+                    message.ToObservable().Select(item => (Func<MqttApplicationMessage>)(() =>
+                        BuildMessage(item.Topic, item.Payload, messageBuilder, qos, retain))),
+                    int.MaxValue)
+                .ToSignal();
         }
 
         /// <summary>Subscribes to multiple MQTT topics.</summary>
@@ -227,14 +217,14 @@ public static partial class ObservableAsyncBridgeExtensions
                 .ToSignal();
         }
 
-        /// <summary>Discovers topics without expiration.</summary>
+        /// <summary>Discovers topics that expire after one hour without a message.</summary>
         /// <returns>The discovered-topic observable.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics() =>
             client.DiscoverTopics(null);
 
         /// <summary>Discovers topics with the specified expiration interval.</summary>
-        /// <param name="topicExpiry">The topic expiration interval.</param>
+        /// <param name="topicExpiry">The topic expiration interval, or <see langword="null"/> for one hour.</param>
         /// <returns>The discovered-topic observable.</returns>
         public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(
             TimeSpan? topicExpiry)
@@ -246,7 +236,7 @@ public static partial class ObservableAsyncBridgeExtensions
         }
 
         /// <summary>Discovers topics with the specified expiration interval and time provider.</summary>
-        /// <param name="topicExpiry">The topic expiration interval.</param>
+        /// <param name="topicExpiry">The topic expiration interval, or <see langword="null"/> for one hour.</param>
         /// <param name="timeProvider">The clock used for last-seen and expiry times.</param>
         /// <returns>The discovered-topic observable.</returns>
         public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(

@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:cc="clr-namespace:CrissCross.Avalonia.UI.Controls;assembly=CrissCross.Avalonia.UI" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" x:Class="MQTTnet.Rx.Toolkit.Views.ProfileSection" x:DataType="vm:MainWindowViewModel">
+  <Border Classes="panel">
+    <StackPanel Spacing="8">
+      <TextBlock Text="Profiles" FontSize="16" FontWeight="SemiBold" />
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <ComboBox x:Name="ProfilesComboBox" HorizontalAlignment="Stretch" PlaceholderText="Saved profiles" ItemsSource="{Binding Profiles.Names}" SelectedItem="{Binding Profiles.SelectedName, Mode=TwoWay}" />
+        <cc:Button Grid.Column="1" Content="Load" x:Name="LoadProfileCommandButton" Command="{Binding Profiles.LoadCommand}" />
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBox x:Name="ProfileNameTextBox" PlaceholderText="Name for the current settings" Text="{Binding Profiles.Name}" />
+        <cc:Button Grid.Column="1" Content="Save" x:Name="SaveProfileCommandButton" Command="{Binding Profiles.SaveCommand}" />
+      </Grid>
+      <CheckBox x:Name="IncludeSecretsCheckBox" Content="Include passwords and tokens" IsChecked="{Binding Profiles.IncludeSecrets}" />
+      <TextBlock x:Name="SecretsWarningTextBlock" IsVisible="{Binding Profiles.IncludeSecrets}" Foreground="#F2B84B" FontSize="12" TextWrapping="Wrap" Text="Warning: passwords, tokens and authentication data are written as readable text. Everybody who gets the file can use them." />
+      <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+        <cc:Button Content="Import…" x:Name="ImportProfilesCommandButton" Command="{Binding Profiles.ImportCommand}" />
+        <cc:Button Grid.Column="1" Content="Export…" x:Name="ExportProfileCommandButton" Command="{Binding Profiles.ExportCommand}" />
+        <cc:Button Grid.Column="2" Content="Delete" HorizontalAlignment="Right" x:Name="DeleteProfileCommandButton" Command="{Binding Profiles.DeleteCommand}" />
+      </Grid>
+      <TextBlock x:Name="ProfileMessageTextBlock" Text="{Binding Profiles.Message}" Classes="caption" TextWrapping="Wrap" />
+    </StackPanel>
+  </Border>
+</UserControl>

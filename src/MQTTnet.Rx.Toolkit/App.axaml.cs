@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -34,11 +35,17 @@ internal sealed class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    /// <summary>Creates a workspace whose closing event owns connection cleanup.</summary>
+    /// <summary>Creates a workspace with an MQTT session.</summary>
     /// <returns>The initialized workspace window.</returns>
-    internal MainWindow CreateMainWindow()
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal MainWindow CreateMainWindow() => CreateMainWindow(new MqttToolkitSessionService());
+
+    /// <summary>Creates a workspace whose closing event owns connection cleanup.</summary>
+    /// <param name="session">The session, which the window disposes when it closes.</param>
+    /// <returns>The initialized workspace window.</returns>
+    internal MainWindow CreateMainWindow(IToolkitSession session)
     {
-        var window = new MainWindow { ViewModel = new(new MqttToolkitSessionService()), };
+        var window = new MainWindow { ViewModel = new(session) };
         window.Closing += OnMainWindowClosing;
         return window;
     }

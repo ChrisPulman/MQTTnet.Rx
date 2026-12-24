@@ -4,6 +4,7 @@
 
 using System.Buffers;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.SerialPort.Reactive;
@@ -32,10 +33,22 @@ public static class SerialPortBinaryMqttExtensions
         /// <param name="topic">The MQTT subscription filter.</param>
         /// <param name="serialPort">The serial transport that receives payloads.</param>
         /// <returns>The subscription lifetime.</returns>
-        public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort)
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort) =>
+            client.SubscribeSerialPortWriteBytes(topic, serialPort, null);
+
+        /// <summary>Writes matching MQTT payload bytes directly to the serial port and reports failures.</summary>
+        /// <param name="topic">The MQTT subscription filter.</param>
+        /// <param name="serialPort">The serial transport that receives payloads.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>The subscription lifetime.</returns>
+        public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort, Action<Exception>? onError)
         {
             Validate(client, topic, serialPort);
-            return client.SubscribeToTopic(topic).Subscribe(Witness.Create<MqttApplicationMessageReceivedEventArgs>(message => WritePayload(serialPort, message)));
+            return BridgeWrites.Subscribe(
+                new(onError),
+                client.SubscribeToNewMessages(topic),
+                message => WritePayload(serialPort, message));
         }
     }
 
@@ -57,10 +70,22 @@ public static class SerialPortBinaryMqttExtensions
         /// <param name="topic">The MQTT subscription filter.</param>
         /// <param name="serialPort">The serial transport that receives payloads.</param>
         /// <returns>The subscription lifetime.</returns>
-        public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort)
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort) =>
+            client.SubscribeSerialPortWriteBytes(topic, serialPort, null);
+
+        /// <summary>Writes matching MQTT payload bytes directly to the serial port and reports failures.</summary>
+        /// <param name="topic">The MQTT subscription filter.</param>
+        /// <param name="serialPort">The serial transport that receives payloads.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>The subscription lifetime.</returns>
+        public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort, Action<Exception>? onError)
         {
             Validate(client, topic, serialPort);
-            return client.SubscribeToTopic(topic).Subscribe(Witness.Create<MqttApplicationMessageReceivedEventArgs>(message => WritePayload(serialPort, message)));
+            return BridgeWrites.Subscribe(
+                new(onError),
+                client.SubscribeToNewMessages(topic),
+                message => WritePayload(serialPort, message));
         }
     }
 
@@ -82,10 +107,19 @@ public static class SerialPortBinaryMqttExtensions
         /// <param name="topic">The MQTT subscription filter.</param>
         /// <param name="serialPort">The serial transport that receives payloads.</param>
         /// <returns>The subscription lifetime.</returns>
-        public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort)
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort) =>
+            client.SubscribeSerialPortWriteBytes(topic, serialPort, null);
+
+        /// <summary>Writes matching MQTT payload bytes directly to the serial port and reports failures.</summary>
+        /// <param name="topic">The MQTT subscription filter.</param>
+        /// <param name="serialPort">The serial transport that receives payloads.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>The subscription lifetime.</returns>
+        public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort, Action<Exception>? onError)
         {
             ArgumentNullException.ThrowIfNull(client);
-            return client.ToObservable().SubscribeSerialPortWriteBytes(topic, serialPort);
+            return client.ToObservable().SubscribeSerialPortWriteBytes(topic, serialPort, onError);
         }
     }
 
@@ -107,10 +141,19 @@ public static class SerialPortBinaryMqttExtensions
         /// <param name="topic">The MQTT subscription filter.</param>
         /// <param name="serialPort">The serial transport that receives payloads.</param>
         /// <returns>The subscription lifetime.</returns>
-        public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort)
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort) =>
+            client.SubscribeSerialPortWriteBytes(topic, serialPort, null);
+
+        /// <summary>Writes matching MQTT payload bytes directly to the serial port and reports failures.</summary>
+        /// <param name="topic">The MQTT subscription filter.</param>
+        /// <param name="serialPort">The serial transport that receives payloads.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>The subscription lifetime.</returns>
+        public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort, Action<Exception>? onError)
         {
             ArgumentNullException.ThrowIfNull(client);
-            return client.ToObservable().SubscribeSerialPortWriteBytes(topic, serialPort);
+            return client.ToObservable().SubscribeSerialPortWriteBytes(topic, serialPort, onError);
         }
     }
 

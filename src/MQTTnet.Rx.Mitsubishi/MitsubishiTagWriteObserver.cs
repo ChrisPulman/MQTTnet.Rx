@@ -26,7 +26,7 @@ internal sealed class MitsubishiTagWriteObserver<T> : IObserver<MqttApplicationM
     /// <summary>Stores the MQTT payload parser.</summary>
     private readonly Func<string, T> _payloadParser;
 
-    /// <summary>Stores the optional error callback.</summary>
+    /// <summary>Stores the error callback, or <see langword="null"/> to write to the trace listeners.</summary>
     private readonly Action<Exception>? _onError;
 
     /// <summary>Cancels queued and in-flight writes during teardown.</summary>
@@ -93,14 +93,8 @@ internal sealed class MitsubishiTagWriteObserver<T> : IObserver<MqttApplicationM
     public void OnError(Exception error)
     {
         ArgumentNullException.ThrowIfNull(error);
-        try
-        {
-            NotifyError(error);
-        }
-        finally
-        {
-            Dispose();
-        }
+        MitsubishiBridgeDiagnostics.Report(_onError, MitsubishiBridgeDiagnostics.SourceFailure, error);
+        Dispose();
     }
 
     /// <inheritdoc/>
@@ -108,6 +102,9 @@ internal sealed class MitsubishiTagWriteObserver<T> : IObserver<MqttApplicationM
     {
         ArgumentNullException.ThrowIfNull(value);
         var payload = value.ApplicationMessage.ConvertPayloadToString();
+        var written = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task previous;
+        CancellationToken stopping;
         lock (_gate)
         {
             if (_disposed)
@@ -115,8 +112,13 @@ internal sealed class MitsubishiTagWriteObserver<T> : IObserver<MqttApplicationM
                 return;
             }
 
-            _pendingWrite = WriteAfterAsync(_pendingWrite, payload, _stopping.Token);
+            previous = _pendingWrite;
+            _pendingWrite = written.Task;
+            stopping = _stopping.Token;
         }
+
+        // The write runs outside the lock, because the parser, the driver and the error callback may dispose this observer on another thread.
+        _ = WriteAfterAsync(previous, written, payload, stopping);
     }
 
     /// <summary>Attaches the upstream MQTT subscription.</summary>
@@ -138,10 +140,11 @@ internal sealed class MitsubishiTagWriteObserver<T> : IObserver<MqttApplicationM
 
     /// <summary>Writes one value after the previous queued write finishes.</summary>
     /// <param name="previous">The previous queued write.</param>
+    /// <param name="written">Completes when this write has ended.</param>
     /// <param name="payload">The MQTT payload.</param>
     /// <param name="cancellationToken">The write cancellation token.</param>
     /// <returns>A task representing the queued write.</returns>
-    private async Task WriteAfterAsync(Task previous, string payload, CancellationToken cancellationToken)
+    private async Task WriteAfterAsync(Task previous, TaskCompletionSource written, string payload, CancellationToken cancellationToken)
     {
         try
         {
@@ -153,7 +156,10 @@ internal sealed class MitsubishiTagWriteObserver<T> : IObserver<MqttApplicationM
                 .ConfigureAwait(false);
             if (!result.Succeeded)
             {
-                NotifyError(new InvalidOperationException(result.Error));
+                MitsubishiBridgeDiagnostics.Report(
+                    _onError,
+                    MitsubishiBridgeDiagnostics.WriteFailure,
+                    new InvalidOperationException(result.Error));
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -161,21 +167,11 @@ internal sealed class MitsubishiTagWriteObserver<T> : IObserver<MqttApplicationM
         }
         catch (Exception error)
         {
-            NotifyError(error);
+            MitsubishiBridgeDiagnostics.Report(_onError, MitsubishiBridgeDiagnostics.WriteFailure, error);
         }
-    }
-
-    /// <summary>Invokes the error callback without re-entering write-failure handling.</summary>
-    /// <param name="error">The error to report.</param>
-    private void NotifyError(Exception error)
-    {
-        try
+        finally
         {
-            _onError?.Invoke(error);
-        }
-        catch (Exception callbackError)
-        {
-            System.Diagnostics.Trace.TraceError(callbackError.ToString());
+            written.SetResult();
         }
     }
 }

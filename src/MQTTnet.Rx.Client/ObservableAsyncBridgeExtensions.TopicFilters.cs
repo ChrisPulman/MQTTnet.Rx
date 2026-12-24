@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Globalization;
-using System.Runtime.InteropServices;
 using ReactiveUI.Primitives.Async;
 
 #if REACTIVE_SHIM
@@ -174,9 +173,7 @@ public static partial class ObservableAsyncBridgeExtensions
     {
         foreach (var topicFilter in topicFilters)
         {
-            if (
-                MqttTopicFilterComparer.Compare(topic, topicFilter)
-                == MqttTopicFilterCompareResult.IsMatch)
+            if (TopicMatching.IsMatch(topic, topicFilter))
             {
                 return true;
             }
@@ -228,38 +225,6 @@ public static partial class ObservableAsyncBridgeExtensions
         }
 
         return null;
-    }
-
-    /// <summary>Filters messages whose MQTT topics match the specified filter.</summary>
-    /// <param name="observable">The received-message observable.</param>
-    /// <param name="topic">The MQTT topic filter.</param>
-    /// <returns>The matching-message observable.</returns>
-    private static IObservableAsync<MqttApplicationMessageReceivedEventArgs> FilterTopicMatches(
-        IObservableAsync<MqttApplicationMessageReceivedEventArgs> observable,
-        string topic)
-    {
-        ArgumentNullException.ThrowIfNull(observable);
-        ArgumentNullException.ThrowIfNull(topic);
-
-        var matchingTopics = new Dictionary<string, bool>(StringComparer.Ordinal);
-        return observable
-            .Where(message =>
-            {
-                var incomingTopic = message.ApplicationMessage.Topic;
-                ref var matches = ref CollectionsMarshal.GetValueRefOrAddDefault(
-                    matchingTopics,
-                    incomingTopic,
-                    out var exists);
-                if (!exists)
-                {
-                    matches =
-                        MqttTopicFilterComparer.Compare(incomingTopic, topic)
-                        == MqttTopicFilterCompareResult.IsMatch;
-                }
-
-                return matches;
-            })
-            .Retry();
     }
 
     /// <summary>Finds placeholders that match the previous regular-expression contract.</summary>

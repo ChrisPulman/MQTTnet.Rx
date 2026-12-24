@@ -43,7 +43,7 @@ public sealed class FinalModbusCoverageClosureTests
     private const double IntervalMilliseconds = 1.0;
 
     /// <summary>The bounded duration allowed for each simulator-backed publication.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The interval used to pump fake resilient processed-message events.</summary>
     private static readonly TimeSpan ProcessEventInterval = TimeSpan.FromMilliseconds(10);

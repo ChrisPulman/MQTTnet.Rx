@@ -8,12 +8,16 @@
     <NukeRootDirectory>..</NukeRootDirectory>
     <NukeScriptDirectory>..</NukeScriptDirectory>
     <NukeTelemetryVersion>1</NukeTelemetryVersion>
+    <!-- .NET 11 reports the native host path as the first command-line argument, which fails NUKE's assembly location check. -->
+    <UseAppHost>false</UseAppHost>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="CP.Nuke.BuildTools" />
     <PackageReference Include="Nuke.Common" />
     <PackageReference Include="System.Security.Cryptography.Xml" />
+    <!-- NUKE resolves a YamlDotNet version affected by GHSA-r5w3-c3gf-w53h; this lifts it to the fixed release. -->
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
 </Project>

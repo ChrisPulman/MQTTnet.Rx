@@ -61,9 +61,9 @@ public sealed class DashboardNumberBehaviorTests
     [Test]
     public async Task RangeEditorBoundsLargeNumbersAsync()
     {
-        await Assert.That(DashboardTileView.ToEditorValue(double.MaxValue)).IsEqualTo(decimal.MaxValue);
-        await Assert.That(DashboardTileView.ToEditorValue(double.MinValue)).IsEqualTo(decimal.MinValue);
-        await Assert.That(DashboardTileView.ToEditorValue(double.NaN)).IsEqualTo(0M);
-        await Assert.That(DashboardTileView.ToEditorValue(DefaultDashboardMaximum)).IsEqualTo((decimal)DefaultDashboardMaximum);
+        await Assert.That(GaugeBoundConverter.ToEditorValue(double.MaxValue)).IsEqualTo(decimal.MaxValue);
+        await Assert.That(GaugeBoundConverter.ToEditorValue(double.MinValue)).IsEqualTo(decimal.MinValue);
+        await Assert.That(GaugeBoundConverter.ToEditorValue(double.NaN)).IsEqualTo(0M);
+        await Assert.That(GaugeBoundConverter.ToEditorValue(DefaultDashboardMaximum)).IsEqualTo((decimal)DefaultDashboardMaximum);
     }
 }

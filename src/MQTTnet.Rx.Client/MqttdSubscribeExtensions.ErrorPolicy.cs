@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using MQTTnet.Protocol;
 
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.Client.Reactive;
@@ -21,12 +22,14 @@ public static partial class MqttdSubscribeExtensions
         /// <param name="topic">The MQTT topic filter.</param>
         /// <param name="retryOnError">Whether to retry failures instead of forwarding them.</param>
         /// <returns>The shared received-message sequence.</returns>
-        public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic, bool retryOnError)
-        {
-            ArgumentNullException.ThrowIfNull(client);
-            ArgumentException.ThrowIfNullOrWhiteSpace(topic);
-            return ShareTopicSubscription(client.SelectMany(new RawTopicSubscription(topic).Create), retryOnError);
-        }
+        /// <exception cref="ArgumentException"><paramref name="topic"/> is empty.</exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic, bool retryOnError) =>
+            TopicSubscriptionStream.Create(
+                client,
+                [TopicSubscriptionRequest.Create(topic, MqttQualityOfServiceLevel.AtMostOnce)],
+                retryOnError,
+                RetrySchedule.Default);
     }
 
     /// <summary>Provides topic error policies for resilient client streams.</summary>
@@ -37,20 +40,13 @@ public static partial class MqttdSubscribeExtensions
         /// <param name="topic">The MQTT topic filter.</param>
         /// <param name="retryOnError">Whether to retry failures instead of forwarding them.</param>
         /// <returns>The shared received-message sequence.</returns>
-        public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic, bool retryOnError)
-        {
-            ArgumentNullException.ThrowIfNull(client);
-            ArgumentException.ThrowIfNullOrWhiteSpace(topic);
-            return ShareTopicSubscription(client.SelectMany(new ResilientTopicSubscription(topic).Create), retryOnError);
-        }
+        /// <exception cref="ArgumentException"><paramref name="topic"/> is empty.</exception>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic, bool retryOnError) =>
+            TopicSubscriptionStream.Create(
+                client,
+                [TopicSubscriptionRequest.Create(topic, MqttQualityOfServiceLevel.AtMostOnce)],
+                retryOnError,
+                RetrySchedule.Default);
     }
-
-    /// <summary>Shares a subscription with the requested failure policy.</summary>
-    /// <param name="source">The topic subscription.</param>
-    /// <param name="retryOnError">Whether to retry failures.</param>
-    /// <returns>The shared subscription.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IObservable<MqttApplicationMessageReceivedEventArgs> ShareTopicSubscription(
-        IObservable<MqttApplicationMessageReceivedEventArgs> source,
-        bool retryOnError) => (retryOnError ? source.Retry() : source).Publish().RefCount();
 }

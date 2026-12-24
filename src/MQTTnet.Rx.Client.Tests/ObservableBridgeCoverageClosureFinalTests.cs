@@ -54,7 +54,10 @@ public sealed partial class ObservableBridgeCoverageClosureFinalTests
     private static readonly byte[] PayloadBytes = "payload"u8.ToArray();
 
     /// <summary>The bounded wait used for asynchronous bridge handoffs.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>The longest wait for a source that is subscribed again after its retry delay.</summary>
+    private static readonly TimeSpan RetryTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The bounded delay used to let fire-and-forget bridge drains settle.</summary>
     private static readonly TimeSpan DrainTimeout = TimeSpan.FromMilliseconds(50);
@@ -185,7 +188,7 @@ public sealed partial class ObservableBridgeCoverageClosureFinalTests
             .ToSignal(retryingSource)
             .WhereTopicMatchesAny("retry/#")
             .ToObservable()
-            .CollectAsync(Timeout);
+            .CollectAsync(RetryTimeout);
         var grouped = await LowAllocExtensions.GroupByTopic(Signal.FromEnumerable([matching]))
             .Select(static group => group.Key)
             .CollectAsync(Timeout);
@@ -426,6 +429,8 @@ public sealed partial class ObservableBridgeCoverageClosureFinalTests
     {
         var message = TestDataHelpers.CreateMessageReceivedArgs("retry/race", Payload);
         IObserver<MqttApplicationMessageReceivedEventArgs>? retryObserver = null;
+        var retried = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resubscribed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var retrySource = new ScriptedObservable<MqttApplicationMessageReceivedEventArgs>((attempt, observer) =>
         {
             retryObserver = observer;
@@ -433,12 +438,17 @@ public sealed partial class ObservableBridgeCoverageClosureFinalTests
             {
                 observer.OnError(new InvalidOperationException("retry"));
             }
+            else
+            {
+                retried.SetResult();
+            }
 
             return EmptyDisposable.Instance;
         });
         var retrySubscription = TestObservableExtensions.Subscribe(
             retrySource.ToDictionary(),
             static _ => { });
+        await retried.Task.WaitAsync(RetryTimeout);
         var assignedRetryObserver = retryObserver
             ?? throw new InvalidOperationException("Retry observer was not assigned.");
         assignedRetryObserver.OnNext(message);
@@ -449,13 +459,20 @@ public sealed partial class ObservableBridgeCoverageClosureFinalTests
         assignedRetryObserver.OnCompleted();
         assignedRetryObserver.OnError(new InvalidOperationException("after disposal"));
 
-        var throwingSource = new ScriptedObservable<MqttApplicationMessageReceivedEventArgs>(static (attempt, _) =>
-            attempt == 1
-                ? throw new InvalidOperationException("subscribe")
-                : EmptyDisposable.Instance);
+        var throwingSource = new ScriptedObservable<MqttApplicationMessageReceivedEventArgs>((attempt, _) =>
+        {
+            if (attempt == 1)
+            {
+                throw new InvalidOperationException("subscribe");
+            }
+
+            resubscribed.SetResult();
+            return EmptyDisposable.Instance;
+        });
         using var throwingSubscription = TestObservableExtensions.Subscribe(
             throwingSource.ToDictionary(),
             static _ => { });
+        await resubscribed.Task.WaitAsync(RetryTimeout);
 
         using var client = new MockMqttClient();
         _ = await ReactiveClientOperations

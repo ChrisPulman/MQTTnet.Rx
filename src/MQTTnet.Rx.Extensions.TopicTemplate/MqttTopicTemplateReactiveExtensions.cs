@@ -5,7 +5,6 @@
 using System.Runtime.CompilerServices;
 using MQTTnet.Extensions.TopicTemplate;
 using MQTTnet.Protocol;
-using PrimitivesResult = ReactiveUI.Primitives.Result;
 
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.Extensions.TopicTemplate.Reactive;
@@ -99,7 +98,7 @@ public static class MqttTopicTemplateReactiveExtensions
                 retainAsPublished,
                 retainHandling,
                 subscribeTreeRoot);
-            return FromAsyncTask(cancellationToken => client.SubscribeAsync(options, cancellationToken));
+            return TopicTemplateOperation.Observe(cancellationToken => client.SubscribeAsync(options, cancellationToken));
         }
 
         /// <summary>Publishes to a concrete topic template as a cold observable operation.</summary>
@@ -141,7 +140,7 @@ public static class MqttTopicTemplateReactiveExtensions
         {
             ArgumentNullException.ThrowIfNull(client);
             var message = MqttTopicTemplateReactiveExtensions.BuildApplicationMessage(topicTemplate, configure);
-            return FromAsyncTask(cancellationToken => client.PublishAsync(message, cancellationToken));
+            return TopicTemplateOperation.Observe(cancellationToken => client.PublishAsync(message, cancellationToken));
         }
     }
 
@@ -349,20 +348,4 @@ public static class MqttTopicTemplateReactiveExtensions
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void NoConfigureMessage(MqttApplicationMessageBuilder builder) =>
         ArgumentNullException.ThrowIfNull(builder);
-
-    /// <summary>Wraps a task result as a cold asynchronous observable operation.</summary>
-    /// <typeparam name="T">The operation result type.</typeparam>
-    /// <param name="operation">The task factory.</param>
-    /// <returns>A cold asynchronous observable operation.</returns>
-    private static IObservableAsync<T> FromAsyncTask<T>(Func<CancellationToken, Task<T>> operation)
-    {
-        ArgumentNullException.ThrowIfNull(operation);
-        return SignalAsync.Create<T>(async (observer, cancellationToken) =>
-        {
-            var result = await operation(cancellationToken).ConfigureAwait(false);
-            await observer.OnNextAsync(result, cancellationToken).ConfigureAwait(false);
-            await observer.OnCompletedAsync(PrimitivesResult.Success).ConfigureAwait(false);
-            return DisposableAsync.Empty;
-        });
-    }
 }

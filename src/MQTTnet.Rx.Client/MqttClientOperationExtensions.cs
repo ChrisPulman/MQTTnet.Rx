@@ -33,7 +33,7 @@ public static class MqttClientOperationExtensions
             ArgumentNullException.ThrowIfNull(options);
             return FromTask(cancellationToken =>
             {
-                var operation = client.ConnectAsync(options, cancellationToken);
+                var operation = MqttClientConnector.ConnectAsync(client, options, cancellationToken);
                 return operation;
             });
         }
@@ -57,7 +57,7 @@ public static class MqttClientOperationExtensions
             ArgumentNullException.ThrowIfNull(options);
             return FromTaskSignal(cancellationToken =>
             {
-                var operation = client.ConnectAsync(options, cancellationToken);
+                var operation = MqttClientConnector.ConnectAsync(client, options, cancellationToken);
                 return operation;
             });
         }
@@ -333,12 +333,12 @@ public static class MqttClientOperationExtensions
         /// <summary>Reconnects using the previous options when subscribed.</summary>
         /// <returns>A cold reconnect operation.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public IObservable<RxUnit> Reconnect() => FromTask(client.ReconnectAsync);
+        public IObservable<RxUnit> Reconnect() => FromTask(token => MqttClientConnector.ReconnectAsync(client, token));
 
         /// <summary>Reconnects using the previous options through an asynchronous observable.</summary>
         /// <returns>A cold asynchronous reconnect operation.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public IObservableAsync<RxUnit> ObserveReconnect() => FromTaskSignal(client.ReconnectAsync);
+        public IObservableAsync<RxUnit> ObserveReconnect() => FromTaskSignal(token => MqttClientConnector.ReconnectAsync(client, token));
 
         /// <summary>Sends enhanced-authentication exchange data when subscribed.</summary>
         /// <param name="data">The authentication exchange data.</param>

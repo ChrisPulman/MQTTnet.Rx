@@ -31,31 +31,6 @@ public static class ReactiveClientOperationsExtensions
     /// <summary>The default interval, in seconds, between periodic ping requests.</summary>
     private const int DefaultPingIntervalSeconds = 30;
 
-    /// <summary>Provides event subscription actions for an MQTT client.</summary>
-    /// <param name="client">The MQTT client whose events are subscribed.</param>
-    private sealed class MqttClientAsyncEventHandlers(IMqttClient client)
-    {
-        /// <summary>Adds a connected event handler.</summary>
-        /// <param name="handler">The handler to add.</param>
-        public void AddConnected(Func<MqttClientConnectedEventArgs, Task> handler) =>
-            client.ConnectedAsync += handler;
-
-        /// <summary>Removes a connected event handler.</summary>
-        /// <param name="handler">The handler to remove.</param>
-        public void RemoveConnected(Func<MqttClientConnectedEventArgs, Task> handler) =>
-            client.ConnectedAsync -= handler;
-
-        /// <summary>Adds a disconnected event handler.</summary>
-        /// <param name="handler">The handler to add.</param>
-        public void AddDisconnected(Func<MqttClientDisconnectedEventArgs, Task> handler) =>
-            client.DisconnectedAsync += handler;
-
-        /// <summary>Removes a disconnected event handler.</summary>
-        /// <param name="handler">The handler to remove.</param>
-        public void RemoveDisconnected(Func<MqttClientDisconnectedEventArgs, Task> handler) =>
-            client.DisconnectedAsync -= handler;
-    }
-
     /// <summary>Provides reactive operations for observable MQTT clients.</summary>
     /// <param name="client">The MQTT client stream.</param>
     extension(IObservable<IMqttClient> client)
@@ -80,6 +55,7 @@ public static class ReactiveClientOperationsExtensions
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<RxUnit> PingPeriodically(TimeSpan? interval) =>
             client
+                .Distinct()
                 .SelectMany(c =>
                     Signal
                         .Interval(interval ?? TimeSpan.FromSeconds(DefaultPingIntervalSeconds))
@@ -190,24 +166,14 @@ public static class ReactiveClientOperationsExtensions
         public IObservable<RxUnit> Reconnect() =>
             client
                 .SelectMany(static c =>
-                    PrimitivesObservableCompatibilityExtensions.FromTask(c.ReconnectAsync))
+                    PrimitivesObservableCompatibilityExtensions.FromTask(token => MqttClientConnector.ReconnectAsync(c, token)))
                 .Select(static _ => RxUnit.Default);
 
         /// <summary>Gets an observable that emits the connection status of the client.</summary>
         /// <returns>An observable that emits true when connected and false when disconnected.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<bool> ConnectionStatus() =>
-            client
-                .SelectMany(static c =>
-                    Signal
-                        .Return(c.IsConnected)
-                        .Concat(
-                            c.Connected()
-                                .Select(static _ => true)
-                                .Merge(c.Disconnected().Select(static _ => false))))
-                .DistinctUntilChanged()
-                .Publish()
-                .RefCount();
+            ConnectionStatusSubscription.Observe(client).Publish().RefCount();
 
         /// <summary>Waits for the client to become connected.</summary>
         /// <returns>An observable that emits the client when connected.</returns>
@@ -221,19 +187,13 @@ public static class ReactiveClientOperationsExtensions
         public IObservable<IMqttClient> WaitForConnection(TimeSpan? timeout) =>
             client.SelectMany(c =>
             {
-                if (c.IsConnected)
-                {
-                    return Signal.Return(c);
-                }
+                var connected = ConnectionStatusSubscription
+                    .Observe(Signal.Return(c))
+                    .Where(static isConnected => isConnected)
+                    .Take(1)
+                    .Select(_ => c);
 
-                var connected = c.Connected().Take(1).Select(_ => c);
-
-                if (timeout.HasValue)
-                {
-                    connected = connected.Timeout(timeout.Value);
-                }
-
-                return connected;
+                return timeout is { } limit ? connected.Timeout(limit) : connected;
             });
 
         /// <summary>Publishes a message and returns an observable of the publish result.</summary>
@@ -335,15 +295,37 @@ public static class ReactiveClientOperationsExtensions
                 return Signal.FromAsync(ct => c.PublishAsync(builder.Build(), ct));
             });
 
-        /// <summary>Publishes multiple messages in sequence.</summary>
+        /// <summary>Publishes each message once, in sequence, through the latest client.</summary>
         /// <param name="messages">The observable sequence of messages to publish.</param>
         /// <returns>An observable that emits the publish result for each message.</returns>
+        /// <remarks>Messages that arrive before the first client wait in memory. The number of messages in flight stays
+        /// within the Receive Maximum that the broker announced to <c>WithClientOptions</c> or
+        /// <c>WithAutoReconnect</c>. A message that cannot be published ends the sequence with an error.</remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishMany(
-            IObservable<MqttApplicationMessage> messages) =>
-            client
-                .CombineLatest(messages, static (c, m) => (Client: c, Message: m))
-                .SelectMany(x => Signal.FromAsync(ct => x.Client.PublishAsync(x.Message, ct)));
+            IObservable<MqttApplicationMessage> messages) => client.PublishMany(messages, int.MaxValue);
+
+        /// <summary>Publishes each message once, in sequence, with a limit for the messages in flight.</summary>
+        /// <param name="messages">The observable sequence of messages to publish.</param>
+        /// <param name="maxInFlight">The largest number of messages that are published at the same time. The Receive
+        /// Maximum of the broker still applies when it is smaller.</param>
+        /// <returns>An observable that emits the publish result for each message.</returns>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxInFlight"/> is less than one.</exception>
+        /// <remarks>Messages that arrive before the first client or above the limit wait in memory. A limit of one keeps
+        /// the results in the order of the messages.</remarks>
+        public IObservable<MqttClientPublishResult> PublishMany(
+            IObservable<MqttApplicationMessage> messages,
+            int maxInFlight)
+        {
+            ArgumentNullException.ThrowIfNull(client);
+            ArgumentNullException.ThrowIfNull(messages);
+            ArgumentOutOfRangeException.ThrowIfLessThan(maxInFlight, 1);
+
+            return PublishPipeline.Publish(
+                client,
+                messages.Select(static message => (Func<MqttApplicationMessage>)(() => message)),
+                maxInFlight);
+        }
 
         /// <summary>Gets the underlying MQTT client options.</summary>
         /// <returns>An observable that emits the client options.</returns>
@@ -373,20 +355,9 @@ public static class ReactiveClientOperationsExtensions
         /// <summary>Sends periodic ping requests to maintain the connection using asynchronous observables.</summary>
         /// <param name="interval">The interval between pings. Null uses the default 30-second interval.</param>
         /// <returns>An asynchronous observable that emits unit for each successful ping.</returns>
-        public IObservableAsync<RxUnit> PingPeriodically(TimeSpan? interval)
-        {
-            ArgumentNullException.ThrowIfNull(client);
-            var resolvedInterval = interval ?? TimeSpan.FromSeconds(DefaultPingIntervalSeconds);
-
-            return client
-                .SelectMany(c =>
-                    SignalAsync
-                        .Interval(
-                            resolvedInterval,
-                            TimeProvider.System)
-                        .SelectMany(_ => CreateObservable.FromAsyncTask(c.PingAsync)))
-                .Retry();
-        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<RxUnit> PingPeriodically(TimeSpan? interval) =>
+            client.ToObservable().PingPeriodically(interval).ToSignal();
 
         /// <summary>Subscribes to the specified topics.</summary>
         /// <param name="topics">The topics to subscribe to.</param>
@@ -507,7 +478,7 @@ public static class ReactiveClientOperationsExtensions
             ArgumentNullException.ThrowIfNull(client);
 
             return client.SelectMany(static c =>
-                CreateObservable.FromAsyncTask(c.ReconnectAsync).Select(static _ => RxUnit.Default));
+                CreateObservable.FromAsyncTask(token => MqttClientConnector.ReconnectAsync(c, token)).Select(static _ => RxUnit.Default));
         }
 
         /// <summary>Gets an asynchronous observable that emits the connection status of the client.</summary>
@@ -516,48 +487,7 @@ public static class ReactiveClientOperationsExtensions
         {
             ArgumentNullException.ThrowIfNull(client);
 
-            return SignalAsync
-                .Create<bool>(async (observer, cancellationToken) =>
-                {
-                    var subscriptions = new MultipleDisposableAsync();
-                    var lastStatus = -1;
-
-                    ValueTask PublishStatusAsync(bool status, CancellationToken token)
-                    {
-                        var encodedStatus = status ? 1 : 0;
-                        return Interlocked.Exchange(ref lastStatus, encodedStatus) == encodedStatus
-                            ? default
-                            : observer.OnNextAsync(status, token);
-                    }
-
-                    await subscriptions.AddAsync(
-                        await client.SubscribeAsync(
-                            async (mqttClient, token) =>
-                            {
-                                await PublishStatusAsync(mqttClient.IsConnected, token).ConfigureAwait(false);
-                                var eventHandlers = new MqttClientAsyncEventHandlers(mqttClient);
-                                await subscriptions.AddAsync(
-                                    await CreateObservable
-                                        .FromAsyncEventSignal<MqttClientConnectedEventArgs>(
-                                            eventHandlers.AddConnected,
-                                            eventHandlers.RemoveConnected)
-                                        .SubscribeAsync(
-                                            (_, handlerToken) => PublishStatusAsync(true, handlerToken),
-                                            cancellationToken)
-                                        .ConfigureAwait(false)).ConfigureAwait(false);
-                                await subscriptions.AddAsync(
-                                    await CreateObservable
-                                        .FromAsyncEventSignal<MqttClientDisconnectedEventArgs>(
-                                            eventHandlers.AddDisconnected,
-                                            eventHandlers.RemoveDisconnected)
-                                        .SubscribeAsync(
-                                            (_, handlerToken) => PublishStatusAsync(false, handlerToken),
-                                            cancellationToken)
-                                        .ConfigureAwait(false)).ConfigureAwait(false);
-                            },
-                            cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
-                    return subscriptions;
-                });
+            return ConnectionStatusSubscription.Observe(client.ToObservable()).ToSignal();
         }
 
         /// <summary>Waits for the client to become connected using asynchronous observables.</summary>
@@ -572,22 +502,7 @@ public static class ReactiveClientOperationsExtensions
         {
             ArgumentNullException.ThrowIfNull(client);
 
-            return client.SelectMany(c =>
-            {
-                var eventHandlers = new MqttClientAsyncEventHandlers(c);
-                var connected = c.IsConnected
-                    ? SignalAsync.Return(c)
-                    : CreateObservable
-                        .FromAsyncEventSignal<MqttClientConnectedEventArgs>(
-                            eventHandlers.AddConnected,
-                            eventHandlers.RemoveConnected)
-                        .Take(1)
-                        .Select(_ => c);
-
-                return timeout.HasValue
-                    ? connected.Timeout(timeout.Value, TimeProvider.System)
-                    : connected;
-            });
+            return client.ToObservable().WaitForConnection(timeout).ToSignal();
         }
 
         /// <summary>Publishes a message and returns an asynchronous observable of the publish result.</summary>
@@ -698,18 +613,32 @@ public static class ReactiveClientOperationsExtensions
             });
         }
 
-        /// <summary>Publishes multiple messages in sequence using asynchronous observables.</summary>
+        /// <summary>Publishes each message once, in sequence, through the latest client.</summary>
         /// <param name="messages">The asynchronous observable sequence of messages to publish.</param>
         /// <returns>An asynchronous observable that emits the publish result for each message.</returns>
+        /// <remarks>Messages that arrive before the first client wait in memory. The number of messages in flight stays
+        /// within the Receive Maximum that the broker announced to <c>WithClientOptions</c> or
+        /// <c>WithAutoReconnect</c>. A message that cannot be published ends the sequence with an error.</remarks>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientPublishResult> PublishMany(
-            IObservableAsync<MqttApplicationMessage> messages)
+            IObservableAsync<MqttApplicationMessage> messages) => client.PublishMany(messages, int.MaxValue);
+
+        /// <summary>Publishes each message once, in sequence, with a limit for the messages in flight.</summary>
+        /// <param name="messages">The asynchronous observable sequence of messages to publish.</param>
+        /// <param name="maxInFlight">The largest number of messages that are published at the same time. The Receive
+        /// Maximum of the broker still applies when it is smaller.</param>
+        /// <returns>An asynchronous observable that emits the publish result for each message.</returns>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="maxInFlight"/> is less than one.</exception>
+        /// <remarks>Messages that arrive before the first client or above the limit wait in memory. A limit of one keeps
+        /// the results in the order of the messages.</remarks>
+        public IObservableAsync<MqttClientPublishResult> PublishMany(
+            IObservableAsync<MqttApplicationMessage> messages,
+            int maxInFlight)
         {
             ArgumentNullException.ThrowIfNull(client);
+            ArgumentNullException.ThrowIfNull(messages);
 
-            return client
-                .CombineLatest(messages, static (c, m) => (Client: c, Message: m))
-                .SelectMany(x =>
-                    CreateObservable.FromAsyncTask(ct => x.Client.PublishAsync(x.Message, ct)));
+            return client.ToObservable().PublishMany(messages.ToObservable(), maxInFlight).ToSignal();
         }
 
         /// <summary>Gets an asynchronous observable that emits the underlying MQTT client options.</summary>

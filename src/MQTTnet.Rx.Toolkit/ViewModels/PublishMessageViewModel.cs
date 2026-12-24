@@ -3,8 +3,10 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
+using MQTTnet.Formatter;
 using MQTTnet.Protocol;
 using MQTTnet.Rx.Client;
 using ReactiveUI.SourceGenerators;
@@ -80,52 +82,24 @@ internal sealed partial class PublishMessageViewModel : ViewModelBase
     public IReadOnlyList<MqttPayloadFormatIndicator> PayloadFormatIndicators { get; } =
         Enum.GetValues<MqttPayloadFormatIndicator>();
 
-    /// <summary>Builds the MQTT application message represented by this view model.</summary>
-    /// <returns>The MQTT application message to publish.</returns>
-    internal MqttApplicationMessage BuildMessage()
+    /// <summary>Builds the message with all of its metadata.</summary>
+    /// <returns>The message for an MQTT 5 connection.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal MqttApplicationMessage BuildMessage() => BuildMessage(MqttProtocolVersion.V500);
+
+    /// <summary>Builds the message for a protocol version.</summary>
+    /// <param name="version">The protocol version of the connection. Versions before MQTT 5 cannot send metadata, so it is left out.</param>
+    /// <returns>The message to publish.</returns>
+    internal MqttApplicationMessage BuildMessage(MqttProtocolVersion version)
     {
         var builder = new MqttApplicationMessageBuilder()
             .WithTopic(Topic)
             .WithQualityOfServiceLevel(QualityOfService)
             .WithRetainFlag(Retain)
             .WithPayload(BuildPayload());
-
-        if (!string.IsNullOrWhiteSpace(ContentType))
+        if (version == MqttProtocolVersion.V500)
         {
-            _ = builder.WithContentType(ContentType);
-        }
-
-        if (UsePayloadFormatIndicator)
-        {
-            _ = builder.WithPayloadFormatIndicator(PayloadFormatIndicator);
-        }
-
-        if (!string.IsNullOrWhiteSpace(ResponseTopic))
-        {
-            _ = builder.WithResponseTopic(ResponseTopic);
-        }
-
-        if (!string.IsNullOrWhiteSpace(CorrelationData))
-        {
-            _ = builder.WithCorrelationData(MqttPayloadEncoding.BuildBytes(CorrelationData, CorrelationDataFormat));
-        }
-
-        if (MessageExpirySeconds != 0)
-        {
-            _ = builder.WithMessageExpiryInterval(MessageExpirySeconds);
-        }
-
-        if (TopicAlias != 0)
-        {
-            _ = builder.WithTopicAlias(TopicAlias);
-        }
-
-        foreach (var property in UserProperties)
-        {
-            if (property.IsValid)
-            {
-                _ = builder.WithUserProperty(property.Name, Encoding.UTF8.GetBytes(property.Value).AsMemory());
-            }
+            AddMetadata(builder);
         }
 
         return builder.Build();
@@ -163,6 +137,49 @@ internal sealed partial class PublishMessageViewModel : ViewModelBase
         catch (JsonException exception)
         {
             return $"JSON payload is invalid: {exception.Message}";
+        }
+    }
+
+    /// <summary>Adds the metadata that only MQTT 5 can send.</summary>
+    /// <param name="builder">The message builder.</param>
+    private void AddMetadata(MqttApplicationMessageBuilder builder)
+    {
+        if (!string.IsNullOrWhiteSpace(ContentType))
+        {
+            _ = builder.WithContentType(ContentType);
+        }
+
+        if (UsePayloadFormatIndicator)
+        {
+            _ = builder.WithPayloadFormatIndicator(PayloadFormatIndicator);
+        }
+
+        if (!string.IsNullOrWhiteSpace(ResponseTopic))
+        {
+            _ = builder.WithResponseTopic(ResponseTopic);
+        }
+
+        if (!string.IsNullOrWhiteSpace(CorrelationData))
+        {
+            _ = builder.WithCorrelationData(MqttPayloadEncoding.BuildBytes(CorrelationData, CorrelationDataFormat));
+        }
+
+        if (MessageExpirySeconds != 0)
+        {
+            _ = builder.WithMessageExpiryInterval(MessageExpirySeconds);
+        }
+
+        if (TopicAlias != 0)
+        {
+            _ = builder.WithTopicAlias(TopicAlias);
+        }
+
+        foreach (var property in UserProperties)
+        {
+            if (property.IsValid)
+            {
+                _ = builder.WithUserProperty(property.Name, Encoding.UTF8.GetBytes(property.Value).AsMemory());
+            }
         }
     }
 

@@ -1,0 +1,37 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:cc="clr-namespace:CrissCross.Avalonia.UI.Controls;assembly=CrissCross.Avalonia.UI" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" x:Class="MQTTnet.Rx.Toolkit.Views.TwinCatView" x:DataType="vm:MainWindowViewModel">
+  <ScrollViewer>
+    <Border Classes="panel">
+      <StackPanel Spacing="10" MaxWidth="800" HorizontalAlignment="Left">
+        <TextBlock Text="Publish a PLC structure" FontSize="20" FontWeight="SemiBold" />
+        <TextBlock Text="Connect to your MQTT broker first, then subscribe to a TwinCAT structure. Each member is published as its own topic, with current values followed by updates. The topics appear in Topics and can be added to the dashboard." TextWrapping="Wrap" />
+        <TextBlock Text="TwinCAT ADS requires Windows and a configured ADS route to the PLC." TextWrapping="Wrap" Classes="caption" />
+        <TextBlock Text="AMS Net ID" Classes="caption" />
+        <TextBox x:Name="TwinCatAddressEditor" PlaceholderText="For example 192.168.1.10.1.1" Text="{Binding TwinCat.AmsNetId}" />
+        <TextBlock Text="ADS runtime port (801 for TwinCAT 2; 851 for TwinCAT 3 runtime 1)" Classes="caption" />
+        <NumericUpDown Value="{Binding TwinCat.AdsPort}" Minimum="1" Maximum="65535" />
+        <TextBlock Text="Structure symbol" Classes="caption" />
+        <TextBox x:Name="TwinCatSymbolEditor" PlaceholderText="GVL.Rig or .Rig" Text="{Binding TwinCat.PlcVariable}" />
+        <TextBlock Text="MQTT topic prefix" Classes="caption" />
+        <TextBox x:Name="TwinCatTopicEditor" Text="{Binding TwinCat.TopicPrefix}" />
+        <TextBlock Text="For example: plc/rig/Pressure and plc/rig/Valve/Open" Classes="caption" />
+        <TextBlock Text="Republish interval in seconds (0 for changes only)" Classes="caption" />
+        <NumericUpDown Value="{Binding TwinCat.RepublishSeconds}" Minimum="0" Maximum="86400" />
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <ComboBox x:Name="TwinCatQualitySelector" ItemsSource="{Binding TwinCat.QualityOfServiceLevels}" SelectedItem="{Binding TwinCat.QualityOfService, Mode=TwoWay}" />
+          <CheckBox x:Name="TwinCatRetainToggle" Content="Retain member values" IsChecked="{Binding TwinCat.Retain}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <cc:Button x:Name="StartTwinCatBridgeButton" Content="Subscribe structure" Command="{Binding StartTwinCatBridgeCommand}" />
+          <cc:Button x:Name="StopTwinCatBridgeButton" Content="Stop structure" Command="{Binding StopTwinCatBridgeCommand}" />
+        </StackPanel>
+        <TextBlock Text="Reusable configuration" FontSize="16" FontWeight="SemiBold" />
+        <TextBlock Text="Export settings to reuse in a hosted bridge, or paste a saved configuration and apply it." TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <cc:Button x:Name="ExportTwinCatConfigurationButton" Content="Export settings" Command="{Binding ExportTwinCatConfigurationCommand}" />
+          <cc:Button x:Name="ImportTwinCatConfigurationButton" Content="Apply settings" Command="{Binding ImportTwinCatConfigurationCommand}" />
+        </StackPanel>
+        <TextBox x:Name="TwinCatConfigurationEditor" AcceptsReturn="True" MinHeight="180" TextWrapping="Wrap" Text="{Binding TwinCat.ConfigurationJson}" />
+      </StackPanel>
+    </Border>
+  </ScrollViewer>
+</UserControl>

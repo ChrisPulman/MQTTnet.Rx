@@ -59,7 +59,7 @@ public static partial class ObservableAsyncBridgeExtensions
             return topicFilters.Length switch
             {
                 0 => SignalAsync.Empty<MqttApplicationMessageReceivedEventArgs>(),
-                1 => FilterTopicMatches(source, topicFilters[0]),
+                1 => source.WhereTopicIsMatch(topicFilters[0]),
                 _ => source.Where(message =>
                     MatchesAnyTopic(message.ApplicationMessage.Topic, topicFilters)),
             };
@@ -74,8 +74,7 @@ public static partial class ObservableAsyncBridgeExtensions
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(topicFilter);
             return source.Where(message =>
-                MqttTopicFilterComparer.Compare(message.ApplicationMessage.Topic, topicFilter)
-                != MqttTopicFilterCompareResult.IsMatch);
+                !TopicMatching.IsMatch(message.ApplicationMessage.Topic, topicFilter));
         }
 
         /// <summary>Extracts named topic placeholder values from matching messages.</summary>
@@ -163,7 +162,7 @@ public static partial class ObservableAsyncBridgeExtensions
             return source.Select(message =>
                 DeserializePayload(
                     message.ApplicationMessage.ConvertPayloadToString(),
-                    jsonTypeInfo));
+                    json => JsonSerializer.Deserialize(json, jsonTypeInfo)));
         }
 
         /// <summary>Deserializes each message payload with a caller-provided typed converter.</summary>
@@ -298,30 +297,18 @@ public static partial class ObservableAsyncBridgeExtensions
         }
     }
 
-    /// <summary>Deserializes a payload and returns default when it is invalid JSON.</summary>
-        /// <typeparam name="T">The payload type.</typeparam>
-        /// <param name="json">The JSON payload.</param>
-        /// <param name="jsonTypeInfo">The source-generated JSON metadata.</param>
-        /// <returns>The deserialized value, or the default value.</returns>
-    private static T? DeserializePayload<T>(string json, JsonTypeInfo<T> jsonTypeInfo)
+    /// <summary>Deserializes a payload with a typed converter.</summary>
+    /// <typeparam name="T">The payload type.</typeparam>
+    /// <param name="json">The JSON payload, or <see langword="null"/> for an empty message.</param>
+    /// <param name="deserialize">The typed converter.</param>
+    /// <returns>The converted value, or the default value when the payload is empty or not valid JSON.</returns>
+    private static T? DeserializePayload<T>(string? json, Func<string, T?> deserialize)
     {
-        try
-        {
-            return JsonSerializer.Deserialize(json, jsonTypeInfo);
-        }
-        catch (JsonException)
+        if (string.IsNullOrEmpty(json))
         {
             return default;
         }
-    }
 
-    /// <summary>Deserializes a payload with a typed converter.</summary>
-    /// <typeparam name="T">The payload type.</typeparam>
-    /// <param name="json">The JSON payload.</param>
-    /// <param name="deserialize">The typed converter.</param>
-    /// <returns>The converted value, or the default value.</returns>
-    private static T? DeserializePayload<T>(string json, Func<string, T?> deserialize)
-    {
         try
         {
             return deserialize(json);

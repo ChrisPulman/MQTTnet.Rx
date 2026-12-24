@@ -4,52 +4,48 @@
 
 using System.Collections.Concurrent;
 using MQTTnet.Protocol;
-using MQTTnet.Rx.Client;
+using MQTTnet.Rx.Toolkit.MessageChecks;
 using MQTTnet.Rx.Toolkit.Models;
+using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
+using ReactiveUI.Primitives;
 
 namespace MQTTnet.Rx.Toolkit.Tests;
 
 /// <summary>Verifies observable diagnostics reach Toolkit consumers.</summary>
 public sealed partial class MqttToolkitSessionServiceTests
 {
-    /// <summary>Checks invalid JSON reaches both ingress and client diagnostics alongside packet traces.</summary>
+    /// <summary>Checks that the broker and the client see an invalid payload, that it is one problem and that packets are traced.</summary>
     /// <returns>The asynchronous assertions.</returns>
     [Test]
     public async Task PublishAsync_InvalidJson_ReportsBrokerAndClientDiagnosticsAsync()
     {
-        const int expectedIssues = 2;
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
-        await using var service = new MqttToolkitSessionService();
-        var issues = new ConcurrentQueue<TopicIssue>();
+        await using var service = new MqttToolkitSessionService { LibraryLogLevel = LibraryLogLevel.Verbose };
+        var issues = new IssueLog(IssueLog.DefaultMaximumGroups);
+        var inspector = new MessageInspector(issues, MessageInspector.DefaultMaximumTopics);
         var logs = new ConcurrentQueue<MqttLogEntry>();
-        var diagnosed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        service.LogReceived += (_, entry) => logs.Enqueue(entry);
-        service.TopicIssueDetected += (_, issue) =>
-        {
-            issues.Enqueue(issue);
-            if (issues.Count == expectedIssues)
-            {
-                _ = diagnosed.TrySetResult();
-            }
-        };
-        var port = GetAvailablePort();
+        using var logSubscription = service.Log.SubscribePrimitives(logs.Enqueue);
+        using var inspection = service.Messages.SubscribePrimitives(inspector.Inspect);
+        using var messages = new Recording<ObservedMessage>(service.Messages);
+        var port = LoopbackPorts.Take();
         await service.StartEmbeddedServerAsync(port, timeout.Token);
         await service.ConnectAsync(CreateExternalOptions(port), timeout.Token);
-        await service.SubscribeAsync(new() { TopicFilter = ReconnectTopic }, timeout.Token);
+        await service.SubscribeAsync(ReconnectTopic, timeout.Token);
         await service.PublishAsync(
             new MqttApplicationMessageBuilder().WithTopic(ReconnectTopic).WithPayload("{invalid")
                 .WithContentType("application/json").WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce).Build(),
             timeout.Token);
-        await diagnosed.Task.WaitAsync(timeout.Token);
-        await Assert.That(issues).Count().IsEqualTo(expectedIssues);
-        foreach (var issue in issues)
-        {
-            await Assert.That(issue.Topic).IsEqualTo(ReconnectTopic);
-            await Assert.That(issue.Kind).IsEqualTo(TopicIssueKind.InvalidPayload);
-        }
-
-        await Assert.That(HasLog(logs, "Packet", "bytes")).IsTrue();
+        _ = await messages.WaitForAsync(static message => message.Origin == MessageOrigin.Broker, timeout.Token);
+        _ = await messages.WaitForAsync(static message => message.Origin == MessageOrigin.Client, timeout.Token);
+        var groups = issues.Read().Groups;
+        await Assert.That(groups).Count().IsEqualTo(1);
+        await Assert.That(groups[0].Topic).IsEqualTo(ReconnectTopic);
+        await Assert.That(groups[0].Kind).IsEqualTo(IssueKind.DeclaredFormat);
+        await Assert.That(groups[0].ClientCount).IsEqualTo(1);
+        await Assert.That(groups[0].BrokerCount).IsEqualTo(1);
+        await Assert.That(groups[0].Count).IsEqualTo(1);
+        await Assert.That(HasLog(logs, "MQTTnet client", "TX (")).IsTrue();
         await service.DisconnectAsync(timeout.Token);
         await service.StopEmbeddedServerAsync(timeout.Token);
     }
@@ -60,20 +56,20 @@ public sealed partial class MqttToolkitSessionServiceTests
     public async Task ConnectAsync_BrokerDisconnects_ReportsLostConnectionAsync()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
-        var port = GetAvailablePort();
+        var port = LoopbackPorts.Take();
         using var broker = CreateExternalBroker(port);
         await broker.StartAsync();
         await using var service = new MqttToolkitSessionService();
         var disconnected = new TaskCompletionSource<MqttLogEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
         var states = new ConcurrentQueue<bool>();
-        service.ConnectionChanged += (_, state) => states.Enqueue(state);
-        service.LogReceived += (_, log) =>
+        using var stateSubscription = service.ObserveConnected(states.Enqueue);
+        using var logSubscription = service.Log.SubscribePrimitives(log =>
         {
-            if (log.Source == "Client" && log.Level == "Warning")
+            if (log.Source == "Client" && log.Level == ToolkitLogLevel.Warning)
             {
                 _ = disconnected.TrySetResult(log);
             }
-        };
+        });
         await service.ConnectAsync(CreateExternalOptions(port), timeout.Token);
         await broker.DisconnectClientAsync("toolkit-external", new() { ReasonCode = MqttDisconnectReasonCode.AdministrativeAction });
         var warning = await disconnected.Task.WaitAsync(timeout.Token);
@@ -90,7 +86,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
         await using var service = new MqttToolkitSessionService();
-        var port = GetAvailablePort();
+        var port = LoopbackPorts.Take();
         await service.StartEmbeddedServerAsync(port, timeout.Token);
         await service.ConnectAsync(CreateExternalOptions(port), timeout.Token);
         await Assert.That(() => service.SendEnhancedAuthenticationExchangeDataAsync(

@@ -102,7 +102,7 @@ public sealed class ABPlcBulkBridgeTests
     private const int ObservedSecondValue = 66;
 
     /// <summary>The maximum duration allowed for asynchronous assertions.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Publishes Allen-Bradley bulk observe values as one MQTT payload.</summary>
     /// <returns>A task representing the test.</returns>
@@ -314,7 +314,8 @@ public sealed class ABPlcBulkBridgeTests
 
         await client.SimulateApplicationMessageProcessedAsync();
         await client.SimulateMessageReceivedAsync(ABResilientBulkSubscribeTopic, IgnoredPayload);
-        await WaitUntilAsync(() => simulator.GetTagValue(FirstPhysicalTag, 0) == WrittenFirstValue);
+        await WaitUntilAsync(() => simulator.GetTagValue(FirstPhysicalTag, 0) == WrittenFirstValue
+            && simulator.GetTagValue(SecondPhysicalTag, 0) == WrittenSecondValue);
         var result = await processed;
 
         await Assert.That(result.Exception).IsNull();

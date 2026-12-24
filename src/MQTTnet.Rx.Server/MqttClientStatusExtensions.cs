@@ -25,7 +25,7 @@ public static class MqttClientStatusExtensions
             client.BytesSent,
             client.ConnectedTimestamp,
             client.RemoteEndPoint,
-            client.RemoteEndPoint.ToString(),
+            client.RemoteEndPoint?.ToString(),
             client.Id,
             client.LastNonKeepAlivePacketReceivedTimestamp,
             client.LastPacketReceivedTimestamp,
@@ -68,6 +68,17 @@ public static class MqttClientStatusExtensions
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientStatusProperties> ObservePropertySnapshots() =>
             client.ObserveProperty(static value => value.Properties());
+
+        /// <summary>Disconnects this client with a normal reason code when subscribed.</summary>
+        /// <returns>A cold disconnect operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservable<RxVoid> Disconnect() => client.Disconnect(new MqttServerClientDisconnectOptions());
+
+        /// <summary>Disconnects this client with a normal reason code through an asynchronous observable.</summary>
+        /// <returns>A cold asynchronous disconnect operation.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<RxVoid> ObserveDisconnect() =>
+            client.ObserveDisconnect(new MqttServerClientDisconnectOptions());
 
         /// <summary>Disconnects this client when subscribed.</summary>
         /// <param name="options">The disconnect options.</param>

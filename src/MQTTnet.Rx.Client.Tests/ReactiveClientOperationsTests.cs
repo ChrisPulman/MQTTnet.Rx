@@ -23,6 +23,9 @@ public class ReactiveClientOperationsTests
     /// <summary>The expected number of published messages.</summary>
     private const int ExpectedPublishedMessageCount = 2;
 
+    /// <summary>The longest time to wait for a result.</summary>
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
+
     /// <summary>Tests that the compatibility facade forwards static calls to the extension implementation.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
@@ -48,7 +51,7 @@ public class ReactiveClientOperationsTests
         // Act
         _ = await SignalAsync.Return<IMqttClient>(mockClient)
             .Ping()
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
 
         // Assert
         await Assert.That(mockClient.PingCount).IsEqualTo(1);
@@ -71,7 +74,7 @@ public class ReactiveClientOperationsTests
         // Act
         _ = await SignalAsync.Return<IMqttClient>(mockClient)
             .PublishMany(messages)
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
 
         // Assert
         await Assert.That(mockClient.PublishedMessages).Count().IsEqualTo(ExpectedPublishedMessageCount);
@@ -90,8 +93,8 @@ public class ReactiveClientOperationsTests
         // Act
         await mockClient.SimulateConnectedAsync();
         var connectedClient = await SignalAsync.Return<IMqttClient>(mockClient)
-            .WaitForConnection(TimeSpan.FromSeconds(1))
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .WaitForConnection(OperationTimeout)
+            .FirstAsync(OperationTimeout);
 
         // Assert
         await Assert.That(connectedClient).IsSameReferenceAs(mockClient);

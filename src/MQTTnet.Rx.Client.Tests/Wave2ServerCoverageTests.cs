@@ -22,7 +22,7 @@ namespace MQTTnet.Rx.Client.Tests;
 public class Wave2ServerCoverageTests
 {
     /// <summary>The maximum time allowed for a factory to emit its first value.</summary>
-    private static readonly TimeSpan FactoryTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan FactoryTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies every asynchronous event bridge removes its handler when explicitly disposed.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>

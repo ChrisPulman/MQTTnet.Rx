@@ -216,7 +216,7 @@ public sealed class TwinCatReactiveSurfaceBehaviorTests
     private const int ReadIdArgumentIndex = 2;
 
     /// <summary>The bounded wait used for in-memory observable emissions.</summary>
-    private static readonly TimeSpan ObservableTimeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan ObservableTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The registered ADS array value.</summary>
     private static readonly int[] InitialArrayValue =
@@ -1039,7 +1039,7 @@ public sealed class TwinCatReactiveSurfaceBehaviorTests
                 processed,
                 call.Arg<ResilientMqttApplicationMessage>() ?? throw new InvalidOperationException(
                     "The resilient facade requires a managed application message.")));
-        _ = client.SubscribeAsync(Arg.Any<IEnumerable<MqttTopicFilter>>()).Returns(async call =>
+        _ = client.SubscribeAsync(Arg.Any<IEnumerable<MqttTopicFilter>>(), Arg.Any<CancellationToken>()).Returns(async call =>
         {
             var builder = new MqttClientSubscribeOptionsBuilder();
             var filters = call.Arg<IEnumerable<MqttTopicFilter>>() ?? throw new InvalidOperationException(

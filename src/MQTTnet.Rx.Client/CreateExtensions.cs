@@ -4,10 +4,11 @@
 
 using System.Runtime.CompilerServices;
 using ReactiveUI.Primitives.Async;
-using ReactiveUI.Primitives.Disposables;
 #if REACTIVE_SHIM
+using ReactiveUI.Primitives.Reactive;
 using ReactiveUI.Primitives.Reactive.Signals;
 #else
+using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 #endif
 
@@ -24,48 +25,38 @@ public static class CreateExtensions
     /// <param name="client">The MQTT client sequence to configure.</param>
     extension(IObservable<IMqttClient> client)
     {
-
         /// <summary>Configures and connects each MQTT client in the sequence.</summary>
         /// <param name="optionsBuilder">A delegate that configures the MQTT client options using the provided options
-        /// builder. This delegate is invoked
-        /// for each client before connection.</param>
-        /// <returns>An observable sequence of MQTT clients that have been configured and are connected using the
-        /// specified options.</returns>
-        /// <remarks>If a client in the sequence is already connected, it is emitted immediately. Otherwise, the
-        /// method attempts to connect the client using the configured options before emitting it. This method is
-        /// typically
-        /// used to apply custom connection settings to each client in a reactive workflow.</remarks>
+        /// builder. This delegate is invoked for each subscription.</param>
+        /// <returns>An observable sequence of MQTT clients that are connected using the specified options.</returns>
+        /// <remarks>A client that is already connected is emitted immediately. The sequence fails with a
+        /// <see cref="MqttClientConnectRejectedException"/> when the broker refuses the connection, with an
+        /// <see cref="Exceptions.MqttCommunicationTimedOutException"/> when the broker does not answer within
+        /// <see cref="MqttClientOptions.Timeout"/>, and with the error of the client in all other cases.</remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IMqttClient> WithClientOptions(
             Action<MqttClientOptionsBuilder> optionsBuilder) =>
             Signal.Create<IMqttClient>(observer =>
             {
-                var options = Create.MqttFactory.CreateClientOptionsBuilder();
-                optionsBuilder(options);
-                var subscription = new AssignmentSlot();
-                var disposable = new MultipleDisposable(subscription);
-                subscription.Create(
-                    client.Subscribe(c =>
-                    {
-                        if (c.IsConnected)
-                        {
-                            observer.OnNext(c);
-                        }
-                        else
-                        {
-                            disposable.Add(
-                                Signal
-                                    .FromAsync(async token =>
-                                    {
-                                        await c.ConnectAsync(options.Build(), token)
-                                            .ConfigureAwait(false);
-                                        return c;
-                                    })
-                                    .Subscribe(observer.OnNext));
-                        }
-                    }));
-                return disposable;
+                var builder = Create.MqttFactory.CreateClientOptionsBuilder();
+                optionsBuilder(builder);
+                return Connect(client, builder.Build).Subscribe(observer);
             });
+
+        /// <summary>Connects each MQTT client in the sequence with prepared options.</summary>
+        /// <param name="options">The options used to connect every client.</param>
+        /// <returns>An observable sequence of MQTT clients that are connected using the specified options.</returns>
+        /// <remarks>A client that is already connected is emitted immediately. The sequence fails with a
+        /// <see cref="MqttClientConnectRejectedException"/> when the broker refuses the connection, with an
+        /// <see cref="Exceptions.MqttCommunicationTimedOutException"/> when the broker does not answer within
+        /// <see cref="MqttClientOptions.Timeout"/>, and with the error of the client in all other cases.</remarks>
+        public IObservable<IMqttClient> WithClientOptions(MqttClientOptions options)
+        {
+            ArgumentNullException.ThrowIfNull(client);
+            ArgumentNullException.ThrowIfNull(options);
+
+            return Connect(client, () => options);
+        }
     }
 
     /// <summary>Provides configuration extensions for synchronous resilient MQTT client sequences.</summary>
@@ -76,11 +67,10 @@ public static class CreateExtensions
         /// <param name="optionsBuilder">A delegate that configures the options for each resilient MQTT client using a
         /// ResilientMqttClientOptionsBuilder.</param>
         /// <returns>An observable sequence of resilient MQTT clients that have been configured with the specified
-        /// options and
-        /// started if necessary.</returns>
+        /// options and started if necessary.</returns>
         /// <remarks>If a client in the sequence is not started, this method starts it with the configured options
         /// before emitting it to observers. Clients that are already started are emitted immediately without
-        /// reconfiguration.</remarks>
+        /// reconfiguration. The sequence fails when a client cannot be started.</remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<IResilientMqttClient> WithResilientClientOptions(
             Action<ResilientMqttClientOptionsBuilder> optionsBuilder) =>
@@ -88,28 +78,15 @@ public static class CreateExtensions
             {
                 var options = Create.MqttFactory.CreateResilientClientOptionsBuilder();
                 optionsBuilder(options);
-                var subscription = new AssignmentSlot();
-                var disposable = new MultipleDisposable(subscription);
-                subscription.Create(
-                    client.Subscribe(c =>
-                    {
-                        if (c.IsStarted)
-                        {
-                            observer.OnNext(c);
-                        }
-                        else
-                        {
-                            disposable.Add(
-                                Signal
-                                    .FromAsync(async () =>
-                                    {
-                                        await c.StartAsync(options.Build()).ConfigureAwait(false);
-                                        return c;
-                                    })
-                                    .Subscribe(observer.OnNext));
-                        }
-                    }));
-                return disposable;
+                return client
+                    .SelectMany(c =>
+                        c.IsStarted
+                            ? Signal.Emit(c)
+                            : Signal.FromAsync(() => ResilientClientStarter.EnsureStartedAsync(
+                                c,
+                                () => c.StartAsync(options.Build()),
+                                CancellationToken.None)))
+                    .Subscribe(observer);
             });
     }
 
@@ -121,26 +98,34 @@ public static class CreateExtensions
         /// <param name="optionsBuilder">A delegate that configures the MQTT client options using the provided options
         /// builder.</param>
         /// <returns>An asynchronous observable sequence of configured and connected MQTT clients.</returns>
+        /// <remarks>The sequence reports a <see cref="MqttClientConnectRejectedException"/> when the broker refuses
+        /// the connection, an <see cref="Exceptions.MqttCommunicationTimedOutException"/> when the broker does not
+        /// answer within <see cref="MqttClientOptions.Timeout"/>, and the error of the client in all other
+        /// cases.</remarks>
         public IObservableAsync<IMqttClient> WithClientOptions(
             Action<MqttClientOptionsBuilder> optionsBuilder)
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(optionsBuilder);
 
-            var options = Create.MqttFactory.CreateClientOptionsBuilder();
-            optionsBuilder(options);
+            var builder = Create.MqttFactory.CreateClientOptionsBuilder();
+            optionsBuilder(builder);
+            return Connect(client, builder.Build);
+        }
 
-            return client.Select(
-                async (c, cancellationToken) =>
-                {
-                    if (!c.IsConnected)
-                    {
-                        await c.ConnectAsync(options.Build(), cancellationToken)
-                            .ConfigureAwait(false);
-                    }
+        /// <summary>Connects each MQTT client in the asynchronous sequence with prepared options.</summary>
+        /// <param name="options">The options used to connect every client.</param>
+        /// <returns>An asynchronous observable sequence of connected MQTT clients.</returns>
+        /// <remarks>The sequence reports a <see cref="MqttClientConnectRejectedException"/> when the broker refuses
+        /// the connection, an <see cref="Exceptions.MqttCommunicationTimedOutException"/> when the broker does not
+        /// answer within <see cref="MqttClientOptions.Timeout"/>, and the error of the client in all other
+        /// cases.</remarks>
+        public IObservableAsync<IMqttClient> WithClientOptions(MqttClientOptions options)
+        {
+            ArgumentNullException.ThrowIfNull(client);
+            ArgumentNullException.ThrowIfNull(options);
 
-                    return c;
-                });
+            return Connect(client, () => options);
         }
     }
 
@@ -160,16 +145,12 @@ public static class CreateExtensions
             var options = Create.MqttFactory.CreateResilientClientOptionsBuilder();
             optionsBuilder(options);
 
-            return client.Select(
-                async (c, _) =>
-                {
-                    if (!c.IsStarted)
-                    {
-                        await c.StartAsync(options.Build()).ConfigureAwait(false);
-                    }
-
-                    return c;
-                });
+            return CreateObservable.PrepareEach(
+                client,
+                (c, cancellationToken) => ResilientClientStarter.EnsureStartedAsync(
+                    c,
+                    () => c.StartAsync(options.Build(), cancellationToken),
+                    cancellationToken));
         }
     }
 
@@ -213,4 +194,35 @@ public static class CreateExtensions
             return builder;
         }
     }
+
+    /// <summary>Connects every client that is not connected yet.</summary>
+    /// <param name="clients">The clients to connect.</param>
+    /// <param name="options">Gets the connection options.</param>
+    /// <returns>The connected clients.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<IMqttClient> Connect(
+        IObservable<IMqttClient> clients,
+        Func<MqttClientOptions> options) =>
+        clients.SelectMany(client =>
+            client.IsConnected
+                ? Signal.Emit(client)
+                : Signal.FromAsync(async cancellationToken =>
+                {
+                    await MqttClientConnector.EnsureConnectedAsync(client, options(), cancellationToken).ConfigureAwait(false);
+                    return client;
+                }));
+
+    /// <summary>Connects every client that is not connected yet.</summary>
+    /// <param name="clients">The clients to connect.</param>
+    /// <param name="options">Gets the connection options.</param>
+    /// <returns>The connected clients.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservableAsync<IMqttClient> Connect(
+        IObservableAsync<IMqttClient> clients,
+        Func<MqttClientOptions> options) =>
+        CreateObservable.PrepareEach(
+            clients,
+            (client, cancellationToken) => client.IsConnected
+                ? Task.CompletedTask
+                : MqttClientConnector.EnsureConnectedAsync(client, options(), cancellationToken));
 }

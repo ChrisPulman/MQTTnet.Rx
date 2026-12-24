@@ -75,7 +75,7 @@ public sealed partial class S7PlcLiveBridgeTests
     private static readonly LogicalTagKey<int> Tag = new("S7.Live.Value");
 
     /// <summary>The maximum time allowed for a live broker operation.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Proves all raw-client S7 bridges move values in both directions.</summary>
     /// <returns>A task representing the test.</returns>

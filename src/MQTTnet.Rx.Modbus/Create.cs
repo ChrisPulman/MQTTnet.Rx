@@ -2,7 +2,10 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using MQTTnet.Protocol;
 
 #if REACTIVE_SHIM
@@ -17,6 +20,10 @@ public static class Create
     /// <summary>Creates a connected sequence for an existing RTU or ASCII master.</summary>
     /// <param name="master">The serial master, whose lifetime remains owned by the caller.</param>
     /// <returns>A sequence usable with all native serial-master operations.</returns>
+    /// <remarks>
+    /// The read operations of the driver dispose the master they receive when a read fails. Use <c>Poll</c> to read
+    /// repeatedly and keep the master open.
+    /// </remarks>
     public static IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> FromSerialMaster(
         IModbusSerialMaster master)
     {
@@ -31,8 +38,7 @@ public static class Create
         Func<IModbusSerialMaster> factory)
     {
         ArgumentNullException.ThrowIfNull(factory);
-        return Signal.Using(factory, static master =>
-            Signal.Emit<(bool Connected, Exception? Error, IModbusSerialMaster? Master)>((true, null, master)));
+        return OwnMaster(factory);
     }
 
     /// <summary>Creates a connected sequence for an existing Modbus master.</summary>
@@ -52,10 +58,7 @@ public static class Create
         Func<ModbusIpMaster> factory)
     {
         ArgumentNullException.ThrowIfNull(factory);
-        return Signal.Using(
-            factory,
-            static master =>
-                Signal.Emit<(bool Connected, Exception? Error, ModbusIpMaster? Master)>((true, null, master)));
+        return OwnMaster(factory);
     }
 
     /// <summary>Publishes input registers through a standard MQTT client using default settings.</summary>
@@ -797,19 +800,51 @@ public static class Create
     /// <summary>Serializes a value to JSON.</summary>
     /// <param name="value">The value to serialize.</param>
     /// <returns>The JSON representation.</returns>
+    [RequiresUnreferencedCode(SerializationExtensions.ReflectionMessage)]
+    [RequiresDynamicCode(SerializationExtensions.ReflectionMessage)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static string Serialize(object? value) => System.Text.Json.JsonSerializer.Serialize(value);
+    public static string Serialize(object? value) => JsonSerializer.Serialize(value);
+
+    /// <summary>Serializes a value to JSON without reflection.</summary>
+    /// <typeparam name="T">The value type.</typeparam>
+    /// <param name="value">The value to serialize.</param>
+    /// <param name="typeInfo">The JSON metadata of the value type, usually from a source-generated context.</param>
+    /// <returns>The JSON representation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static string Serialize<T>(T value, JsonTypeInfo<T> typeInfo) => JsonSerializer.Serialize(value, typeInfo);
 
     /// <summary>Deserializes a JSON string.</summary>
     /// <typeparam name="T">The destination type.</typeparam>
     /// <param name="value">The JSON string.</param>
     /// <param name="typeWitness">Values used only to infer <typeparamref name="T"/>.</param>
     /// <returns>The deserialized value.</returns>
+    [RequiresUnreferencedCode(SerializationExtensions.ReflectionMessage)]
+    [RequiresDynamicCode(SerializationExtensions.ReflectionMessage)]
     public static T? DeSerialize<T>(string value, params T[] typeWitness)
     {
         ArgumentNullException.ThrowIfNull(value);
         return value.DeSerialize(typeWitness);
     }
+
+    /// <summary>Deserializes a JSON string without reflection.</summary>
+    /// <typeparam name="T">The destination type.</typeparam>
+    /// <param name="value">The JSON string.</param>
+    /// <param name="typeInfo">The JSON metadata of the destination type, usually from a source-generated context.</param>
+    /// <returns>The deserialized value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static T? DeSerialize<T>(string value, JsonTypeInfo<T> typeInfo) => JsonSerializer.Deserialize(value, typeInfo);
+
+    /// <summary>Creates a master for each subscription and keeps it open until the subscription ends.</summary>
+    /// <typeparam name="TMaster">The master type.</typeparam>
+    /// <param name="factory">Creates the master.</param>
+    /// <returns>A sequence that emits the connected master and does not complete.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<(bool Connected, Exception? Error, TMaster? Master)> OwnMaster<TMaster>(Func<TMaster> factory)
+        where TMaster : class, IDisposable =>
+        Signal.Using(
+            factory,
+            static master => Signal.Silent<(bool Connected, Exception? Error, TMaster? Master)>()
+                .StartWith((true, null, master)));
 
     /// <summary>Validates and returns an MQTT client sequence.</summary>
     /// <typeparam name="TClient">The MQTT client type.</typeparam>

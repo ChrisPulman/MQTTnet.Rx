@@ -13,6 +13,12 @@ namespace MQTTnet.Rx.ABPlc;
 /// <summary>Provides MQTT bridges for Allen-Bradley bulk and logical-tag operations.</summary>
 public static class ABPlcBulkMqttExtensions
 {
+    /// <summary>Formats the values of one bulk read as a JSON object.</summary>
+    private static readonly Func<IReadOnlyDictionary<string, object?>, string> BulkValueFormatter = PlcValueJson.Serialize;
+
+    /// <summary>Formats one logical-tag value.</summary>
+    private static readonly Func<LogicalTagValue, string> LogicalValueFormatter = ABPlcBulkPayloadFormatter.FormatLogicalTagValue;
+
     /// <summary>Provides bulk Allen-Bradley bridges for standard MQTT client sequences.</summary>
     /// <param name="client">The MQTT client sequence.</param>
     extension(IObservable<IMqttClient> client)
@@ -22,6 +28,10 @@ public static class ABPlcBulkMqttExtensions
         /// <param name="plc">The configured PLC connection.</param>
         /// <param name="variables">The PLC variables to observe in one bulk read.</param>
         /// <returns>The MQTT publish results.</returns>
+        /// <remarks>
+        /// The payload is one JSON object in which NaN and infinite numbers are named literals. Trimmed and Native AOT
+        /// applications need the overload with a payload formatter for values of application-defined types.
+        /// </remarks>
         public IObservable<MqttClientPublishResult> PublishABPlcTags(
             string topic,
             IABPlcRx plc,
@@ -31,7 +41,7 @@ public static class ABPlcBulkMqttExtensions
             ArgumentException.ThrowIfNullOrWhiteSpace(topic);
             ArgumentNullException.ThrowIfNull(plc);
             ValidateVariables(variables);
-            return client.PublishMessage(plc.ObserveMany(variables).Select(values => (topic, SerializeValues(values))));
+            return client.PublishMessage(BridgeMessages.Create(plc.ObserveMany(variables), topic, BulkValueFormatter));
         }
 
         /// <summary>Publishes observed Allen-Bradley values for multiple variables as one MQTT payload.</summary>
@@ -47,7 +57,7 @@ public static class ABPlcBulkMqttExtensions
             params string[] variables)
         {
             ValidateBulk(client, topic, plc, payloadFormatter, variables);
-            return client.PublishMessage(plc.ObserveMany(variables).Select(values => (topic, payloadFormatter(values))));
+            return client.PublishMessage(BridgeMessages.Create(plc.ObserveMany(variables), topic, payloadFormatter));
         }
 
         /// <summary>Writes a bulk MQTT payload to multiple Allen-Bradley PLC variables.</summary>
@@ -66,7 +76,7 @@ public static class ABPlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="plc">The configured PLC connection.</param>
         /// <param name="payloadParser">Converts an MQTT payload into variable values.</param>
-        /// <param name="onError">A callback for payload conversion or PLC write failures.</param>
+        /// <param name="onError">Receives payload conversion failures and one failure for each variable that is not written, or <see langword="null"/> to trace them.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
         public IDisposable SubscribeABPlcTags(
             string topic,
@@ -76,7 +86,7 @@ public static class ABPlcBulkMqttExtensions
         {
             ValidateSubscribe(client, topic, plc, payloadParser);
             var observer = new ABPlcBulkWriteObserver(plc, payloadParser, onError);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -90,7 +100,7 @@ public static class ABPlcBulkMqttExtensions
             ABLogicalTagClient logicalTags,
             string tagName)
         {
-            var publishResults = client.PublishABLogicalTag(topic, logicalTags, tagName, ABPlcBulkPayloadFormatter.FormatLogicalTagValue);
+            var publishResults = client.PublishABLogicalTag(topic, logicalTags, tagName, LogicalValueFormatter);
             return publishResults;
         }
 
@@ -107,7 +117,7 @@ public static class ABPlcBulkMqttExtensions
             Func<LogicalTagValue, string> payloadFormatter)
         {
             ValidateLogical(client, topic, logicalTags, tagName, payloadFormatter);
-            return client.PublishMessage(logicalTags.Observe(tagName).Select(value => (topic, payloadFormatter(value))));
+            return client.PublishMessage(BridgeMessages.Create(logicalTags.Observe(tagName), topic, payloadFormatter));
         }
 
         /// <summary>Writes MQTT payloads to registered Allen-Bradley logical tags.</summary>
@@ -126,7 +136,7 @@ public static class ABPlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="logicalTags">The Allen-Bradley logical-tag client.</param>
         /// <param name="payloadParser">Converts MQTT payloads into logical-tag values.</param>
-        /// <param name="onError">A callback for payload conversion or logical-tag write failures.</param>
+        /// <param name="onError">Receives payload conversion failures and one failure for each logical tag that is not written, or <see langword="null"/> to trace them.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
         public IDisposable SubscribeABLogicalTags(
             string topic,
@@ -136,7 +146,7 @@ public static class ABPlcBulkMqttExtensions
         {
             ValidateLogicalSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new ABLogicalTagBulkWriteObserver(logicalTags, payloadParser, onError);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
     }
@@ -150,12 +160,16 @@ public static class ABPlcBulkMqttExtensions
         /// <param name="plc">The configured PLC connection.</param>
         /// <param name="variables">The PLC variables to observe in one bulk read.</param>
         /// <returns>The resilient MQTT publish results.</returns>
+        /// <remarks>
+        /// The payload is one JSON object in which NaN and infinite numbers are named literals. Trimmed and Native AOT
+        /// applications need the overload with a payload formatter for values of application-defined types.
+        /// </remarks>
         public IObservable<ApplicationMessageProcessedEventArgs> PublishABPlcTags(
             string topic,
             IABPlcRx plc,
             params string[] variables)
         {
-            var publishResults = client.PublishABPlcTags(topic, plc, SerializeValues, variables);
+            var publishResults = client.PublishABPlcTags(topic, plc, BulkValueFormatter, variables);
             return publishResults;
         }
 
@@ -172,7 +186,7 @@ public static class ABPlcBulkMqttExtensions
             params string[] variables)
         {
             ValidateBulk(client, topic, plc, payloadFormatter, variables);
-            return client.PublishMessage(plc.ObserveMany(variables).Select(values => (topic, payloadFormatter(values))));
+            return client.PublishMessage(BridgeMessages.Create(plc.ObserveMany(variables), topic, payloadFormatter));
         }
 
         /// <summary>Writes a bulk MQTT payload to multiple Allen-Bradley PLC variables.</summary>
@@ -191,7 +205,7 @@ public static class ABPlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="plc">The configured PLC connection.</param>
         /// <param name="payloadParser">Converts an MQTT payload into variable values.</param>
-        /// <param name="onError">A callback for payload conversion or PLC write failures.</param>
+        /// <param name="onError">Receives payload conversion failures and one failure for each variable that is not written, or <see langword="null"/> to trace them.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
         public IDisposable SubscribeABPlcTags(
             string topic,
@@ -201,7 +215,7 @@ public static class ABPlcBulkMqttExtensions
         {
             ValidateSubscribe(client, topic, plc, payloadParser);
             var observer = new ABPlcBulkWriteObserver(plc, payloadParser, onError);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -219,7 +233,7 @@ public static class ABPlcBulkMqttExtensions
             ArgumentException.ThrowIfNullOrWhiteSpace(topic);
             ArgumentNullException.ThrowIfNull(logicalTags);
             ArgumentException.ThrowIfNullOrWhiteSpace(tagName);
-            return client.PublishMessage(logicalTags.Observe(tagName).Select(value => (topic, ABPlcBulkPayloadFormatter.FormatLogicalTagValue(value))));
+            return client.PublishMessage(BridgeMessages.Create(logicalTags.Observe(tagName), topic, LogicalValueFormatter));
         }
 
         /// <summary>Publishes observed logical-tag values through the Allen-Bradley logical tag client.</summary>
@@ -235,7 +249,7 @@ public static class ABPlcBulkMqttExtensions
             Func<LogicalTagValue, string> payloadFormatter)
         {
             ValidateLogical(client, topic, logicalTags, tagName, payloadFormatter);
-            return client.PublishMessage(logicalTags.Observe(tagName).Select(value => (topic, payloadFormatter(value))));
+            return client.PublishMessage(BridgeMessages.Create(logicalTags.Observe(tagName), topic, payloadFormatter));
         }
 
         /// <summary>Writes MQTT payloads to registered Allen-Bradley logical tags.</summary>
@@ -254,7 +268,7 @@ public static class ABPlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="logicalTags">The Allen-Bradley logical-tag client.</param>
         /// <param name="payloadParser">Converts MQTT payloads into logical-tag values.</param>
-        /// <param name="onError">A callback for payload conversion or logical-tag write failures.</param>
+        /// <param name="onError">Receives payload conversion failures and one failure for each logical tag that is not written, or <see langword="null"/> to trace them.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
         public IDisposable SubscribeABLogicalTags(
             string topic,
@@ -264,7 +278,7 @@ public static class ABPlcBulkMqttExtensions
         {
             ValidateLogicalSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new ABLogicalTagBulkWriteObserver(logicalTags, payloadParser, onError);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
     }
@@ -278,6 +292,10 @@ public static class ABPlcBulkMqttExtensions
         /// <param name="plc">The configured PLC connection.</param>
         /// <param name="variables">The PLC variables to observe in one bulk read.</param>
         /// <returns>The MQTT publish results.</returns>
+        /// <remarks>
+        /// The payload is one JSON object in which NaN and infinite numbers are named literals. Trimmed and Native AOT
+        /// applications need the overload with a payload formatter for values of application-defined types.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientPublishResult> PublishABPlcTags(
             string topic,
@@ -316,7 +334,7 @@ public static class ABPlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="plc">The configured PLC connection.</param>
         /// <param name="payloadParser">Converts an MQTT payload into variable values.</param>
-        /// <param name="onError">A callback for payload conversion or PLC write failures.</param>
+        /// <param name="onError">Receives payload conversion failures and one failure for each variable that is not written, or <see langword="null"/> to trace them.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeABPlcTags(
@@ -369,7 +387,7 @@ public static class ABPlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="logicalTags">The Allen-Bradley logical-tag client.</param>
         /// <param name="payloadParser">Converts MQTT payloads into logical-tag values.</param>
-        /// <param name="onError">A callback for payload conversion or logical-tag write failures.</param>
+        /// <param name="onError">Receives payload conversion failures and one failure for each logical tag that is not written, or <see langword="null"/> to trace them.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeABLogicalTags(
@@ -389,6 +407,10 @@ public static class ABPlcBulkMqttExtensions
         /// <param name="plc">The configured PLC connection.</param>
         /// <param name="variables">The PLC variables to observe in one bulk read.</param>
         /// <returns>The resilient MQTT publish results.</returns>
+        /// <remarks>
+        /// The payload is one JSON object in which NaN and infinite numbers are named literals. Trimmed and Native AOT
+        /// applications need the overload with a payload formatter for values of application-defined types.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishABPlcTags(
             string topic,
@@ -427,7 +449,7 @@ public static class ABPlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="plc">The configured PLC connection.</param>
         /// <param name="payloadParser">Converts an MQTT payload into variable values.</param>
-        /// <param name="onError">A callback for payload conversion or PLC write failures.</param>
+        /// <param name="onError">Receives payload conversion failures and one failure for each variable that is not written, or <see langword="null"/> to trace them.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeABPlcTags(
@@ -480,7 +502,7 @@ public static class ABPlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="logicalTags">The Allen-Bradley logical-tag client.</param>
         /// <param name="payloadParser">Converts MQTT payloads into logical-tag values.</param>
-        /// <param name="onError">A callback for payload conversion or logical-tag write failures.</param>
+        /// <param name="onError">Receives payload conversion failures and one failure for each logical tag that is not written, or <see langword="null"/> to trace them.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeABLogicalTags(
@@ -490,13 +512,6 @@ public static class ABPlcBulkMqttExtensions
             Action<Exception>? onError) =>
             client.ToObservable().SubscribeABLogicalTags(topic, logicalTags, payloadParser, onError);
     }
-
-    /// <summary>Converts a dictionary payload to JSON.</summary>
-    /// <param name="values">The PLC values.</param>
-    /// <returns>The JSON payload.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string SerializeValues(IReadOnlyDictionary<string, object?> values) =>
-        System.Text.Json.JsonSerializer.Serialize(values);
 
     /// <summary>Validates bulk publish arguments.</summary>
     /// <typeparam name="TClient">The MQTT client type.</typeparam>
@@ -609,7 +624,30 @@ public static class ABPlcBulkMqttExtensions
         /// <inheritdoc/>
         protected override async Task WriteAsync(
             IReadOnlyDictionary<string, object?> value,
-            CancellationToken cancellationToken) => _ = await plc.WriteManyAsync(value, cancellationToken).ConfigureAwait(false);
+            CancellationToken cancellationToken)
+        {
+            var results = await plc.WriteManyAsync(value, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            var missing = new HashSet<string>(value.Keys, StringComparer.Ordinal);
+            foreach (var result in results)
+            {
+                var variable = result.Tag.Variable;
+                _ = missing.Remove(variable);
+                if (result.StatusCode == PlcTagStatus.StatusOK)
+                {
+                    continue;
+                }
+
+                var status = PlcTagStatus.DecodeError(result.StatusCode);
+                Errors.Report(new InvalidOperationException(
+                    $"The PLC rejected the write to variable '{variable}' with status {result.StatusCode} ({status})."));
+            }
+
+            foreach (var variable in missing)
+            {
+                Errors.Report(new InvalidOperationException($"The PLC connection has no variable '{variable}'."));
+            }
+        }
     }
 
     /// <summary>Serializes MQTT payloads into ordered Allen-Bradley logical-tag writes.</summary>
@@ -633,8 +671,12 @@ public static class ABPlcBulkMqttExtensions
         /// <inheritdoc/>
         protected override async Task WriteAsync(
             IReadOnlyCollection<LogicalTagValue> value,
-            CancellationToken cancellationToken) =>
-            _ = await logicalTags.WriteManyAsync(value, cancellationToken).ConfigureAwait(false);
+            CancellationToken cancellationToken)
+        {
+            var results = await logicalTags.WriteManyAsync(value, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            Errors.ReportFailedWrites(value, results);
+        }
     }
 
     /// <summary>Serializes MQTT writes without blocking the MQTT callback thread.</summary>
@@ -661,6 +703,9 @@ public static class ABPlcBulkMqttExtensions
         /// <summary>Stores whether this observer has been disposed.</summary>
         private bool _disposed;
 
+        /// <summary>Gets the reporter that receives write failures.</summary>
+        internal BridgeErrorReporter Errors { get; } = new(onError);
+
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Dispose() => Dispose(true);
@@ -675,7 +720,7 @@ public static class ABPlcBulkMqttExtensions
             ArgumentNullException.ThrowIfNull(error);
             try
             {
-                NotifyError(error);
+                Errors.Report(error);
             }
             finally
             {
@@ -688,6 +733,9 @@ public static class ABPlcBulkMqttExtensions
         {
             ArgumentNullException.ThrowIfNull(value);
             var payload = value.ApplicationMessage.ConvertPayloadToString();
+            var written = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task previous;
+            CancellationToken stopping;
             lock (_gate)
             {
                 if (_disposed)
@@ -695,8 +743,13 @@ public static class ABPlcBulkMqttExtensions
                     return;
                 }
 
-                _pendingWrite = WriteAfterAsync(_pendingWrite, payload, _stopping.Token);
+                previous = _pendingWrite;
+                _pendingWrite = written.Task;
+                stopping = _stopping.Token;
             }
+
+            // The write runs outside the lock, because the parser, the driver and the error callback may dispose this observer on another thread.
+            _ = WriteAfterAsync(previous, written, payload, stopping);
         }
 
         /// <summary>Attaches the MQTT subscription owned by this observer.</summary>
@@ -752,10 +805,11 @@ public static class ABPlcBulkMqttExtensions
 
         /// <summary>Runs one write after the previous queued write completes.</summary>
         /// <param name="previous">The previous queued write.</param>
+        /// <param name="written">Completes when this write has ended.</param>
         /// <param name="payload">The MQTT payload.</param>
         /// <param name="cancellationToken">The cancellation token.</param>
         /// <returns>A task representing the queued write.</returns>
-        private async Task WriteAfterAsync(Task previous, string payload, CancellationToken cancellationToken)
+        private async Task WriteAfterAsync(Task previous, TaskCompletionSource written, string payload, CancellationToken cancellationToken)
         {
             try
             {
@@ -768,21 +822,11 @@ public static class ABPlcBulkMqttExtensions
             }
             catch (Exception error)
             {
-                NotifyError(error);
+                Errors.Report(error);
             }
-        }
-
-        /// <summary>Invokes the error callback without re-entering write-failure handling.</summary>
-        /// <param name="error">The error to report.</param>
-        private void NotifyError(Exception error)
-        {
-            try
+            finally
             {
-                onError?.Invoke(error);
-            }
-            catch (Exception callbackError)
-            {
-                System.Diagnostics.Trace.TraceError(callbackError.ToString());
+                written.SetResult();
             }
         }
     }

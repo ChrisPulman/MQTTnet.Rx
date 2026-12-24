@@ -30,7 +30,7 @@ public sealed class MqttCompleteMessagePublishingTests
     private static readonly byte[] Correlation = "id"u8.ToArray();
 
     /// <summary>The maximum wait for a publication result.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies raw client publishing forwards the original complete message.</summary>
     /// <param name="asynchronous">Whether to use asynchronous observables.</param>

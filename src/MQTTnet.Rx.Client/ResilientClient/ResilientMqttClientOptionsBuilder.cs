@@ -52,10 +52,13 @@ public class ResilientMqttClientOptionsBuilder
     /// <param name="value">The time interval to wait before each automatic reconnection attempt. Must be a non-negative
     /// duration.</param>
     /// <returns>The current <see cref="ResilientMqttClientOptionsBuilder"/> instance for method chaining.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative.</exception>
     /// <remarks>Use this method to configure the reconnection backoff period for the MQTT client. Setting an
-    /// appropriate delay can help avoid rapid reconnection attempts in unstable network conditions.</remarks>
+    /// appropriate delay can help avoid rapid reconnection attempts in unstable network conditions. The client waits
+    /// 24 days at most.</remarks>
     public ResilientMqttClientOptionsBuilder WithAutoReconnectDelay(in TimeSpan value)
     {
+        ArgumentOutOfRangeException.ThrowIfLessThan(value, TimeSpan.Zero);
         _options.AutoReconnectDelay = value;
         return this;
     }
@@ -144,6 +147,82 @@ public class ResilientMqttClientOptionsBuilder
         _options.MaxTopicFiltersInSubscribeUnsubscribePackets = value;
         return this;
     }
+
+    /// <summary>Sets the interval at which the connection status is checked.</summary>
+    /// <param name="value">The interval. The client waits one millisecond at least and 24 days at most.</param>
+    /// <returns>The current builder.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative.</exception>
+    public ResilientMqttClientOptionsBuilder WithConnectionCheckInterval(in TimeSpan value)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(value, TimeSpan.Zero);
+        _options.ConnectionCheckInterval = value;
+        return this;
+    }
+
+    /// <summary>Sets the policy for the delay and number of reconnection attempts.</summary>
+    /// <param name="value">The policy.</param>
+    /// <returns>The current builder.</returns>
+    public ResilientMqttClientOptionsBuilder WithReconnectPolicy(MqttReconnectPolicy value)
+    {
+        _options.ReconnectPolicy = value;
+        return this;
+    }
+
+    /// <summary>Sets the delay before a message is sent again after a failed attempt.</summary>
+    /// <param name="value">The delay. The client waits 24 days at most.</param>
+    /// <returns>The current builder.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is negative.</exception>
+    public ResilientMqttClientOptionsBuilder WithPublishRetryDelay(in TimeSpan value)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(value, TimeSpan.Zero);
+        _options.PublishRetryDelay = value;
+        return this;
+    }
+
+    /// <summary>Sets the number of failed attempts after which a message is dropped.</summary>
+    /// <param name="value">The number of attempts, or 0 for no limit.</param>
+    /// <returns>The current builder.</returns>
+    public ResilientMqttClientOptionsBuilder WithMaxPublishAttempts(int value)
+    {
+        _options.MaxPublishAttempts = value;
+        return this;
+    }
+
+    /// <summary>Sets the decision to send a refused message again.</summary>
+    /// <param name="value">Returns <see langword="true"/> to send the message again.</param>
+    /// <returns>The current builder.</returns>
+    public ResilientMqttClientOptionsBuilder WithPublishRetryPolicy(Func<MqttClientPublishResult, bool> value)
+    {
+        _options.ShouldRetryPublish = value;
+        return this;
+    }
+
+    /// <summary>Sets the clock for reconnect delays, retry delays and message expiry.</summary>
+    /// <param name="value">The clock.</param>
+    /// <returns>The current builder.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> is <see langword="null"/>.</exception>
+    public ResilientMqttClientOptionsBuilder WithTimeProvider(TimeProvider value)
+    {
+        _options.TimeProvider = value ?? throw new ArgumentNullException(nameof(value));
+        return this;
+    }
+
+    /// <summary>Sets the decision to follow a server redirect.</summary>
+    /// <param name="value">Gets the redirect and the current client options. It returns the options for the other server, or
+    /// <see langword="null"/> to stay with the current one.</param>
+    /// <returns>The current builder.</returns>
+    public ResilientMqttClientOptionsBuilder WithServerRedirect(Func<MqttServerRedirect, MqttClientOptions, MqttClientOptions?> value)
+    {
+        _options.ServerRedirectHandler = value;
+        return this;
+    }
+
+    /// <summary>Stores the queue in a file that survives a restart of the process.</summary>
+    /// <param name="filePath">The path of the file. Give each client its own file.</param>
+    /// <returns>The current builder.</returns>
+    /// <exception cref="ArgumentException"><paramref name="filePath"/> is empty.</exception>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public ResilientMqttClientOptionsBuilder WithFileStorage(string filePath) => WithStorage(new FileResilientMqttClientStorage(filePath));
 
     /// <summary>Builds and returns a configured instance of the resilient MQTT client options.</summary>
     /// <returns>A <see cref="ResilientMqttClientOptions"/> instance containing the configured client options.</returns>

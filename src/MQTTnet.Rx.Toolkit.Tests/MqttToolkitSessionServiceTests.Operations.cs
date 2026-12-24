@@ -7,9 +7,12 @@ using System.Net;
 using System.Text;
 using MQTTnet.Packets;
 using MQTTnet.Protocol;
+using MQTTnet.Rx.Server;
 using MQTTnet.Rx.Toolkit.Models;
+using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
 using MQTTnet.Server;
+using ReactiveUI.Primitives;
 
 namespace MQTTnet.Rx.Toolkit.Tests;
 
@@ -23,7 +26,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     {
         const uint identifier = 37;
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
-        var port = GetAvailablePort();
+        var port = LoopbackPorts.Take();
         using var broker = CreateExternalBroker(port);
         var requested = new TaskCompletionSource<InterceptingSubscriptionEventArgs>(TaskCreationOptions.RunContinuationsAsynchronously);
         var packet = new TaskCompletionSource<MqttSubscribePacket>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -44,7 +47,7 @@ public sealed partial class MqttToolkitSessionServiceTests
         await broker.StartAsync();
         await using var service = new MqttToolkitSessionService();
         var logs = new ConcurrentQueue<MqttLogEntry>();
-        service.LogReceived += (_, log) => logs.Enqueue(log);
+        using var logSubscription = service.Log.SubscribePrimitives(logs.Enqueue);
         await service.ConnectAsync(CreateExternalOptions(port), timeout.Token);
         var subscription = new SubscriptionViewModel
         {
@@ -86,7 +89,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     public async Task SubscriptionOperationAsync_BrokerRejectsOperation_ReportsReasonAsync(bool unsubscribe)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
-        var port = GetAvailablePort();
+        var port = LoopbackPorts.Take();
         using var broker = CreateExternalBroker(port);
         broker.InterceptingSubscriptionAsync += static args =>
         {
@@ -103,7 +106,7 @@ public sealed partial class MqttToolkitSessionServiceTests
         await service.ConnectAsync(CreateExternalOptions(port), timeout.Token);
         var failure = await GetObservedExceptionAsync(unsubscribe
             ? service.UnsubscribeAsync(ReconnectTopic, timeout.Token)
-            : service.SubscribeAsync(new() { TopicFilter = ReconnectTopic }, timeout.Token));
+            : service.SubscribeAsync(ReconnectTopic, timeout.Token));
         await Assert.That(failure).IsTypeOf<InvalidOperationException>();
         await Assert.That(failure!.Message).Contains(ReconnectTopic);
         await Assert.That(failure.Message).Contains("NotAuthorized");
@@ -116,8 +119,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     /// <returns>The unstarted broker.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static MqttServer CreateExternalBroker(int port) => new MqttServerFactory().CreateMqttServer(
-        new MqttServerOptionsBuilder().WithDefaultEndpoint().WithDefaultEndpointBoundIPAddress(IPAddress.Loopback)
-            .WithDefaultEndpointBoundIPV6Address(IPAddress.IPv6Loopback).WithDefaultEndpointPort(port).Build());
+        new MqttServerOptionsBuilder().WithLoopbackEndpoint(port).Build());
 
     /// <summary>Creates options for an independently owned broker.</summary>
     /// <param name="port">The loopback port.</param>

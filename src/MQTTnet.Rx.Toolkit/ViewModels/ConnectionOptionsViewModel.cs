@@ -3,24 +3,36 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.ObjectModel;
-using System.Net;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Runtime.CompilerServices;
 using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
-using System.Text;
 using MQTTnet.Channel;
 using MQTTnet.Formatter;
 using MQTTnet.Protocol;
 using MQTTnet.Rx.Client;
 using MQTTnet.Rx.Toolkit.Models;
+using MQTTnet.Rx.Toolkit.Security;
 using ReactiveUI.SourceGenerators;
 
 namespace MQTTnet.Rx.Toolkit.ViewModels;
 
-/// <summary>Captures editable MQTT client connection options for the Toolkit.</summary>
+/// <summary>Stores the connection settings entered by the user and builds the MQTTnet client options from them.</summary>
 internal sealed partial class ConnectionOptionsViewModel : ViewModelBase, IDisposable
 {
+    /// <summary>The initial MQTT 5 receive maximum.</summary>
+    private const ushort DefaultReceiveMaximum = 100;
+
+    /// <summary>The initial MQTT 5 topic alias maximum.</summary>
+    private const ushort DefaultTopicAliasMaximum = 32;
+
+    /// <summary>The initial MQTT 5 maximum packet size.</summary>
+    private const uint DefaultMaximumPacketSize = 1_048_576;
+
+    /// <summary>The initial TLS application protocol.</summary>
+    private const string DefaultApplicationProtocol = "mqtt";
+
     /// <summary>Stores the default certificate source choices exposed without injected providers.</summary>
     private static readonly ClientCertificateSource[] DefaultClientCertificateSources =
     [
@@ -77,8 +89,17 @@ internal sealed partial class ConnectionOptionsViewModel : ViewModelBase, IDispo
     /// <summary>Stores a modern TLS protocol combination not returned by enum value enumeration.</summary>
     private static readonly SslProtocols ModernTlsProtocolCombination = Enum.Parse<SslProtocols>("Tls12, Tls13");
 
-    /// <summary>Stores loaded client certificates owned by this options view model.</summary>
-    private readonly List<X509Certificate2> _ownedCertificates = [];
+    /// <summary>The delay before the first automatic reconnect.</summary>
+    private static readonly TimeSpan FirstReconnectDelay = TimeSpan.FromSeconds(1);
+
+    /// <summary>The longest delay between automatic reconnects.</summary>
+    private static readonly TimeSpan LongestReconnectDelay = TimeSpan.FromSeconds(30);
+
+    /// <summary>Stores the certificates loaded for options that this view model owns.</summary>
+    private readonly CertificateSet _certificates = new();
+
+    /// <summary>Stores the clock used for certificate searches by time.</summary>
+    private readonly TimeProvider _timeProvider;
 
     /// <summary>Stores the MQTT client identifier.</summary>
     [Reactive]
@@ -224,9 +245,9 @@ internal sealed partial class ConnectionOptionsViewModel : ViewModelBase, IDispo
     [Reactive]
     private string _trustChainCertificatePaths = string.Empty;
 
-    /// <summary>Stores semicolon-separated TLS application protocols.</summary>
+    /// <summary>Stores TLS application protocols.</summary>
     [Reactive]
-    private string _tlsApplicationProtocols = "mqtt";
+    private string _tlsApplicationProtocols = DefaultApplicationProtocol;
 
     /// <summary>Stores the TLS encryption policy.</summary>
     [Reactive]
@@ -234,15 +255,15 @@ internal sealed partial class ConnectionOptionsViewModel : ViewModelBase, IDispo
 
     /// <summary>Stores the MQTT 5 receive maximum.</summary>
     [Reactive]
-    private ushort _receiveMaximum = 100;
+    private ushort _receiveMaximum = DefaultReceiveMaximum;
 
     /// <summary>Stores the MQTT 5 topic alias maximum.</summary>
     [Reactive]
-    private ushort _topicAliasMaximum = 32;
+    private ushort _topicAliasMaximum = DefaultTopicAliasMaximum;
 
     /// <summary>Stores the MQTT 5 maximum packet size.</summary>
     [Reactive]
-    private uint _maximumPacketSize = 1_048_576;
+    private uint _maximumPacketSize = DefaultMaximumPacketSize;
 
     /// <summary>Stores whether problem information should be requested.</summary>
     [Reactive]
@@ -396,7 +417,7 @@ internal sealed partial class ConnectionOptionsViewModel : ViewModelBase, IDispo
     [Reactive]
     private string _webSocketProxyBypassList = string.Empty;
 
-    /// <summary>Stores WebSocket cookies as name=value lines.</summary>
+    /// <summary>Stores WebSocket cookies as name=value items.</summary>
     [Reactive]
     private string _webSocketCookies = string.Empty;
 
@@ -423,6 +444,14 @@ internal sealed partial class ConnectionOptionsViewModel : ViewModelBase, IDispo
     /// <summary>Stores whether the embedded broker should start with the client connection.</summary>
     [Reactive]
     private bool _startEmbeddedServer = true;
+
+    /// <summary>Stores whether a lost connection is restored automatically.</summary>
+    [Reactive]
+    private bool _reconnectAutomatically = true;
+
+    /// <summary>Stores whether the entered topic filter is requested after each connect.</summary>
+    [Reactive]
+    private bool _subscribeOnConnect = true;
 
     /// <summary>Stores the embedded broker TCP port.</summary>
     [Reactive]
@@ -476,6 +505,16 @@ internal sealed partial class ConnectionOptionsViewModel : ViewModelBase, IDispo
     [Reactive]
     private uint _willDelaySeconds;
 
+    /// <summary>Initializes a new instance of the <see cref="ConnectionOptionsViewModel"/> class.</summary>
+    public ConnectionOptionsViewModel()
+        : this(TimeProvider.System)
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="ConnectionOptionsViewModel"/> class.</summary>
+    /// <param name="timeProvider">The clock used for certificate searches by time.</param>
+    internal ConnectionOptionsViewModel(TimeProvider timeProvider) => _timeProvider = timeProvider;
+
     /// <summary>Gets editable MQTT user properties for the connection.</summary>
     public ObservableCollection<UserPropertyViewModel> UserProperties { get; } = [];
 
@@ -491,7 +530,11 @@ internal sealed partial class ConnectionOptionsViewModel : ViewModelBase, IDispo
 
     /// <summary>Gets selectable MQTT protocol versions.</summary>
     public IReadOnlyList<MqttProtocolVersion> ProtocolVersions { get; } =
-        Enum.GetValues<MqttProtocolVersion>();
+    [
+        MqttProtocolVersion.V500,
+        MqttProtocolVersion.V311,
+        MqttProtocolVersion.V310,
+    ];
 
     /// <summary>Gets selectable TCP address families.</summary>
     public IReadOnlyList<AddressFamily> AddressFamilies { get; } =
@@ -600,32 +643,44 @@ internal sealed partial class ConnectionOptionsViewModel : ViewModelBase, IDispo
     internal IMqttEnhancedAuthenticationHandler? EnhancedAuthenticationHandler { get; set; }
 
     /// <inheritdoc/>
-    public void Dispose()
-    {
-        foreach (var certificate in _ownedCertificates)
-        {
-            certificate.Dispose();
-        }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Dispose() => _certificates.Dispose();
 
-        _ownedCertificates.Clear();
+    /// <summary>Builds the client options. Their certificates stay valid until this view model is disposed.</summary>
+    /// <returns>The MQTTnet client options.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal MqttClientOptions BuildClientOptions() => Build(_certificates);
+
+    /// <summary>Builds a connection request that owns its certificates.</summary>
+    /// <returns>The request for <see cref="IToolkitSession.ConnectAsync"/>, which releases the certificates with the connection.</returns>
+    internal ConnectRequest BuildConnectRequest()
+    {
+        var certificates = new CertificateSet();
+        try
+        {
+            var policy = ReconnectAutomatically
+                ? MqttReconnectPolicy.Exponential(FirstReconnectDelay, LongestReconnectDelay, 0)
+                : null;
+            return new(Build(certificates), policy) { Resources = certificates };
+        }
+        catch
+        {
+            certificates.Dispose();
+            throw;
+        }
     }
 
-    /// <summary>Builds the MQTTnet client options represented by this view model.</summary>
+    /// <summary>Builds the client options.</summary>
+    /// <param name="certificates">Receives the loaded certificates.</param>
     /// <returns>The MQTTnet client options.</returns>
-    internal MqttClientOptions BuildClientOptions()
+    private MqttClientOptions Build(CertificateSet certificates)
     {
         var builder = new MqttClientOptionsBuilder()
             .WithClientId(ClientId)
             .WithProtocolVersion(ProtocolVersion)
             .WithCleanStart(CleanStart)
-            .WithSessionExpiryInterval(SessionExpirySeconds)
             .WithKeepAlivePeriod(TimeSpan.FromSeconds(Math.Max(0, KeepAliveSeconds)))
             .WithTimeout(TimeSpan.FromSeconds(Math.Max(1, TimeoutSeconds)))
-            .WithReceiveMaximum(ReceiveMaximum)
-            .WithTopicAliasMaximum(TopicAliasMaximum)
-            .WithMaximumPacketSize(MaximumPacketSize)
-            .WithRequestProblemInformation(RequestProblemInformation)
-            .WithRequestResponseInformation(RequestResponseInformation)
             .WithTryPrivate(TryPrivate);
 
         if (DisablePacketFragmentation)
@@ -634,12 +689,20 @@ internal sealed partial class ConnectionOptionsViewModel : ViewModelBase, IDispo
         }
 
         ConfigureTransport(builder);
-        ConfigureStreamProvider(builder);
+        if (StreamProvider is not null)
+        {
+            _ = builder.WithStreamProvider(StreamProvider);
+        }
+
         ConfigureCredentials(builder);
-        ConfigureEnhancedAuthentication(builder);
-        ConfigureTls(builder);
+        ConfigureTls(builder, certificates);
         ConfigureWill(builder);
-        ConfigureUserProperties(builder);
+        if (SupportsMqtt5)
+        {
+            ConfigureMqtt5(builder);
+            ConfigureEnhancedAuthentication(builder);
+        }
+
         ClientOptionsConfigurator?.Invoke(builder);
         var options = builder.Build();
         ConfigureBuiltTcpOptions(options);
@@ -647,573 +710,5 @@ internal sealed partial class ConnectionOptionsViewModel : ViewModelBase, IDispo
         options.WriterBufferSize = WriterBufferSize;
         options.WriterBufferSizeMax = WriterBufferSizeMax;
         return options;
-    }
-
-    /// <summary>Parses key-colon-value header text into request headers.</summary>
-    /// <param name="value">The UI header text to parse.</param>
-    /// <returns>The parsed request headers.</returns>
-    private static Dictionary<string, string> ParseHeaders(string value)
-    {
-        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var line in value.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            var separator = line.IndexOf(':', StringComparison.Ordinal);
-            if (separator <= 0)
-            {
-                continue;
-            }
-
-            result[line[..separator].Trim()] = line[(separator + 1)..].Trim();
-        }
-
-        return result;
-    }
-
-    /// <summary>Splits semicolon, comma, or newline separated UI text.</summary>
-    /// <param name="value">The UI text to split.</param>
-    /// <returns>The non-empty trimmed values.</returns>
-    private static List<string> SplitList(string value)
-    {
-        var result = new List<string>();
-        foreach (var item in value.Split([';', ',', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            result.Add(item);
-        }
-
-        return result;
-    }
-
-    /// <summary>Normalizes an X509 thumbprint for comparison.</summary>
-    /// <param name="thumbprint">The thumbprint to normalize.</param>
-    /// <returns>The normalized thumbprint.</returns>
-    private static string NormalizeThumbprint(string? thumbprint) =>
-        string.IsNullOrWhiteSpace(thumbprint)
-            ? string.Empty
-            : thumbprint.Replace(" ", string.Empty, StringComparison.Ordinal);
-
-    /// <summary>Parses name-value WebSocket cookies using the WebSocket endpoint URI.</summary>
-    /// <param name="value">The cookie text.</param>
-    /// <param name="uri">The WebSocket URI.</param>
-    /// <returns>The parsed cookie container.</returns>
-    private static CookieContainer ParseCookies(string value, Uri uri)
-    {
-        var container = new CookieContainer();
-        foreach (var line in value.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            var separator = line.IndexOf('=', StringComparison.Ordinal);
-            if (separator <= 0)
-            {
-                continue;
-            }
-
-            container.Add(uri, new Cookie(line[..separator].Trim(), line[(separator + 1)..].Trim()));
-        }
-
-        return container;
-    }
-
-    /// <summary>Configures a custom MQTT stream provider when one is supplied through composition.</summary>
-    /// <param name="builder">The MQTT client options builder to configure.</param>
-    private void ConfigureStreamProvider(MqttClientOptionsBuilder builder)
-    {
-        if (StreamProvider is not null)
-        {
-            _ = builder.WithStreamProvider(StreamProvider);
-        }
-    }
-
-    /// <summary>Configures transport-specific MQTT client options.</summary>
-    /// <param name="builder">The MQTT client options builder to configure.</param>
-    private void ConfigureTransport(MqttClientOptionsBuilder builder)
-    {
-        if (TransportMode == MqttTransportMode.Tcp)
-        {
-            ConfigureTcpTransport(builder);
-            return;
-        }
-
-        if (TransportMode == MqttTransportMode.WebSocket)
-        {
-            ConfigureWebSocketTransport(builder);
-            return;
-        }
-
-        if (TransportMode == MqttTransportMode.Uri)
-        {
-            _ = builder.WithConnectionUri(new Uri(ConnectionUri));
-            return;
-        }
-
-        _ = builder.WithTcpServer(Host, Port);
-    }
-
-    /// <summary>Configures MQTT username and password credentials.</summary>
-    /// <param name="builder">The MQTT client options builder to configure.</param>
-    private void ConfigureCredentials(MqttClientOptionsBuilder builder)
-    {
-        if (UseCredentials || Username.Length != 0 || Password.Length != 0)
-        {
-            _ = builder.WithCredentials(Username, MqttPayloadEncoding.BuildBytes(Password, PasswordFormat));
-        }
-    }
-
-    /// <summary>Configures enhanced authentication data.</summary>
-    /// <param name="builder">The MQTT client options builder to configure.</param>
-    private void ConfigureEnhancedAuthentication(MqttClientOptionsBuilder builder)
-    {
-        if (EnhancedAuthenticationHandler is not null)
-        {
-            _ = builder.WithEnhancedAuthenticationHandler(EnhancedAuthenticationHandler);
-            return;
-        }
-
-        if (EnhancedAuthenticationSteps.Count > 0)
-        {
-            _ = builder.WithEnhancedAuthenticationHandler(new ScriptedEnhancedAuthenticationHandler(EnhancedAuthenticationSteps));
-            return;
-        }
-
-        if (!string.IsNullOrWhiteSpace(EnhancedAuthenticationMethod))
-        {
-            _ = builder.WithEnhancedAuthentication(
-                EnhancedAuthenticationMethod,
-                MqttPayloadEncoding.BuildBytes(EnhancedAuthenticationData, EnhancedAuthenticationDataFormat));
-        }
-    }
-
-    /// <summary>Configures TCP transport options.</summary>
-    /// <param name="builder">The MQTT client options builder to configure.</param>
-    private void ConfigureTcpTransport(MqttClientOptionsBuilder builder) => _ = builder.WithTcpServer(Host, Port);
-
-    /// <summary>Configures advanced TCP channel options after the MQTTnet builder creates the endpoint.</summary>
-    /// <param name="options">The built MQTT client options to adjust.</param>
-    private void ConfigureBuiltTcpOptions(MqttClientOptions options)
-    {
-        if (TransportMode != MqttTransportMode.Tcp || options.ChannelOptions is not MqttClientTcpOptions tcpOptions)
-        {
-            return;
-        }
-
-        if (IPAddress.TryParse(Host, out var address))
-        {
-            tcpOptions.RemoteEndpoint = new IPEndPoint(address, Port);
-            tcpOptions.AddressFamily = address.AddressFamily;
-        }
-        else
-        {
-            var addressFamily = GetTcpAddressFamily();
-            tcpOptions.RemoteEndpoint = new DnsEndPoint(Host, Port, addressFamily);
-            tcpOptions.AddressFamily = addressFamily;
-        }
-
-        if (TcpAddressFamily != AddressFamily.Unspecified)
-        {
-            tcpOptions.AddressFamily = TcpAddressFamily;
-        }
-
-        tcpOptions.ProtocolType = TcpProtocolType;
-        tcpOptions.NoDelay = TcpNoDelay;
-        tcpOptions.BufferSize = TcpBufferSize;
-        if (TcpUseLinger)
-        {
-            tcpOptions.LingerState = new(TcpLingerEnabled, TcpLingerTimeSeconds);
-        }
-
-        if (tcpOptions.AddressFamily == AddressFamily.InterNetworkV6)
-        {
-            tcpOptions.DualMode = TcpDualMode;
-        }
-
-        if (!string.IsNullOrWhiteSpace(TcpLocalAddress))
-        {
-            tcpOptions.LocalEndpoint = new IPEndPoint(IPAddress.Parse(TcpLocalAddress), TcpLocalPort);
-        }
-    }
-
-    /// <summary>Gets a concrete TCP address family for DNS endpoints.</summary>
-    /// <returns>The configured TCP address family, or IPv4 when no explicit family is selected.</returns>
-    private AddressFamily GetTcpAddressFamily() =>
-        TcpAddressFamily == AddressFamily.Unspecified ? AddressFamily.InterNetwork : TcpAddressFamily;
-
-    /// <summary>Configures TLS transport options.</summary>
-    /// <param name="builder">The MQTT client options builder to configure.</param>
-    private void ConfigureTls(MqttClientOptionsBuilder builder)
-    {
-        if (!UseTls)
-        {
-            return;
-        }
-
-        _ = builder.WithTlsOptions(options =>
-        {
-            _ = options
-                .UseTls()
-                .WithSslProtocols(SslProtocols)
-                .WithAllowUntrustedCertificates(AllowUntrustedCertificates)
-                .WithIgnoreCertificateChainErrors(IgnoreCertificateChainErrors)
-                .WithIgnoreCertificateRevocationErrors(IgnoreCertificateRevocationErrors)
-                .WithAllowRenegotiation(AllowTlsRenegotiation)
-                .WithRevocationMode(RevocationMode);
-
-            _ = options.WithCipherSuitesPolicy(EncryptionPolicy);
-            AddApplicationProtocols(options);
-            AddTrustChain(options);
-            ConfigureCertificateValidation(options);
-            ConfigureCertificateSelection(options);
-            ConfigureClientCertificates(options);
-            TlsOptionsConfigurator?.Invoke(options);
-
-            if (!string.IsNullOrWhiteSpace(TlsTargetHost))
-            {
-                _ = options.WithTargetHost(TlsTargetHost);
-            }
-        });
-    }
-
-    /// <summary>Configures the MQTT will message options.</summary>
-    /// <param name="builder">The MQTT client options builder to configure.</param>
-    private void ConfigureWill(MqttClientOptionsBuilder builder)
-    {
-        if (WillTopic.Length == 0)
-        {
-            return;
-        }
-
-        _ = builder
-            .WithWillTopic(WillTopic)
-            .WithWillPayload(MqttPayloadEncoding.BuildBytes(WillPayload, WillPayloadFormat))
-            .WithWillRetain(WillRetain)
-            .WithWillDelayInterval(WillDelaySeconds)
-            .WithWillQualityOfServiceLevel(WillQualityOfService)
-            .WithWillPayloadFormatIndicator(WillPayloadFormatIndicator)
-            .WithWillMessageExpiryInterval(WillMessageExpirySeconds);
-
-        if (!string.IsNullOrWhiteSpace(WillContentType))
-        {
-            _ = builder.WithWillContentType(WillContentType);
-        }
-
-        if (!string.IsNullOrWhiteSpace(WillResponseTopic))
-        {
-            _ = builder.WithWillResponseTopic(WillResponseTopic);
-        }
-
-        if (!string.IsNullOrWhiteSpace(WillCorrelationData))
-        {
-            _ = builder.WithWillCorrelationData(MqttPayloadEncoding.BuildBytes(WillCorrelationData, WillCorrelationDataFormat));
-        }
-
-        foreach (var property in WillUserProperties)
-        {
-            if (property.IsValid)
-            {
-                _ = builder.WithWillUserProperty(property.Name, Encoding.UTF8.GetBytes(property.Value).AsMemory());
-            }
-        }
-    }
-
-    /// <summary>Configures MQTT user properties for the connection.</summary>
-    /// <param name="builder">The MQTT client options builder to configure.</param>
-    private void ConfigureUserProperties(MqttClientOptionsBuilder builder)
-    {
-        foreach (var property in UserProperties)
-        {
-            if (property.IsValid)
-            {
-                _ = builder.WithUserProperty(property.Name, Encoding.UTF8.GetBytes(property.Value).AsMemory());
-            }
-        }
-    }
-
-    /// <summary>Configures TLS certificate selection behavior.</summary>
-    /// <param name="options">The TLS options to configure.</param>
-    /// <exception cref="InvalidOperationException">Thrown when <c>string.IsNullOrWhiteSpace(SelectedClientCertificateThumbprint)</c>.</exception>
-    private void ConfigureCertificateSelection(MqttClientTlsOptionsBuilder options)
-    {
-        if (CertificateSelectionMode == CertificateSelectionMode.Callback && CertificateSelectionHandler is not null)
-        {
-            _ = options.WithCertificateSelectionHandler(CertificateSelectionHandler);
-            return;
-        }
-
-        if (CertificateSelectionMode == CertificateSelectionMode.First)
-        {
-            _ = options.WithCertificateSelectionHandler(static args => ConnectionOptionHelpers.SelectFirstCertificate(args.LocalCertificates));
-            return;
-        }
-
-        if (CertificateSelectionMode == CertificateSelectionMode.Thumbprint)
-        {
-            if (string.IsNullOrWhiteSpace(SelectedClientCertificateThumbprint))
-            {
-                throw new InvalidOperationException("Client certificate thumbprint selection requires a thumbprint.");
-            }
-
-            _ = options.WithCertificateSelectionHandler(args => SelectCertificateByThumbprint(args.LocalCertificates));
-        }
-    }
-
-    /// <summary>Configures TLS certificate validation behavior.</summary>
-    /// <param name="options">The TLS options to configure.</param>
-    /// <exception cref="InvalidOperationException">Thrown when <c>string.IsNullOrWhiteSpace(PinnedServerCertificateThumbprint)</c>.</exception>
-    private void ConfigureCertificateValidation(MqttClientTlsOptionsBuilder options)
-    {
-        if (CertificateValidationMode == CertificateValidationMode.AllowAll)
-        {
-            _ = options.WithCertificateValidationHandler(static _ => true);
-            return;
-        }
-
-        if (CertificateValidationMode == CertificateValidationMode.PinnedThumbprint)
-        {
-            if (string.IsNullOrWhiteSpace(PinnedServerCertificateThumbprint))
-            {
-                throw new InvalidOperationException("Pinned server certificate validation requires a thumbprint.");
-            }
-
-            _ = options.WithCertificateValidationHandler(IsPinnedServerCertificate);
-            return;
-        }
-
-        if (CertificateValidationMode == CertificateValidationMode.RejectAll)
-        {
-            _ = options.WithCertificateValidationHandler(static _ => false);
-            return;
-        }
-
-        if (CertificateValidationMode == CertificateValidationMode.Callback && CertificateValidationHandler is not null)
-        {
-            _ = options.WithCertificateValidationHandler(CertificateValidationHandler);
-        }
-    }
-
-    /// <summary>Configures TLS client certificate loading.</summary>
-    /// <param name="options">The TLS options to configure.</param>
-    private void ConfigureClientCertificates(MqttClientTlsOptionsBuilder options)
-    {
-        if (ClientCertificateSource == ClientCertificateSource.Provider && ClientCertificateProvider is not null)
-        {
-            _ = options.WithClientCertificatesProvider(new DelegateMqttClientCertificatesProvider(ClientCertificateProvider));
-            return;
-        }
-
-        var certificates = ClientCertificateSource switch
-        {
-            ClientCertificateSource.File => LoadFileCertificates(),
-            ClientCertificateSource.Store => LoadStoreCertificates(),
-            _ => [],
-        };
-        if (certificates.Count > 0)
-        {
-            _ = options.WithClientCertificates(certificates);
-        }
-    }
-
-    /// <summary>Loads configured PKCS12 client certificate files.</summary>
-    /// <returns>The loaded client certificates.</returns>
-    private X509Certificate2Collection LoadFileCertificates()
-    {
-        var certificates = new X509Certificate2Collection();
-        if (string.IsNullOrWhiteSpace(ClientCertificatePath))
-        {
-            return certificates;
-        }
-
-        var certificate = string.IsNullOrEmpty(ClientCertificatePassword)
-            ? X509CertificateLoader.LoadPkcs12FromFile(ClientCertificatePath, null)
-            : X509CertificateLoader.LoadPkcs12FromFile(ClientCertificatePath, ClientCertificatePassword);
-        _ownedCertificates.Add(certificate);
-        _ = certificates.Add(certificate);
-        return certificates;
-    }
-
-    /// <summary>Loads configured client certificates from an operating-system store.</summary>
-    /// <returns>The loaded client certificates.</returns>
-    private X509Certificate2Collection LoadStoreCertificates()
-    {
-        using var store = new X509Store(ClientCertificateStoreName, ClientCertificateStoreLocation);
-        store.Open(OpenFlags.ReadOnly);
-        var certificates = store.Certificates.Find(ClientCertificateFindType, ClientCertificateFindValue, !ClientCertificateAllowInvalid);
-        foreach (var certificate in certificates)
-        {
-            _ownedCertificates.Add(certificate);
-        }
-
-        return certificates;
-    }
-
-    /// <summary>Adds TLS application protocols to the TLS options.</summary>
-    /// <param name="options">The TLS options to configure.</param>
-    private void AddApplicationProtocols(MqttClientTlsOptionsBuilder options)
-    {
-        var protocols = new List<SslApplicationProtocol>();
-        foreach (var protocol in SplitList(TlsApplicationProtocols))
-        {
-            protocols.Add(new(protocol));
-        }
-
-        if (protocols.Count > 0)
-        {
-            _ = options.WithApplicationProtocols(protocols);
-        }
-    }
-
-    /// <summary>Adds custom trust chain certificates to the TLS options.</summary>
-    /// <param name="options">The TLS options to configure.</param>
-    private void AddTrustChain(MqttClientTlsOptionsBuilder options)
-    {
-        var certificatePaths = SplitList(TrustChainCertificatePaths);
-        if (certificatePaths.Count == 0)
-        {
-            return;
-        }
-
-        var certificates = new X509Certificate2Collection();
-        foreach (var path in certificatePaths)
-        {
-            var certificate = X509CertificateLoader.LoadCertificateFromFile(path);
-            _ownedCertificates.Add(certificate);
-            _ = certificates.Add(certificate);
-        }
-
-        _ = options.WithTrustChain(certificates);
-    }
-
-    /// <summary>Validates a server certificate against the pinned thumbprint.</summary>
-    /// <param name="args">The certificate validation event arguments.</param>
-    /// <returns><see langword="true"/> when the server certificate matches the configured pin.</returns>
-    private bool IsPinnedServerCertificate(MqttClientCertificateValidationEventArgs args) =>
-        args.Certificate is X509Certificate2 certificate
-        && string.Equals(
-            NormalizeThumbprint(certificate.Thumbprint),
-            NormalizeThumbprint(PinnedServerCertificateThumbprint),
-            StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>Selects a local certificate by configured thumbprint.</summary>
-    /// <param name="certificates">The available local certificates.</param>
-    /// <returns>The selected certificate.</returns>
-    /// <exception cref="InvalidOperationException">No certificate matches the configured thumbprint.</exception>
-    private X509Certificate SelectCertificateByThumbprint(X509CertificateCollection certificates)
-    {
-        foreach (var certificate in certificates)
-        {
-            if (certificate is X509Certificate2 certificate2
-                && string.Equals(
-                    NormalizeThumbprint(certificate2.Thumbprint),
-                    NormalizeThumbprint(SelectedClientCertificateThumbprint),
-                    StringComparison.OrdinalIgnoreCase))
-            {
-                return certificate;
-            }
-        }
-
-        throw new InvalidOperationException("No local client certificate matched the selected thumbprint.");
-    }
-
-    /// <summary>Configures WebSocket transport options.</summary>
-    /// <param name="builder">The MQTT client options builder to configure.</param>
-    private void ConfigureWebSocketTransport(MqttClientOptionsBuilder builder) => _ = builder.WithWebSocketServer(options =>
-        {
-            _ = options
-                .WithUri(WebSocketUri)
-                .WithKeepAliveInterval(TimeSpan.FromSeconds(Math.Max(0, WebSocketKeepAliveSeconds)))
-                .WithUseDefaultCredentials(WebSocketUseDefaultCredentials);
-
-            ConfigureWebSocketCredentials(options);
-            ConfigureWebSocketMetadata(options);
-            ConfigureWebSocketProxy(options);
-            ConfigureWebSocketCookies(options);
-            ConfigureWebSocketDeflate(options);
-            WebSocketOptionsConfigurator?.Invoke(options);
-        });
-
-    /// <summary>Configures WebSocket endpoint credentials.</summary>
-    /// <param name="options">The WebSocket options to configure.</param>
-    private void ConfigureWebSocketCredentials(MqttClientWebSocketOptionsBuilder options)
-    {
-        if (string.IsNullOrWhiteSpace(WebSocketCredentialUsername))
-        {
-            return;
-        }
-
-        _ = options.WithCookieContainer(new NetworkCredential(
-            WebSocketCredentialUsername,
-            WebSocketCredentialPassword,
-            WebSocketCredentialDomain));
-    }
-
-    /// <summary>Configures WebSocket headers and subprotocol metadata.</summary>
-    /// <param name="options">The WebSocket options to configure.</param>
-    private void ConfigureWebSocketMetadata(MqttClientWebSocketOptionsBuilder options)
-    {
-        var subProtocols = SplitList(WebSocketSubProtocols);
-        if (subProtocols.Count > 0)
-        {
-            _ = options.WithSubProtocols(subProtocols);
-        }
-
-        var headers = ParseHeaders(WebSocketHeaders);
-        if (headers.Count > 0)
-        {
-            _ = options.WithRequestHeaders(headers);
-        }
-    }
-
-    /// <summary>Configures WebSocket cookies.</summary>
-    /// <param name="options">The WebSocket options to configure.</param>
-    private void ConfigureWebSocketCookies(MqttClientWebSocketOptionsBuilder options)
-    {
-        var cookies = ParseCookies(WebSocketCookies, new(WebSocketUri));
-        if (cookies.Count > 0)
-        {
-            _ = options.WithCookieContainer(cookies);
-        }
-    }
-
-    /// <summary>Configures WebSocket deflate options.</summary>
-    /// <param name="options">The WebSocket options to configure.</param>
-    private void ConfigureWebSocketDeflate(MqttClientWebSocketOptionsBuilder options)
-    {
-        if (!UseWebSocketDeflate)
-        {
-            return;
-        }
-
-        ConnectionOptionHelpers.ValidateWebSocketDeflateWindowBits(WebSocketDeflateClientMaxWindowBits, nameof(WebSocketDeflateClientMaxWindowBits));
-        ConnectionOptionHelpers.ValidateWebSocketDeflateWindowBits(WebSocketDeflateServerMaxWindowBits, nameof(WebSocketDeflateServerMaxWindowBits));
-        _ = options.WithDangerousDeflateOptions(new()
-        {
-            ClientContextTakeover = WebSocketDeflateClientContextTakeover,
-            ClientMaxWindowBits = WebSocketDeflateClientMaxWindowBits,
-            ServerContextTakeover = WebSocketDeflateServerContextTakeover,
-            ServerMaxWindowBits = WebSocketDeflateServerMaxWindowBits,
-        });
-    }
-
-    /// <summary>Configures WebSocket proxy options.</summary>
-    /// <param name="options">The WebSocket options to configure.</param>
-    private void ConfigureWebSocketProxy(MqttClientWebSocketOptionsBuilder options)
-    {
-        if (string.IsNullOrWhiteSpace(WebSocketProxyAddress))
-        {
-            return;
-        }
-
-        _ = options.WithProxyOptions(proxy =>
-        {
-            _ = proxy
-                .WithAddress(WebSocketProxyAddress)
-                .WithUsername(WebSocketProxyUsername)
-                .WithPassword(WebSocketProxyPassword)
-                .WithDomain(WebSocketProxyDomain)
-                .WithBypassOnLocal(WebSocketProxyBypassOnLocal)
-                .WithUseDefaultCredentials(WebSocketProxyUseDefaultCredentials);
-
-            var bypassList = SplitList(WebSocketProxyBypassList);
-            if (bypassList.Count > 0)
-            {
-                _ = proxy.WithBypassList(bypassList);
-            }
-        });
     }
 }

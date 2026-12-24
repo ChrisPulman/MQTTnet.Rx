@@ -4,6 +4,7 @@
     <TargetFrameworks>$(MQTTnetRxTargetFrameworks)</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <IsAotCompatible>true</IsAotCompatible>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
 
@@ -11,6 +12,8 @@
     <PackageReference Include="IoT-Driver.MitsubishiRx" />
     <PackageReference Include="ReactiveUI.Primitives" />
     <PackageReference Include="ReactiveUI.Primitives.Async" />
+    <!-- The driver floors YamlDotNet at 18.1.1 (GHSA-r5w3-c3gf-w53h); a direct reference ships the patched version to consumers. -->
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
   <ItemGroup>

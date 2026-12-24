@@ -1,0 +1,55 @@
+// Copyright (c) 2019-2026 Chris Pulman and contributors. All rights reserved.
+// Chris Pulman and contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using MQTTnet.Exceptions;
+using ReactiveUI.Primitives.Disposables;
+
+#if REACTIVE_SHIM
+namespace MQTTnet.Rx.Client.Reactive;
+#else
+namespace MQTTnet.Rx.Client;
+#endif
+
+/// <summary>Connects topic hubs to an MQTT client.</summary>
+/// <param name="client">The MQTT client.</param>
+internal sealed class RawTopicSubscriptionClient(IMqttClient client) : ITopicSubscriptionClient
+{
+    /// <summary>Restores the topics of messages that carry only an alias.</summary>
+    private readonly TopicAliasResolver _aliases = TopicAliasResolver.For(client);
+
+    /// <inheritdoc/>
+    public IDisposable Attach(Action<MqttApplicationMessageReceivedEventArgs> onMessage, Action<bool> onConnected)
+    {
+        Func<MqttApplicationMessageReceivedEventArgs, Task> messageHandler = args =>
+        {
+            onMessage(_aliases.Resolve(args));
+            return Task.CompletedTask;
+        };
+        Func<MqttClientConnectedEventArgs, Task> connectedHandler = args =>
+        {
+            onConnected(args.ConnectResult.IsSessionPresent);
+            return Task.CompletedTask;
+        };
+        client.ApplicationMessageReceivedAsync += messageHandler;
+        client.ConnectedAsync += connectedHandler;
+        return Scope.Create(
+            (Client: client, MessageHandler: messageHandler, ConnectedHandler: connectedHandler),
+            static state =>
+            {
+                state.Client.ApplicationMessageReceivedAsync -= state.MessageHandler;
+                state.Client.ConnectedAsync -= state.ConnectedHandler;
+            });
+    }
+
+    /// <inheritdoc/>
+    /// <exception cref="MqttCommunicationTimedOutException">The broker did not answer within the timeout of the client options.</exception>
+    /// <exception cref="MqttSubscriptionRejectedException">The broker refused the subscription.</exception>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public Task SubscribeAsync(TopicSubscriptionRequest request, TimeProvider timeProvider, CancellationToken cancellationToken) =>
+        MqttTopicSubscriptions.SubscribeAsync(client, request.ToOptions(), timeProvider, cancellationToken);
+
+    /// <inheritdoc/>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public Task UnsubscribeAsync(string topic) => client.UnsubscribeAsync(topic);
+}

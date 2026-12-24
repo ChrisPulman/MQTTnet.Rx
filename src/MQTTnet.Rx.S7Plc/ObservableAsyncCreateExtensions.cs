@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.S7Plc.Reactive;
 #else
@@ -42,11 +44,29 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="plc">The S7 PLC connection that receives the values.</param>
         /// <param name="payloadFactory">Converts each MQTT payload into an S7 tag value.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeS7PlcTag<T>(
             string topic,
             LogicalTagKey<T> tag,
             IRxS7 plc,
-            Func<string, T> payloadFactory)
+            Func<string, T> payloadFactory) =>
+            client.SubscribeS7PlcTag(topic, tag, plc, payloadFactory, null);
+
+        /// <summary>Writes converted MQTT payloads to an S7 tag and reports failures.</summary>
+        /// <typeparam name="T">The S7 tag value type.</typeparam>
+        /// <param name="topic">The MQTT topic whose payloads are written to the S7 tag.</param>
+        /// <param name="tag">The typed S7 tag to update.</param>
+        /// <param name="plc">The S7 PLC connection that receives the values.</param>
+        /// <param name="payloadFactory">Converts each MQTT payload into an S7 tag value.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written. The S7
+        /// connection reports a write that the PLC rejects through its own <c>LastError</c> sequence.</param>
+        /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        public IDisposable SubscribeS7PlcTag<T>(
+            string topic,
+            LogicalTagKey<T> tag,
+            IRxS7 plc,
+            Func<string, T> payloadFactory,
+            Action<Exception>? onError)
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(topic);
@@ -54,7 +74,7 @@ public static class ObservableAsyncCreateExtensions
             ArgumentNullException.ThrowIfNull(plc);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return client.ToObservable().SubscribeS7PlcTag(topic, tag, plc, payloadFactory);
+            return client.ToObservable().SubscribeS7PlcTag(topic, tag, plc, payloadFactory, onError);
         }
     }
 
@@ -91,11 +111,29 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="plc">The S7 PLC connection that receives the values.</param>
         /// <param name="payloadFactory">Converts each MQTT payload into an S7 tag value.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeS7PlcTag<T>(
             string topic,
             LogicalTagKey<T> tag,
             IRxS7 plc,
-            Func<string, T> payloadFactory)
+            Func<string, T> payloadFactory) =>
+            client.SubscribeS7PlcTag(topic, tag, plc, payloadFactory, null);
+
+        /// <summary>Writes converted MQTT payloads to an S7 tag and reports failures.</summary>
+        /// <typeparam name="T">The S7 tag value type.</typeparam>
+        /// <param name="topic">The MQTT topic whose payloads are written to the S7 tag.</param>
+        /// <param name="tag">The typed S7 tag to update.</param>
+        /// <param name="plc">The S7 PLC connection that receives the values.</param>
+        /// <param name="payloadFactory">Converts each MQTT payload into an S7 tag value.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written. The S7
+        /// connection reports a write that the PLC rejects through its own <c>LastError</c> sequence.</param>
+        /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        public IDisposable SubscribeS7PlcTag<T>(
+            string topic,
+            LogicalTagKey<T> tag,
+            IRxS7 plc,
+            Func<string, T> payloadFactory,
+            Action<Exception>? onError)
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(topic);
@@ -103,7 +141,7 @@ public static class ObservableAsyncCreateExtensions
             ArgumentNullException.ThrowIfNull(plc);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return client.ToObservable().SubscribeS7PlcTag(topic, tag, plc, payloadFactory);
+            return client.ToObservable().SubscribeS7PlcTag(topic, tag, plc, payloadFactory, onError);
         }
     }
 }

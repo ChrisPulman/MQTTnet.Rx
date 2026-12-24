@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:cc="clr-namespace:CrissCross.Avalonia.UI.Controls;assembly=CrissCross.Avalonia.UI" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" xmlns:exchanges="clr-namespace:MQTTnet.Rx.Toolkit.Exchanges" x:Class="MQTTnet.Rx.Toolkit.Views.ExchangesView" x:DataType="vm:ExchangesViewModel">
+  <UserControl.Styles>
+    <StyleInclude Source="avares://MQTTnet.Rx.Toolkit/Views/MonitoringStyles.axaml" />
+  </UserControl.Styles>
+  <Border Classes="panel">
+    <Grid RowDefinitions="Auto,Auto,3*,Auto,2*" RowSpacing="8">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+        <cc:SearchBox MaxHeight="33" PlaceholderText="Filter by topic, client, state or explanation" x:Name="ExchangeSearchBox" Text="{Binding SearchText}" />
+        <cc:Button Grid.Column="1" Content="Clear" VerticalAlignment="Top" x:Name="ClearExchangesButton" Command="{Binding ClearCommand}" />
+        <cc:Button Grid.Column="2" Content="Export" VerticalAlignment="Top" x:Name="ExportExchangesButton" Command="{Binding ExportCommand}" CommandParameter="{Binding $parent[TopLevel].StorageProvider}" />
+      </Grid>
+      <WrapPanel Grid.Row="1" ItemSpacing="8" LineSpacing="4">
+        <ComboBox x:Name="ExchangeSelectionComboBox" ItemsSource="{Binding Selections}" SelectedItem="{Binding SelectedSelection, Mode=TwoWay}" />
+        <ComboBox x:Name="ExchangeOriginComboBox" ItemsSource="{Binding Origins}" SelectedItem="{Binding SelectedOrigin, Mode=TwoWay}" />
+        <TextBlock Text="Slow after (ms)" Classes="caption" VerticalAlignment="Center" />
+        <NumericUpDown x:Name="SlowLimitNumericUpDown" Value="{Binding SlowMilliseconds}" Minimum="1" Maximum="600000" Increment="100" FormatString="0" Width="130" />
+        <TextBlock Text="{Binding Summary}" x:Name="ExchangeSummaryTextBlock" Classes="caption" VerticalAlignment="Center" />
+      </WrapPanel>
+      <DataGrid Grid.Row="2" Classes="dense" AutoGenerateColumns="False" GridLinesVisibility="Horizontal" x:Name="ExchangesDataGrid" IsReadOnly="True" ItemsSource="{Binding Exchanges}" SelectedItem="{Binding SelectedExchange, Mode=TwoWay}">
+        <DataGrid.Columns>
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static exchanges:ExchangeComparers.Time}" Header="Time" Binding="{Binding First.Timestamp, StringFormat='{}{0:HH:mm:ss.fff}'}" Width="92" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static exchanges:ExchangeComparers.Source}" Header="Source" Binding="{Binding First.Source}" Width="62" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static exchanges:ExchangeComparers.Client}" Header="Client" Binding="{Binding First.ClientId}" Width="130" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static exchanges:ExchangeComparers.Name}" Header="Exchange" Binding="{Binding Name}" Width="104" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static exchanges:ExchangeComparers.Direction}" Header="Direction" Binding="{Binding DirectionText}" Width="74" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static exchanges:ExchangeComparers.Identifier}" Header="ID" Binding="{Binding Identifier}" Width="56" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static exchanges:ExchangeComparers.Topic}" Header="Topic" Binding="{Binding First.Topic}" Width="*" MinWidth="120" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static exchanges:ExchangeComparers.State}" Header="State" Binding="{Binding StateText}" Width="140" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static exchanges:ExchangeComparers.Duration}" Header="Duration" Binding="{Binding DurationText}" Width="74" />
+          <DataGridTemplateColumn CanUserSort="True" CustomSortComparer="{x:Static exchanges:ExchangeComparers.Findings}" Header="Findings" Width="140">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate x:DataType="exchanges:ExchangeRow">
+                <TextBlock Text="{Binding FindingsText}" Classes="failure" Margin="8,0,4,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+        </DataGrid.Columns>
+      </DataGrid>
+      <TextBlock Grid.Row="2" Text="Nothing to show. Exchanges appear here when an answer is missing, late, repeated or refused." IsVisible="{Binding !Exchanges.Count}" x:Name="NoExchangesTextBlock" Classes="caption" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" />
+      <GridSplitter Grid.Row="3" Height="4" ResizeDirection="Rows" Background="#343B46" />
+      <Grid Grid.Row="4" ColumnDefinitions="*,2*" RowDefinitions="Auto,*" ColumnSpacing="12" RowSpacing="4">
+        <TextBlock Text="Selected exchange" Classes="caption" />
+        <TextBlock Grid.Column="1" Text="Statistics" Classes="caption" />
+        <TextBlock Grid.Row="1" Text="Select an exchange to see its packets and an explanation." IsVisible="{Binding Details, Converter={x:Static ObjectConverters.IsNull}}" TextWrapping="Wrap" />
+        <ScrollViewer Grid.Row="1" IsVisible="{Binding Details, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <StackPanel Spacing="8" Margin="0,0,12,0">
+            <SelectableTextBlock x:Name="ExchangeExplanationTextBlock" FontSize="12" Text="{Binding Details?.Explanation}" TextWrapping="Wrap" />
+            <ItemsControl x:Name="ExchangeStepsItemsControl" ItemsSource="{Binding Details?.Steps}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="exchanges:ExchangeStep">
+                  <Grid ColumnDefinitions="70,*" ColumnSpacing="8" Margin="0,0,0,4">
+                    <TextBlock Text="{Binding Time}" Classes="caption" />
+                    <TextBlock Grid.Column="1" FontSize="12" Text="{Binding Text}" TextWrapping="Wrap" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+        <DataGrid Grid.Row="1" Grid.Column="1" Classes="dense" AutoGenerateColumns="False" CanUserSortColumns="False" GridLinesVisibility="Horizontal" x:Name="ExchangeStatisticsDataGrid" IsReadOnly="True" ItemsSource="{Binding Statistics}">
+          <DataGrid.Resources>
+            <x:Double x:Key="DataGridSortIconMinWidth">0</x:Double>
+          </DataGrid.Resources>
+          <DataGrid.Columns>
+            <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="54" />
+            <DataGridTextColumn Header="Exchange" Binding="{Binding Name}" Width="160" />
+            <DataGridTextColumn Header="Done" Binding="{Binding Answered, StringFormat={}{0:N0}}" Width="58" />
+            <DataGridTextColumn Header="Open" Binding="{Binding Open, StringFormat={}{0:N0}}" Width="44" />
+            <DataGridTextColumn Header="Slow" Binding="{Binding Slow, StringFormat={}{0:N0}}" Width="44" />
+            <DataGridTextColumn Header="Repeated" Binding="{Binding Repeated, StringFormat={}{0:N0}}" Width="66" />
+            <DataGridTextColumn Header="Refused" Binding="{Binding Refused, StringFormat={}{0:N0}}" Width="60" />
+            <DataGridTextColumn Header="Incomplete" Binding="{Binding Incomplete, StringFormat={}{0:N0}}" Width="76" />
+            <DataGridTextColumn Header="Average" Binding="{Binding Average}" Width="60" />
+            <DataGridTextColumn Header="95 %" Binding="{Binding Percentile95}" Width="60" />
+            <DataGridTextColumn Header="Longest" Binding="{Binding Maximum}" Width="*" MinWidth="60" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </Grid>
+    </Grid>
+  </Border>
+</UserControl>

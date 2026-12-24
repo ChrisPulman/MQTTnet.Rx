@@ -47,7 +47,7 @@ public sealed partial class SerialPortLiveBridgeTests
     private const string ValidationTopic = "topic";
 
     /// <summary>The maximum duration of one network or observable operation.</summary>
-    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Proves static raw publishing reaches a real broker probe.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>

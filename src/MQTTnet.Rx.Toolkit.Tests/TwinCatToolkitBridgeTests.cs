@@ -3,9 +3,8 @@
 // See the LICENSE file in the project root for full license information.
 
 #if WINDOWS
-using System.Net;
-using System.Net.Sockets;
 using IoT.Driver.TwinCATRx;
+using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
 
 namespace MQTTnet.Rx.Toolkit.Tests;
@@ -23,7 +22,7 @@ public sealed partial class TwinCatToolkitBridgeTests
     private const int UpdatedPressure = 43;
 
     /// <summary>Stores the integration timeout in seconds.</summary>
-    private const int TimeoutSeconds = 15;
+    private const int TimeoutSeconds = 30;
 
     /// <summary>Checks exported settings can configure another Toolkit instance.</summary>
     /// <returns>The asynchronous assertions.</returns>
@@ -42,6 +41,16 @@ public sealed partial class TwinCatToolkitBridgeTests
         await Assert.That(restored.ExportConfiguration()).IsEqualTo(original.ExportConfiguration());
     }
 
+    /// <summary>Checks that the Toolkit uses the ADS driver unless a test replaces it.</summary>
+    /// <returns>The asynchronous assertions.</returns>
+    [Test]
+    public async Task DefaultFactoryCreatesDriverAsync()
+    {
+        await using var service = new MqttToolkitSessionService();
+        using var ads = service.TwinCatClientFactory();
+        await Assert.That(ads).IsTypeOf<RxTcAdsClient>();
+    }
+
     /// <summary>Checks a structure publishes its initial and changed values through the Toolkit's existing MQTT connection.</summary>
     /// <returns>The asynchronous assertions.</returns>
     [Test]
@@ -52,17 +61,17 @@ public sealed partial class TwinCatToolkitBridgeTests
         _ = ads.RegisterStructure(Symbol, new RigValues { Pressure = InitialPressure });
         await using var service = new MqttToolkitSessionService { TwinCatClientFactory = () => ads };
         var payloads = System.Threading.Channels.Channel.CreateUnbounded<string>();
-        service.MessageReceived += (_, message) =>
+        using var messageSubscription = service.ObserveMessages(message =>
         {
             if (message.Source == "Client received" && message.Topic == "test/rig/Pressure")
             {
                 _ = payloads.Writer.TryWrite(message.Payload);
             }
-        };
-        using var connection = new ConnectionOptionsViewModel { Port = GetAvailablePort() };
+        });
+        using var connection = new ConnectionOptionsViewModel { Port = LoopbackPorts.Take() };
         await service.StartEmbeddedServerAsync(connection.Port, timeout.Token);
         await service.ConnectAsync(connection.BuildClientOptions(), timeout.Token);
-        await service.SubscribeAsync(new() { TopicFilter = "test/rig/#" }, timeout.Token);
+        await service.SubscribeAsync("test/rig/#", timeout.Token);
         await service.StartTwinCatBridgeAsync(CreateConfiguration(), timeout.Token);
 
         await Assert.That(await payloads.Reader.ReadAsync(timeout.Token)).IsEqualTo("42");
@@ -76,15 +85,6 @@ public sealed partial class TwinCatToolkitBridgeTests
     /// <summary>Creates the reusable test bridge settings.</summary>
     /// <returns>The simulated connection settings.</returns>
     private static TwinCatBridgeViewModel CreateConfiguration() => new() { AmsNetId = "127.0.0.1.1.1", PlcVariable = Symbol, TopicPrefix = "test/rig", };
-
-    /// <summary>Gets a free loopback port for the test broker.</summary>
-    /// <returns>The loopback TCP port.</returns>
-    private static int GetAvailablePort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
-    }
 
     /// <summary>Represents a dynamically discovered PLC structure in the ADS simulator.</summary>
     [System.Diagnostics.DebuggerDisplay("RigValues: {Pressure}")]

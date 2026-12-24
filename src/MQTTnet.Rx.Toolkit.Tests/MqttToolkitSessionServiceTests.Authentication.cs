@@ -10,7 +10,9 @@ using MQTTnet.Packets;
 using MQTTnet.Protocol;
 using MQTTnet.Rx.Client;
 using MQTTnet.Rx.Toolkit.Models;
+using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using NSubstitute;
+using ReactiveUI.Primitives;
 
 namespace MQTTnet.Rx.Toolkit.Tests;
 
@@ -31,7 +33,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     public async Task SendEnhancedAuthenticationExchangeDataAsync_ValidPhase_SendsMetadataAsync(MqttAuthenticateReasonCode reasonCode, bool scripted)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
-        var port = GetAvailablePort();
+        var port = LoopbackPorts.Take();
         using var broker = CreateExternalBroker(port);
         var observed = new TaskCompletionSource<MqttAuthPacket>(TaskCreationOptions.RunContinuationsAsynchronously);
         broker.InterceptingInboundPacketAsync += args =>
@@ -71,7 +73,7 @@ public sealed partial class MqttToolkitSessionServiceTests
 
         await using var service = new MqttToolkitSessionService();
         var logs = new ConcurrentQueue<MqttLogEntry>();
-        service.LogReceived += (_, log) => logs.Enqueue(log);
+        using var logSubscription = service.Log.SubscribePrimitives(logs.Enqueue);
         await service.ConnectAsync(builder.Build(), timeout.Token);
         await service.SendEnhancedAuthenticationExchangeDataAsync(
             new() { ReasonCode = reasonCode, Data = "00FF", DataFormat = PayloadFormat.Hex, Reason = "renew identity" },

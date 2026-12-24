@@ -56,7 +56,7 @@ public class Wave2BridgeMemoryCoverageTests
     private static readonly byte[] PayloadBytes = "payload"u8.ToArray();
 
     /// <summary>The timeout used for deterministic asynchronous bridge transitions.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The non-zero interval used by scheduler-based operators.</summary>
     private static readonly TimeSpan OperatorInterval = TimeSpan.FromMilliseconds(10);

@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.Mitsubishi.Reactive;
 #else
@@ -20,7 +22,8 @@ public static class MitsubishiMqttExtensions
         /// <param name="topic">The MQTT topic that receives the formatted values.</param>
         /// <param name="tag">The typed logical tag to observe.</param>
         /// <param name="logicalTags">The Mitsubishi logical-tag client that supplies values.</param>
-        /// <param name="payloadFormatter">Converts each tag value to an MQTT string payload.</param>
+        /// <param name="payloadFormatter">Converts each tag value to an MQTT string payload. A value it rejects and a value
+        /// the PLC did not deliver are written to the trace listeners and are not published.</param>
         /// <returns>An observable sequence containing the result of each MQTT publish operation.</returns>
         /// <remarks>
         /// The logical-tag client may be backed by a live transport or by
@@ -40,8 +43,7 @@ public static class MitsubishiMqttExtensions
             ArgumentNullException.ThrowIfNull(logicalTags);
             ArgumentNullException.ThrowIfNull(payloadFormatter);
 
-            return client.PublishMessage(
-                logicalTags.Observe(tag).Select(value => (topic, payloadFormatter(value))));
+            return client.PublishMessage(CreateMessages(topic, tag, logicalTags, payloadFormatter));
         }
 
         /// <summary>Subscribes to an MQTT topic and writes each parsed payload to a Mitsubishi logical tag.</summary>
@@ -50,8 +52,8 @@ public static class MitsubishiMqttExtensions
         /// <param name="tag">The typed logical tag to write.</param>
         /// <param name="logicalTags">The Mitsubishi logical-tag client that performs writes.</param>
         /// <param name="payloadParser">Converts each MQTT string payload to a logical-tag value.</param>
-        /// <param name="onError">A callback for source, conversion, or logical-tag write failures, or
-        /// <see langword="null"/>.</param>
+        /// <param name="onError">Receives source, conversion, and logical-tag write failures, or
+        /// <see langword="null"/> to write them to the trace listeners.</param>
         /// <param name="cancellationToken">A token that cancels queued and in-flight logical-tag writes.</param>
         /// <returns>A disposable subscription that deterministically tears down the bridge.</returns>
         /// <remarks>
@@ -80,7 +82,7 @@ public static class MitsubishiMqttExtensions
                 payloadParser,
                 onError,
                 cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
     }
@@ -94,7 +96,8 @@ public static class MitsubishiMqttExtensions
         /// <param name="topic">The MQTT topic that receives the formatted values.</param>
         /// <param name="tag">The typed logical tag to observe.</param>
         /// <param name="logicalTags">The Mitsubishi logical-tag client that supplies values.</param>
-        /// <param name="payloadFormatter">Converts each tag value to an MQTT string payload.</param>
+        /// <param name="payloadFormatter">Converts each tag value to an MQTT string payload. A value it rejects and a value
+        /// the PLC did not deliver are written to the trace listeners and are not published.</param>
         /// <returns>An observable sequence containing each resilient MQTT publish result.</returns>
         public IObservable<ApplicationMessageProcessedEventArgs> PublishMitsubishiTag<T>(
             string topic,
@@ -108,8 +111,7 @@ public static class MitsubishiMqttExtensions
             ArgumentNullException.ThrowIfNull(logicalTags);
             ArgumentNullException.ThrowIfNull(payloadFormatter);
 
-            return client.PublishMessage(
-                logicalTags.Observe(tag).Select(value => (topic, payloadFormatter(value))));
+            return client.PublishMessage(CreateMessages(topic, tag, logicalTags, payloadFormatter));
         }
 
         /// <summary>Subscribes through a resilient MQTT client and writes payloads to a Mitsubishi logical tag.</summary>
@@ -118,8 +120,8 @@ public static class MitsubishiMqttExtensions
         /// <param name="tag">The typed logical tag to write.</param>
         /// <param name="logicalTags">The Mitsubishi logical-tag client that performs writes.</param>
         /// <param name="payloadParser">Converts each MQTT string payload to a logical-tag value.</param>
-        /// <param name="onError">A callback for source, conversion, or logical-tag write failures, or
-        /// <see langword="null"/>.</param>
+        /// <param name="onError">Receives source, conversion, and logical-tag write failures, or
+        /// <see langword="null"/> to write them to the trace listeners.</param>
         /// <param name="cancellationToken">A token that cancels queued and in-flight logical-tag writes.</param>
         /// <returns>A disposable subscription that deterministically tears down the bridge.</returns>
         public IDisposable SubscribeMitsubishiTag<T>(
@@ -142,8 +144,27 @@ public static class MitsubishiMqttExtensions
                 payloadParser,
                 onError,
                 cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
     }
+
+    /// <summary>Observes a logical tag and creates one MQTT message for each value of the requested type.</summary>
+    /// <typeparam name="T">The logical-tag value type.</typeparam>
+    /// <param name="topic">The MQTT topic that receives the formatted values.</param>
+    /// <param name="tag">The typed logical tag to observe.</param>
+    /// <param name="logicalTags">The Mitsubishi logical-tag client that supplies values.</param>
+    /// <param name="payloadFormatter">Converts each tag value to an MQTT string payload.</param>
+    /// <returns>The messages to publish.</returns>
+    /// <remarks>The tag is observed untyped, so a failed read or an unexpected value type fails on its own.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<(string Topic, string Payload)> CreateMessages<T>(
+        string topic,
+        LogicalTagKey<T> tag,
+        MitsubishiLogicalTagClient logicalTags,
+        Func<T, string> payloadFormatter) =>
+        MitsubishiBridgeMessages.Create(
+            logicalTags.Observe(tag.Name),
+            topic,
+            value => payloadFormatter(MitsubishiTagValueConverter.Require(value.Value, tag)));
 }

@@ -3,6 +3,7 @@
     <TargetFrameworks>$(MQTTnetRxTargetFrameworks)</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
   <ItemGroup>
@@ -21,5 +22,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="MQTTnet.Rx.Client.Tests" />
     <InternalsVisibleTo Include="MQTTnet.Rx.Client.Reactive.Tests" />
+    <InternalsVisibleTo Include="MQTTnet.Rx.Toolkit" />
   </ItemGroup>
 </Project>

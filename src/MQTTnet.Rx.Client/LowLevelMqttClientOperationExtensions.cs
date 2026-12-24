@@ -8,8 +8,10 @@ using MQTTnet.LowLevelClient;
 using MQTTnet.Packets;
 using ReactiveUI.Primitives.Async;
 #if REACTIVE_SHIM
+using ReactiveUI.Primitives.Reactive;
 using ReactiveUI.Primitives.Reactive.Signals;
 #else
+using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Signals;
 #endif
 
@@ -80,13 +82,13 @@ public static class LowLevelMqttClientOperationExtensions
         public IObservable<InspectMqttPacketEventArgs> InspectPacket() =>
             CreateObservable.FromAsyncEvent<InspectMqttPacketEventArgs>(
                 handler => client.InspectPacketAsync += handler,
-                handler => client.InspectPacketAsync -= handler);
+                handler => client.InspectPacketAsync -= handler).Synchronize();
 
         /// <summary>Observes low-level MQTT packet inspection events asynchronously.</summary>
         /// <returns>An asynchronous observable sequence of MQTT packet inspection events.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<InspectMqttPacketEventArgs> ObserveInspectPacket() =>
-            CreateObservable.FromAsyncEventSignal<InspectMqttPacketEventArgs>(
+            CreateObservable.FromConcurrentEventSignal<InspectMqttPacketEventArgs>(
                 handler => client.InspectPacketAsync += handler,
                 handler => client.InspectPacketAsync -= handler);
 

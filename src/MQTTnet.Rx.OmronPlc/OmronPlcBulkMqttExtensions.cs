@@ -14,6 +14,9 @@ namespace MQTTnet.Rx.OmronPlc;
 /// <summary>Provides MQTT bridges for Omron logical-tag bulk operations.</summary>
 public static class OmronPlcBulkMqttExtensions
 {
+    /// <summary>Formats values for overloads without a caller-supplied formatter.</summary>
+    private static readonly Func<LogicalTagValue, string> DefaultFormatter = FormatLogicalTagValue;
+
     /// <summary>Provides Omron logical-tag bulk bridges for MQTT client sequences.</summary>
     /// <param name="client">The MQTT client sequence.</param>
     extension(IObservable<IMqttClient> client)
@@ -28,12 +31,14 @@ public static class OmronPlcBulkMqttExtensions
             string topic,
             OmronLogicalTagClient logicalTags,
             params string[] tagNames) =>
-            client.PublishOmronLogicalTags(topic, logicalTags, FormatLogicalTagValue, tagNames);
+            client.PublishOmronLogicalTags(topic, logicalTags, DefaultFormatter, tagNames);
 
         /// <summary>Publishes observed Omron logical-tag values for many tags.</summary>
         /// <param name="topic">The MQTT topic that receives logical tag payloads.</param>
         /// <param name="logicalTags">The Omron logical-tag client.</param>
-        /// <param name="payloadFormatter">Formats each logical tag value.</param>
+        /// <param name="payloadFormatter">
+        /// Formats each logical tag value. A value it rejects is written to the trace listeners and is not published.
+        /// </param>
         /// <param name="tagNames">The logical tag names to observe.</param>
         /// <returns>The MQTT publish results.</returns>
         public IObservable<MqttClientPublishResult> PublishOmronLogicalTags(
@@ -43,8 +48,7 @@ public static class OmronPlcBulkMqttExtensions
             params string[] tagNames)
         {
             ValidatePublish(client, topic, logicalTags, payloadFormatter, tagNames);
-            return client.PublishMessage(
-                logicalTags.ObserveMany(tagNames).Select(value => (topic, payloadFormatter(value))));
+            return client.PublishMessage(OmronBridgeMessages.Create(logicalTags.ObserveMany(tagNames), topic, payloadFormatter));
         }
 
         /// <summary>Writes MQTT payloads to multiple Omron logical tags.</summary>
@@ -61,7 +65,7 @@ public static class OmronPlcBulkMqttExtensions
         {
             ValidateSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new OmronLogicalTagBulkWriteObserver(logicalTags, payloadParser, null, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -69,7 +73,10 @@ public static class OmronPlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="logicalTags">The Omron logical-tag client.</param>
         /// <param name="payloadParser">Parses an MQTT payload into logical tag values.</param>
-        /// <param name="onError">A callback for payload conversion or logical-tag write failures.</param>
+        /// <param name="onError">
+        /// Receives payload conversion failures and one failure for every logical tag that was not written,
+        /// or <see langword="null"/> to write them to the trace listeners.
+        /// </param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
         public IDisposable SubscribeOmronLogicalTags(
@@ -81,7 +88,7 @@ public static class OmronPlcBulkMqttExtensions
         {
             ValidateSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new OmronLogicalTagBulkWriteObserver(logicalTags, payloadParser, onError, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
     }
@@ -104,14 +111,15 @@ public static class OmronPlcBulkMqttExtensions
             ArgumentException.ThrowIfNullOrWhiteSpace(topic);
             ArgumentNullException.ThrowIfNull(logicalTags);
             ValidateNames(tagNames);
-            return client.PublishMessage(
-                logicalTags.ObserveMany(tagNames).Select(value => (topic, FormatLogicalTagValue(value))));
+            return client.PublishMessage(OmronBridgeMessages.Create(logicalTags.ObserveMany(tagNames), topic, DefaultFormatter));
         }
 
         /// <summary>Publishes observed Omron logical-tag values for many tags.</summary>
         /// <param name="topic">The MQTT topic that receives logical tag payloads.</param>
         /// <param name="logicalTags">The Omron logical-tag client.</param>
-        /// <param name="payloadFormatter">Formats each logical tag value.</param>
+        /// <param name="payloadFormatter">
+        /// Formats each logical tag value. A value it rejects is written to the trace listeners and is not published.
+        /// </param>
         /// <param name="tagNames">The logical tag names to observe.</param>
         /// <returns>The resilient MQTT publish results.</returns>
         public IObservable<ApplicationMessageProcessedEventArgs> PublishOmronLogicalTags(
@@ -121,8 +129,7 @@ public static class OmronPlcBulkMqttExtensions
             params string[] tagNames)
         {
             ValidatePublish(client, topic, logicalTags, payloadFormatter, tagNames);
-            return client.PublishMessage(
-                logicalTags.ObserveMany(tagNames).Select(value => (topic, payloadFormatter(value))));
+            return client.PublishMessage(OmronBridgeMessages.Create(logicalTags.ObserveMany(tagNames), topic, payloadFormatter));
         }
 
         /// <summary>Writes MQTT payloads to multiple Omron logical tags.</summary>
@@ -139,7 +146,7 @@ public static class OmronPlcBulkMqttExtensions
         {
             ValidateSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new OmronLogicalTagBulkWriteObserver(logicalTags, payloadParser, null, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -147,7 +154,10 @@ public static class OmronPlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="logicalTags">The Omron logical-tag client.</param>
         /// <param name="payloadParser">Parses an MQTT payload into logical tag values.</param>
-        /// <param name="onError">A callback for payload conversion or logical-tag write failures.</param>
+        /// <param name="onError">
+        /// Receives payload conversion failures and one failure for every logical tag that was not written,
+        /// or <see langword="null"/> to write them to the trace listeners.
+        /// </param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
         public IDisposable SubscribeOmronLogicalTags(
@@ -159,7 +169,7 @@ public static class OmronPlcBulkMqttExtensions
         {
             ValidateSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new OmronLogicalTagBulkWriteObserver(logicalTags, payloadParser, onError, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
     }
@@ -183,7 +193,9 @@ public static class OmronPlcBulkMqttExtensions
         /// <summary>Publishes observed Omron logical-tag values for many tags.</summary>
         /// <param name="topic">The MQTT topic that receives logical tag payloads.</param>
         /// <param name="logicalTags">The Omron logical-tag client.</param>
-        /// <param name="payloadFormatter">Formats each logical tag value.</param>
+        /// <param name="payloadFormatter">
+        /// Formats each logical tag value. A value it rejects is written to the trace listeners and is not published.
+        /// </param>
         /// <param name="tagNames">The logical tag names to observe.</param>
         /// <returns>The MQTT publish results.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -213,7 +225,10 @@ public static class OmronPlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="logicalTags">The Omron logical-tag client.</param>
         /// <param name="payloadParser">Parses an MQTT payload into logical tag values.</param>
-        /// <param name="onError">A callback for payload conversion or logical-tag write failures.</param>
+        /// <param name="onError">
+        /// Receives payload conversion failures and one failure for every logical tag that was not written,
+        /// or <see langword="null"/> to write them to the trace listeners.
+        /// </param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -245,7 +260,9 @@ public static class OmronPlcBulkMqttExtensions
         /// <summary>Publishes observed Omron logical-tag values for many tags.</summary>
         /// <param name="topic">The MQTT topic that receives logical tag payloads.</param>
         /// <param name="logicalTags">The Omron logical-tag client.</param>
-        /// <param name="payloadFormatter">Formats each logical tag value.</param>
+        /// <param name="payloadFormatter">
+        /// Formats each logical tag value. A value it rejects is written to the trace listeners and is not published.
+        /// </param>
         /// <param name="tagNames">The logical tag names to observe.</param>
         /// <returns>The resilient MQTT publish results.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -275,7 +292,10 @@ public static class OmronPlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="logicalTags">The Omron logical-tag client.</param>
         /// <param name="payloadParser">Parses an MQTT payload into logical tag values.</param>
-        /// <param name="onError">A callback for payload conversion or logical-tag write failures.</param>
+        /// <param name="onError">
+        /// Receives payload conversion failures and one failure for every logical tag that was not written,
+        /// or <see langword="null"/> to write them to the trace listeners.
+        /// </param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -407,14 +427,8 @@ public static class OmronPlcBulkMqttExtensions
         public void OnError(Exception error)
         {
             ArgumentNullException.ThrowIfNull(error);
-            try
-            {
-                NotifyError(error);
-            }
-            finally
-            {
-                Dispose();
-            }
+            OmronBridgeDiagnostics.Report(onError, OmronBridgeDiagnostics.SourceFailure, error);
+            Dispose();
         }
 
         /// <inheritdoc/>
@@ -422,6 +436,9 @@ public static class OmronPlcBulkMqttExtensions
         {
             ArgumentNullException.ThrowIfNull(value);
             var payload = value.ApplicationMessage.ConvertPayloadToString();
+            var written = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task previous;
+            CancellationToken stopping;
             lock (_gate)
             {
                 if (_disposed)
@@ -429,8 +446,13 @@ public static class OmronPlcBulkMqttExtensions
                     return;
                 }
 
-                _pendingWrite = WriteAfterAsync(_pendingWrite, payload, _stopping.Token);
+                previous = _pendingWrite;
+                _pendingWrite = written.Task;
+                stopping = _stopping.Token;
             }
+
+            // The write runs outside the lock, because the parser, the driver and the error callback may dispose this observer on another thread.
+            _ = WriteAfterAsync(previous, written, payload, stopping);
         }
 
         /// <summary>Attaches the MQTT subscription.</summary>
@@ -452,10 +474,11 @@ public static class OmronPlcBulkMqttExtensions
 
         /// <summary>Runs one write after the previous queued write completes.</summary>
         /// <param name="previous">The previous queued write.</param>
+        /// <param name="written">Completes when this write has ended.</param>
         /// <param name="payload">The MQTT payload.</param>
         /// <param name="cancellationToken">The cancellation token.</param>
         /// <returns>A task representing the queued write.</returns>
-        private async Task WriteAfterAsync(Task previous, string payload, CancellationToken cancellationToken)
+        private async Task WriteAfterAsync(Task previous, TaskCompletionSource written, string payload, CancellationToken cancellationToken)
         {
             try
             {
@@ -463,28 +486,42 @@ public static class OmronPlcBulkMqttExtensions
                 cancellationToken.ThrowIfCancellationRequested();
                 var values = payloadParser(payload);
                 ArgumentNullException.ThrowIfNull(values);
-                _ = await logicalTags.WriteManyAsync(values, cancellationToken).ConfigureAwait(false);
+                ReportRejectedValues(
+                    values,
+                    await logicalTags.WriteManyAsync(values, cancellationToken).ConfigureAwait(false));
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
             }
             catch (Exception error)
             {
-                NotifyError(error);
+                OmronBridgeDiagnostics.Report(onError, OmronBridgeDiagnostics.WriteFailure, error);
+            }
+            finally
+            {
+                written.SetResult();
             }
         }
 
-        /// <summary>Invokes the error callback without re-entering write-failure handling.</summary>
-        /// <param name="error">The error to report.</param>
-        private void NotifyError(Exception error)
+        /// <summary>Reports every value the logical-tag client did not write.</summary>
+        /// <param name="values">The requested values.</param>
+        /// <param name="results">The write results in the order of the requested values.</param>
+        private void ReportRejectedValues(
+            IReadOnlyCollection<LogicalTagValue> values,
+            IReadOnlyList<TagOperationResult<LogicalTagValue>> results)
         {
-            try
+            var index = 0;
+            foreach (var value in values)
             {
-                onError?.Invoke(error);
-            }
-            catch (Exception callbackError)
-            {
-                System.Diagnostics.Trace.TraceError(callbackError.ToString());
+                var result = results[index];
+                index++;
+                if (!result.Succeeded)
+                {
+                    OmronBridgeDiagnostics.Report(
+                        onError,
+                        OmronBridgeDiagnostics.WriteFailure,
+                        new InvalidOperationException($"Logical tag '{value.TagName}' was not written: {result.Error}"));
+                }
             }
         }
     }

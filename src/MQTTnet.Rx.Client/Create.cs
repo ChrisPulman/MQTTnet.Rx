@@ -216,33 +216,34 @@ public static class Create
     /// resubscribes, a new subscription will reuse the same client instance as long as at least one subscription
     /// remains active. The observable automatically retries on errors, providing resilience against transient
     /// failures.</remarks>
-    public static IObservable<IResilientMqttClient> ResilientMqttClient()
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IObservable<IResilientMqttClient> ResilientMqttClient() =>
+        CreateResilientMqttClientObservable(static () => CreateResilientMqttClient(MqttFactory));
+
+    /// <summary>Creates an observable sequence that provides a shared resilient MQTT client using a logger.</summary>
+    /// <param name="logger">The MQTTnet logger used by the resilient client and its internal client.</param>
+    /// <returns>An observable sequence that emits a shared <see cref="IResilientMqttClient"/> instance.</returns>
+    public static IObservable<IResilientMqttClient> ResilientMqttClient(IMqttNetLogger logger)
     {
-        var lifetime = new SharedClientLifetime<IResilientMqttClient>(
-            static () => CreateResilientMqttClient(MqttFactory));
-        return CreateObservable.RetryForever(
-            Signal.Create<IResilientMqttClient>(observer =>
-            {
-                var lease = lifetime.Acquire();
-                return NotifyObserver(observer, lease);
-            }));
+        ArgumentNullException.ThrowIfNull(logger);
+        return CreateResilientMqttClientObservable(() => CreateResilientMqttClient(MqttFactory, logger));
     }
 
     /// <summary>Creates an asynchronous observable sequence that provides a shared resilient MQTT client.</summary>
     /// <returns>An asynchronous observable sequence that emits a shared <see cref="IResilientMqttClient"/>
     /// instance.</returns>
-    public static IObservableAsync<IResilientMqttClient> ResilientMqttClientSignal()
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IObservableAsync<IResilientMqttClient> ResilientMqttClientSignal() =>
+        CreateResilientMqttClientSignal(static () => CreateResilientMqttClient(MqttFactory));
+
+    /// <summary>Creates an asynchronous observable sequence that provides a shared resilient MQTT client using a logger.</summary>
+    /// <param name="logger">The MQTTnet logger used by the resilient client and its internal client.</param>
+    /// <returns>An asynchronous observable sequence that emits a shared <see cref="IResilientMqttClient"/>
+    /// instance.</returns>
+    public static IObservableAsync<IResilientMqttClient> ResilientMqttClientSignal(IMqttNetLogger logger)
     {
-        var lifetime = new SharedClientLifetime<IResilientMqttClient>(
-            static () => CreateResilientMqttClient(MqttFactory));
-        return SignalAsync
-            .Create<IResilientMqttClient>(
-                async (observer, cancellationToken) =>
-                {
-                    var lease = lifetime.Acquire();
-                    return await NotifyObserverAsync(observer, lease, cancellationToken).ConfigureAwait(false);
-                })
-            .Retry();
+        ArgumentNullException.ThrowIfNull(logger);
+        return CreateResilientMqttClientSignal(() => CreateResilientMqttClient(MqttFactory, logger));
     }
 
     /// <summary>Configures MQTT clients in an observable sequence with the specified options.</summary>
@@ -262,6 +263,24 @@ public static class Create
     public static IObservableAsync<IMqttClient> WithClientOptions(
         IObservableAsync<IMqttClient> client,
         Action<MqttClientOptionsBuilder> optionsBuilder) => CreateExtensions.WithClientOptions(client, optionsBuilder);
+
+    /// <summary>Connects MQTT clients in an observable sequence with prepared options.</summary>
+    /// <param name="client">The MQTT client sequence to connect.</param>
+    /// <param name="options">The options used to connect every client.</param>
+    /// <returns>An observable sequence of connected MQTT clients.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IObservable<IMqttClient> WithClientOptions(
+        IObservable<IMqttClient> client,
+        MqttClientOptions options) => CreateExtensions.WithClientOptions(client, options);
+
+    /// <summary>Connects MQTT clients in an asynchronous observable sequence with prepared options.</summary>
+    /// <param name="client">The asynchronous MQTT client sequence to connect.</param>
+    /// <param name="options">The options used to connect every client.</param>
+    /// <returns>An asynchronous observable sequence of connected MQTT clients.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IObservableAsync<IMqttClient> WithClientOptions(
+        IObservableAsync<IMqttClient> client,
+        MqttClientOptions options) => CreateExtensions.WithClientOptions(client, options);
 
     /// <summary>Configures a resilient MQTT client options builder with MQTT client options.</summary>
     /// <param name="builder">The resilient MQTT client options builder to configure.</param>
@@ -323,6 +342,55 @@ public static class Create
         }
     }
 
+    /// <summary>Creates the lifetime of an MQTT client that leaves the broker before its disposal.</summary>
+    /// <param name="clientFactory">Creates the client from the current MQTT factory.</param>
+    /// <returns>The shared lifetime.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static SharedClientLifetime<IMqttClient> CreateMqttClientLifetime(
+        Func<MqttClientFactory, IMqttClient> clientFactory) =>
+        new(() => clientFactory(MqttFactory).UseServerKeepAlive(), ClientShutdown.DisconnectAsync);
+
+    /// <summary>Creates an observable sequence that provides a shared resilient MQTT client.</summary>
+    /// <param name="clientFactory">Creates the client.</param>
+    /// <returns>An observable sequence that emits a shared <see cref="IResilientMqttClient"/> instance.</returns>
+    private static IObservable<IResilientMqttClient> CreateResilientMqttClientObservable(
+        Func<IResilientMqttClient> clientFactory)
+    {
+        var lifetime = new SharedClientLifetime<IResilientMqttClient>(clientFactory, ClientShutdown.StopAsync);
+        return CreateObservable.RetryForever(
+            Signal.Create<IResilientMqttClient>(observer =>
+            {
+                var lease = lifetime.Acquire();
+                return NotifyObserver(observer, lease);
+            }));
+    }
+
+    /// <summary>Creates an asynchronous observable sequence that provides a shared resilient MQTT client.</summary>
+    /// <param name="clientFactory">Creates the client.</param>
+    /// <returns>An asynchronous observable sequence that emits a shared <see cref="IResilientMqttClient"/>
+    /// instance.</returns>
+    private static IObservableAsync<IResilientMqttClient> CreateResilientMqttClientSignal(
+        Func<IResilientMqttClient> clientFactory)
+    {
+        var lifetime = new SharedClientLifetime<IResilientMqttClient>(clientFactory, ClientShutdown.StopAsync);
+        return SignalAsync
+            .Create<IResilientMqttClient>(
+                async (observer, cancellationToken) =>
+                {
+                    var lease = lifetime.Acquire();
+                    return await NotifyObserverAsync(observer, lease, cancellationToken).ConfigureAwait(false);
+                })
+            .Retry();
+    }
+
+    /// <summary>Creates a resilient MQTT client that writes to a logger.</summary>
+    /// <param name="factory">The factory used to create the internal MQTT client.</param>
+    /// <param name="logger">The logger used by both clients.</param>
+    /// <returns>A new resilient MQTT client.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ResilientMqttClient CreateResilientMqttClient(MqttClientFactory factory, IMqttNetLogger logger) =>
+        new(factory.CreateMqttClient(logger), logger);
+
     /// <summary>Creates a resilient MQTT client using the supplied factory and optional existing MQTT client.</summary>
     /// <param name="factory">The factory used to create the MQTT client when one is not supplied.</param>
     /// <returns>A new resilient MQTT client.</returns>
@@ -338,7 +406,7 @@ public static class Create
     private static IObservable<IMqttClient> CreateMqttClientObservable(
         Func<MqttClientFactory, IMqttClient> clientFactory)
     {
-        var lifetime = new SharedClientLifetime<IMqttClient>(() => clientFactory(MqttFactory));
+        var lifetime = CreateMqttClientLifetime(clientFactory);
         return CreateObservable.RetryForever(
             Signal.Create<IMqttClient>(observer =>
             {
@@ -353,7 +421,7 @@ public static class Create
     private static IObservableAsync<IMqttClient> CreateMqttClientSignal(
         Func<MqttClientFactory, IMqttClient> clientFactory)
     {
-        var lifetime = new SharedClientLifetime<IMqttClient>(() => clientFactory(MqttFactory));
+        var lifetime = CreateMqttClientLifetime(clientFactory);
         return SignalAsync
             .Create<IMqttClient>(
                 async (observer, cancellationToken) =>
@@ -421,7 +489,8 @@ public static class Create
     /// <summary>Owns one shared client per active subscription wave.</summary>
     /// <typeparam name="T">The disposable client type.</typeparam>
     /// <param name="factory">Creates a client for a new subscription wave.</param>
-    internal sealed class SharedClientLifetime<T>(Func<T> factory)
+    /// <param name="closeAsync">Ends the work of a client before its disposal.</param>
+    internal sealed class SharedClientLifetime<T>(Func<T> factory, Func<T, Task> closeAsync)
         where T : class, IDisposable
     {
         /// <summary>Serializes acquisition and release.</summary>
@@ -437,6 +506,13 @@ public static class Create
         /// <summary>Tracks active leases.</summary>
         private int _leaseCount;
 
+        /// <summary>Initializes a new instance of the <see cref="SharedClientLifetime{T}"/> class.</summary>
+        /// <param name="factory">Creates a client for a new subscription wave.</param>
+        internal SharedClientLifetime(Func<T> factory)
+            : this(factory, static _ => Task.CompletedTask)
+        {
+        }
+
         /// <summary>Acquires a client lease.</summary>
         /// <returns>A lease over the current shared client.</returns>
         internal ClientLease Acquire()
@@ -449,8 +525,9 @@ public static class Create
             }
         }
 
-        /// <summary>Releases one lease and disposes the client after the final release.</summary>
-        private void Release()
+        /// <summary>Releases one lease, then closes and disposes the client after the final release.</summary>
+        /// <returns>A task that completes when the client is disposed or still in use.</returns>
+        private async Task ReleaseAsync()
         {
             T? client = null;
             lock (_gate)
@@ -463,7 +540,19 @@ public static class Create
                 }
             }
 
-            client?.Dispose();
+            if (client is null)
+            {
+                return;
+            }
+
+            try
+            {
+                await closeAsync(client).ConfigureAwait(false);
+            }
+            finally
+            {
+                client.Dispose();
+            }
         }
 
         /// <summary>Owns one subscription's share of the client lifetime.</summary>
@@ -471,6 +560,10 @@ public static class Create
         /// <param name="client">The leased client.</param>
         internal sealed class ClientLease(SharedClientLifetime<T> owner, T client) : IDisposable, IAsyncDisposable
         {
+            /// <summary>The longest time that an asynchronous disposal waits for the client.</summary>
+            /// <remarks>A client cannot finish while one of its message handlers waits for the disposal.</remarks>
+            private static readonly TimeSpan CloseWait = TimeSpan.FromMilliseconds(250);
+
             /// <summary>Tracks whether this lease was released.</summary>
             private int _disposed;
 
@@ -482,20 +575,24 @@ public static class Create
             public void Dispose() => Release();
 
             /// <inheritdoc/>
-            public ValueTask DisposeAsync()
+            public async ValueTask DisposeAsync()
             {
-                Release();
-                return ValueTask.CompletedTask;
-            }
-
-            /// <summary>Releases the lease synchronously because client cleanup has no asynchronous work.</summary>
-            internal void Release()
-            {
-                if (Interlocked.Exchange(ref _disposed, 1) == 0)
+                var released = ReleaseAsync();
+                if (!released.IsCompleted)
                 {
-                    owner.Release();
+                    _ = await Task.WhenAny(released, Task.Delay(CloseWait)).ConfigureAwait(false);
                 }
             }
+
+            /// <summary>Releases the lease and closes an unused client in the background.</summary>
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            internal void Release() => _ = ReleaseAsync();
+
+            /// <summary>Releases the lease once.</summary>
+            /// <returns>A task that completes when an unused client is disposed.</returns>
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            private Task ReleaseAsync() =>
+                Interlocked.Exchange(ref _disposed, 1) == 0 ? owner.ReleaseAsync() : Task.CompletedTask;
         }
     }
 }

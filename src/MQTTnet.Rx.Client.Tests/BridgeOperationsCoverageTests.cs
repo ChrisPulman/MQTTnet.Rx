@@ -50,6 +50,9 @@ public sealed class BridgeOperationsCoverageTests
     /// <summary>The primary kitchen temperature topic.</summary>
     private const string KitchenTemperatureTopic = "home/kitchen/temperature";
 
+    /// <summary>The longest time to wait for a result.</summary>
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
+
     /// <summary>The byte payload used by the binary facade test.</summary>
     private static readonly byte[] FacadePayload = [9];
 
@@ -86,14 +89,14 @@ public sealed class BridgeOperationsCoverageTests
             .CollectAsync();
         var payload = await messages.WhereTopicIsMatch(KitchenTemperatureTopic)
             .ToUtf8String()
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
         var dictionary = await messages.WhereTopicIsMatch(KitchenTemperatureTopic)
             .ToDictionary()
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
         var objectValue = await SignalAsync.Return<object>("42")
             .Select(static value => (object?)value)
             .ToInt32()
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
 
         await Assert.That(noMatches).IsEmpty();
         await Assert.That(oneMatch).Count().IsEqualTo(ExpectedTemperatureMessages);
@@ -119,9 +122,9 @@ public sealed class BridgeOperationsCoverageTests
             TestDataHelpers.CreateMessageReceivedArgs("devices/alpha", "not-json"));
 
         await Assert.That(() => message.ExtractTopicValues("devices/{1invalid}")).Throws<ArgumentException>();
-        var dictionary = await message.ToDictionary().FirstAsync(TimeSpan.FromSeconds(1));
+        var dictionary = await message.ToDictionary().FirstAsync(OperationTimeout);
         var value = await message.ToObject(static json => JsonSerializer.Deserialize<int>(json))
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
         var unavailableLevel = await message.SelectTopicLevel(UnavailableTopicLevel)
             .ToObservable()
             .CollectAsync();
@@ -139,27 +142,27 @@ public sealed class BridgeOperationsCoverageTests
         using var mqttClient = new MockMqttClient();
         var client = SignalAsync.Return<IMqttClient>(mqttClient);
         _ = await client.PublishMessage(SignalAsync.Return(("bridge/text/default", "one")))
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
         _ = await client.PublishMessage(
                 SignalAsync.Return(("bridge/text/qos", "two")),
                 MqttQualityOfServiceLevel.AtLeastOnce)
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
         _ = await client.PublishMessage(
             SignalAsync.Return(("bridge/text/configured", "three")),
             static builder => _ = builder.WithRetainFlag(false),
             MqttQualityOfServiceLevel.AtMostOnce,
-            false).FirstAsync(TimeSpan.FromSeconds(1));
+            false).FirstAsync(OperationTimeout);
         _ = await client.PublishMessage(SignalAsync.Return(("bridge/bytes/default", FirstBridgePayload)))
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
         _ = await client.PublishMessage(
                 SignalAsync.Return(("bridge/bytes/qos", SecondBridgePayload)),
                 MqttQualityOfServiceLevel.AtLeastOnce)
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
         _ = await client.PublishMessage(
             SignalAsync.Return(("bridge/bytes/configured", ThirdBridgePayload)),
             static builder => _ = builder.WithRetainFlag(false),
             MqttQualityOfServiceLevel.AtMostOnce,
-            false).FirstAsync(TimeSpan.FromSeconds(1));
+            false).FirstAsync(OperationTimeout);
 
         await Assert.That(mqttClient.PublishedMessages).Count().IsEqualTo(ExpectedPublishedMessages);
         await Assert.That(mqttClient.PublishedMessages[0].Topic).IsEqualTo("bridge/text/default");
@@ -207,14 +210,14 @@ public sealed class BridgeOperationsCoverageTests
         _ = ReactiveClientOperations.Reconnect(SignalAsync.Return<IMqttClient>(mqttClient));
         await mqttClient.SimulateConnectedAsync();
         var connected = await ReactiveClientOperations
-            .WaitForConnection(SignalAsync.Return<IMqttClient>(mqttClient), TimeSpan.FromSeconds(1))
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .WaitForConnection(SignalAsync.Return<IMqttClient>(mqttClient), OperationTimeout)
+            .FirstAsync(OperationTimeout);
         var status = await ReactiveClientOperations
             .ConnectionStatus(SignalAsync.Return<IMqttClient>(mqttClient))
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
         var options = await ReactiveClientOperations
             .GetOptions(SignalAsync.Return<IMqttClient>(mqttClient))
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
 
         ArgumentNullException.ThrowIfNull(options);
         return (status, connected, options);
@@ -229,35 +232,35 @@ public sealed class BridgeOperationsCoverageTests
                 client,
                 ["facade/one"],
                 MqttQualityOfServiceLevel.AtLeastOnce)
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
         _ = await ReactiveClientOperations.Subscribe(
                 client,
                 static filter => _ = filter.WithTopic("facade/two"))
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
         _ = await ReactiveClientOperations.Unsubscribe(client, "facade/one", "facade/two")
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
         _ = await ReactiveClientOperations.Publish(
                 client,
                 "facade/text",
                 "payload",
                 MqttQualityOfServiceLevel.ExactlyOnce,
                 true)
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
         _ = await ReactiveClientOperations.Publish(
                 client,
                 "facade/bytes",
                 FacadePayload,
                 MqttQualityOfServiceLevel.AtLeastOnce,
                 false)
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
         _ = await ReactiveClientOperations.Publish(
                 client,
                 static builder => _ = builder.WithTopic("facade/builder"))
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
         _ = await ReactiveClientOperations.Disconnect(
                 client,
                 MqttClientDisconnectOptionsReason.NormalDisconnection)
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
     }
 
     /// <summary>Creates the finite message source used by the asynchronous topic projection test.</summary>

@@ -18,7 +18,7 @@ public sealed partial class MainWindowViewModelTests
         var pendingUiWork = new Queue<Action>();
         var layoutPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         await using var viewModel = new MainWindowViewModel(
-            new(TimeProvider.System),
+            new MqttToolkitSessionService(TimeProvider.System),
             TimeProvider.System,
             pendingUiWork.Enqueue,
             layoutPath);
@@ -42,7 +42,7 @@ public sealed partial class MainWindowViewModelTests
         var thrownExceptions = new List<Exception>();
         var layoutPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         await using var viewModel = new MainWindowViewModel(
-            new(TimeProvider.System),
+            new MqttToolkitSessionService(TimeProvider.System),
             TimeProvider.System,
             pendingUiWork.Enqueue,
             layoutPath);

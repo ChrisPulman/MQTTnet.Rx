@@ -2,6 +2,9 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Globalization;
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.ABPlc.Reactive;
 #else
@@ -36,7 +39,7 @@ public static class CreateExtensions
 
             return client.PublishMessage(
                 plc.Observe(plcVariable, default(T), -1)
-                    .Select(payload => (topic, Payload: payload?.ToString() ?? string.Empty)));
+                    .Select(payload => (topic, Payload: FormatTagPayload(payload))));
         }
 
         /// <summary>Subscribes to an MQTT topic and writes received values to an Allen-Bradley PLC tag.</summary>
@@ -46,11 +49,28 @@ public static class CreateExtensions
         /// <param name="plc">The configured PLC connection.</param>
         /// <param name="payloadFactory">Converts an MQTT payload into a PLC tag value.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeABPlcTag<T>(
             string topic,
             string plcVariable,
             IABPlcRx plc,
-            Func<string, T> payloadFactory)
+            Func<string, T> payloadFactory) =>
+            client.SubscribeABPlcTag(topic, plcVariable, plc, payloadFactory, null);
+
+        /// <summary>Subscribes to an MQTT topic, writes received values to an Allen-Bradley PLC tag, and reports failures.</summary>
+        /// <typeparam name="T">The PLC tag value type.</typeparam>
+        /// <param name="topic">The MQTT topic to subscribe to.</param>
+        /// <param name="plcVariable">The PLC variable to update.</param>
+        /// <param name="plc">The configured PLC connection.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a PLC tag value.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        public IDisposable SubscribeABPlcTag<T>(
+            string topic,
+            string plcVariable,
+            IABPlcRx plc,
+            Func<string, T> payloadFactory,
+            Action<Exception>? onError)
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentException.ThrowIfNullOrWhiteSpace(topic);
@@ -58,12 +78,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(plc);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return client.SubscribeToTopic(topic).Subscribe(
-                ObserverFactory.Create<MqttApplicationMessageReceivedEventArgs>(
-                    message => plc.Value(
-                        plcVariable,
-                        payloadFactory(message.ApplicationMessage.ConvertPayloadToString()),
-                        -1)));
+            return new ABPlcTagWriteObserver<T>(plcVariable, plc, payloadFactory, onError).SubscribeTo(client.SubscribeToNewMessages(topic));
         }
     }
 
@@ -92,7 +107,7 @@ public static class CreateExtensions
 
             return client.PublishMessage(
                 plc.Observe(plcVariable, default(T), -1)
-                    .Select(payload => (topic, Payload: payload?.ToString() ?? string.Empty)));
+                    .Select(payload => (topic, Payload: FormatTagPayload(payload))));
         }
 
         /// <summary>Subscribes to a topic and writes values to a configured Allen-Bradley PLC connection.</summary>
@@ -102,11 +117,28 @@ public static class CreateExtensions
         /// <param name="plc">The configured PLC connection.</param>
         /// <param name="payloadFactory">Converts an MQTT payload into a PLC tag value.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeABPlcTag<T>(
             string topic,
             string plcVariable,
             IABPlcRx plc,
-            Func<string, T> payloadFactory)
+            Func<string, T> payloadFactory) =>
+            client.SubscribeABPlcTag(topic, plcVariable, plc, payloadFactory, null);
+
+        /// <summary>Subscribes to a topic, writes values to a configured Allen-Bradley PLC connection, and reports failures.</summary>
+        /// <typeparam name="T">The PLC tag value type.</typeparam>
+        /// <param name="topic">The MQTT topic to subscribe to.</param>
+        /// <param name="plcVariable">The PLC variable to update.</param>
+        /// <param name="plc">The configured PLC connection.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a PLC tag value.</param>
+        /// <param name="onError">Receives each failure, or <see langword="null"/> to trace it. Later messages are still written.</param>
+        /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        public IDisposable SubscribeABPlcTag<T>(
+            string topic,
+            string plcVariable,
+            IABPlcRx plc,
+            Func<string, T> payloadFactory,
+            Action<Exception>? onError)
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentException.ThrowIfNullOrWhiteSpace(topic);
@@ -114,12 +146,15 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(plc);
             ArgumentNullException.ThrowIfNull(payloadFactory);
 
-            return client.SubscribeToTopic(topic).Subscribe(
-                ObserverFactory.Create<MqttApplicationMessageReceivedEventArgs>(
-                    message => plc.Value(
-                        plcVariable,
-                        payloadFactory(message.ApplicationMessage.ConvertPayloadToString()),
-                        -1)));
+            return new ABPlcTagWriteObserver<T>(plcVariable, plc, payloadFactory, onError).SubscribeTo(client.SubscribeToNewMessages(topic));
         }
     }
+
+    /// <summary>Formats an observed tag value for MQTT publishing.</summary>
+    /// <typeparam name="T">The PLC tag value type.</typeparam>
+    /// <param name="payload">The observed value.</param>
+    /// <returns>The culture-invariant text, or an empty string when there is no value.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static string FormatTagPayload<T>(T? payload) =>
+        Convert.ToString(payload, CultureInfo.InvariantCulture) ?? string.Empty;
 }

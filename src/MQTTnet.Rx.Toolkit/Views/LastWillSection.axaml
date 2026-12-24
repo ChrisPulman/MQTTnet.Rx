@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" xmlns:controls="clr-namespace:MQTTnet.Rx.Toolkit.Controls" x:Class="MQTTnet.Rx.Toolkit.Views.LastWillSection" x:DataType="vm:MainWindowViewModel">
+  <Border Classes="panel">
+    <Expander Header="Last Will" HorizontalAlignment="Stretch">
+      <StackPanel Spacing="8">
+        <StackPanel Spacing="3">
+          <TextBlock Text="Will topic" Classes="caption" />
+          <TextBox PlaceholderText="Will topic" x:Name="ConnectionWillTopicTextBox" Text="{Binding Connection.WillTopic}" />
+        </StackPanel>
+        <StackPanel Spacing="3">
+          <TextBlock Text="Will payload" Classes="caption" />
+          <TextBox PlaceholderText="Will payload" AcceptsReturn="True" MinHeight="70" x:Name="ConnectionWillPayloadTextBox" Text="{Binding Connection.WillPayload}" />
+          <TextBlock Text="Will payload encoding" Classes="caption" />
+          <ComboBox x:Name="WillPayloadFormatSelector" ItemsSource="{Binding Connection.PayloadFormats}" SelectedItem="{Binding Connection.WillPayloadFormat, Mode=TwoWay}" />
+        </StackPanel>
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+          <StackPanel Spacing="3">
+            <TextBlock Text="Quality Of Service Levels" Classes="caption" />
+            <ComboBox x:Name="ConnectionQualityOfServiceLevelsComboBox" ItemsSource="{Binding Connection.QualityOfServiceLevels}" SelectedItem="{Binding Connection.WillQualityOfService, Mode=TwoWay}" />
+          </StackPanel>
+          <StackPanel Spacing="3" Grid.Column="1">
+            <TextBlock Text="Payload Format Indicators" Classes="caption" />
+            <ComboBox x:Name="ConnectionPayloadFormatIndicatorsComboBox" ItemsSource="{Binding Connection.PayloadFormatIndicators}" SelectedItem="{Binding Connection.WillPayloadFormatIndicator, Mode=TwoWay}" />
+          </StackPanel>
+        </Grid>
+        <StackPanel Spacing="3">
+          <TextBlock Text="Will content type" Classes="caption" />
+          <TextBox PlaceholderText="Will content type" x:Name="ConnectionWillContentTypeTextBox" Text="{Binding Connection.WillContentType}" />
+        </StackPanel>
+        <StackPanel Spacing="3">
+          <TextBlock Text="Will response topic" Classes="caption" />
+          <TextBox PlaceholderText="Will response topic" x:Name="ConnectionWillResponseTopicTextBox" Text="{Binding Connection.WillResponseTopic}" />
+        </StackPanel>
+        <StackPanel Spacing="3">
+          <TextBlock Text="Will correlation data" Classes="caption" />
+          <TextBox PlaceholderText="Will correlation data" x:Name="ConnectionWillCorrelationDataTextBox" Text="{Binding Connection.WillCorrelationData}" />
+          <TextBlock Text="Will correlation data encoding" Classes="caption" />
+          <ComboBox x:Name="WillCorrelationFormatSelector" ItemsSource="{Binding Connection.PayloadFormats}" SelectedItem="{Binding Connection.WillCorrelationDataFormat, Mode=TwoWay}" />
+        </StackPanel>
+        <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="8">
+          <StackPanel Spacing="3">
+            <TextBlock Text="Delay" Classes="caption" />
+            <NumericUpDown Value="{Binding Connection.WillDelaySeconds}" Minimum="0" Maximum="4294967295" PlaceholderText="Delay" />
+          </StackPanel>
+          <StackPanel Spacing="3" Grid.Column="1">
+            <TextBlock Text="Expiry" Classes="caption" />
+            <NumericUpDown Value="{Binding Connection.WillMessageExpirySeconds}" Minimum="0" Maximum="4294967295" PlaceholderText="Expiry" />
+          </StackPanel>
+          <CheckBox Grid.Column="2" Content="Retain will" x:Name="ConnectionWillRetainCheckBox" IsChecked="{Binding Connection.WillRetain}" />
+        </Grid>
+        <controls:UserPropertiesEditor ItemsSource="{Binding Connection.WillUserProperties}" AddCommand="{Binding AddWillUserPropertyCommand}" RemoveCommand="{Binding RemoveWillUserPropertyCommand}" />
+      </StackPanel>
+    </Expander>
+  </Border>
+</UserControl>

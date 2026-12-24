@@ -4,6 +4,7 @@
     <TargetFrameworks>$(MQTTnetRxWindowsTargetFrameworks)</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <IsAotCompatible>true</IsAotCompatible>
     <DefineConstants>$(DefineConstants);REACTIVE_SHIM</DefineConstants>
     <PackageId>MQTTnet.TwinCATRx.Reactive</PackageId>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
@@ -23,6 +24,7 @@
     <Using Include="CP.Collections.Reactive" />
     <Using Include="IoT.Driver.Core" />
     <Using Include="IoT.Driver.TwinCATRx.Reactive" />
+    <Using Include="MQTTnet.Rx.Bridges.Reactive" />
     <Using Include="MQTTnet.Rx.Client.Reactive" />
     <Using Include="ReactiveUI.Primitives.Advanced" />
     <Using Include="ReactiveUI.Primitives.Async" />
@@ -34,6 +36,11 @@
     <Compile Include="..\MQTTnet.Rx.TwinCAT\**\*.cs"
              Exclude="..\MQTTnet.Rx.TwinCAT\bin\**;..\MQTTnet.Rx.TwinCAT\obj\**"
              Link="%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\Plc\JsonReflection.cs" Link="Shared\Plc\JsonReflection.cs" />
+    <Compile Include="..\Shared\Plc\PlcJsonWriter.cs" Link="Shared\Plc\PlcJsonWriter.cs" />
   </ItemGroup>
 
   <ItemGroup>

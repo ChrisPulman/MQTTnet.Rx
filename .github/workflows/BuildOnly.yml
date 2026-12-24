@@ -31,16 +31,8 @@ jobs:
             **/global.json
             **/nuget.config
 
-      - name: Setup .NET 11 release candidate
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 11.0.x
-          dotnet-quality: preview
-
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v3
-        with:
-          vs-prerelease: true
 
       - name: 'Cache: ~/.nuget/packages'
         uses: actions/cache@v6
@@ -54,10 +46,7 @@ jobs:
           NUKE_TELEMETRY_OPTOUT: 'true'
 
       - name: Tests + Coverage (MTP)
-        shell: pwsh
-        working-directory: 'src'
-        run: |
-          ./eng/test-coverage.ps1 -Configuration Release -ResultsDirectory ./TestResults
+        run: dotnet run src/eng/test-coverage.cs -- --configuration Release --results-directory src/TestResults
 
       - name: Upload coverage
         uses: actions/upload-artifact@v7
@@ -67,3 +56,38 @@ jobs:
             ./**/TestResults/**/*.cobertura.xml
           if-no-files-found: error
           retention-days: 3
+
+  ubuntu-latest:
+    name: ubuntu-latest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          lfs: true
+
+      - name: Setup supported .NET SDKs
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            **/Directory.Packages.props
+            **/*.csproj
+            **/global.json
+            **/nuget.config
+
+      - name: 'Run: Compile'
+        run: ./build.sh Compile --configuration Release
+        env:
+          NUKE_TELEMETRY_OPTOUT: 'true'
+
+      - name: Tests + Coverage (MTP)
+        run: dotnet run src/eng/test-coverage.cs -- --configuration Release --results-directory src/TestResults
+
+      - name: Native AOT smoke test
+        run: |
+          dotnet publish src/eng/aot-smoke.cs --output artifacts/aot-smoke
+          ./artifacts/aot-smoke/aot-smoke

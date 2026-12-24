@@ -10,6 +10,15 @@ namespace MQTTnet.Rx.Client.Tests.Helpers;
 /// <summary>Provides a deterministic MQTT client whose protocol operations can be scripted by coverage tests.</summary>
 internal sealed class ScriptedMqttClient : IMqttClient
 {
+    /// <summary>Records the published messages.</summary>
+    private readonly RequestLog<MqttApplicationMessage> _publishedMessages = new();
+
+    /// <summary>Records the subscribe requests.</summary>
+    private readonly RequestLog<MqttClientSubscribeOptions> _subscribeRequests = new();
+
+    /// <summary>Records the unsubscribe requests.</summary>
+    private readonly RequestLog<MqttClientUnsubscribeOptions> _unsubscribeRequests = new();
+
     /// <summary>Stores connecting handlers.</summary>
     private Func<MqttClientConnectingEventArgs, Task>? _connectingAsync;
 
@@ -44,6 +53,9 @@ internal sealed class ScriptedMqttClient : IMqttClient
 
     /// <inheritdoc/>
     public MqttClientOptions? Options { get; private set; }
+
+    /// <summary>Gets or sets the callback that runs before an attempt starts. Its exception rejects the attempt.</summary>
+    internal Action? BeforeConnect { get; set; }
 
     /// <summary>Gets or sets the function used by <see cref="ConnectAsync"/>.</summary>
     internal Func<MqttClientOptions, CancellationToken, Task<MqttClientConnectResult>>? ConnectHandler { get; set; }
@@ -85,13 +97,13 @@ internal sealed class ScriptedMqttClient : IMqttClient
     internal int PingCount { get; private set; }
 
     /// <summary>Gets the messages passed to the publish operation.</summary>
-    internal List<MqttApplicationMessage> PublishedMessages { get; } = [];
+    internal List<MqttApplicationMessage> PublishedMessages => _publishedMessages.Copy();
 
     /// <summary>Gets the options passed to the subscribe operation.</summary>
-    internal List<MqttClientSubscribeOptions> SubscribeRequests { get; } = [];
+    internal List<MqttClientSubscribeOptions> SubscribeRequests => _subscribeRequests.Copy();
 
     /// <summary>Gets the options passed to the unsubscribe operation.</summary>
-    internal List<MqttClientUnsubscribeOptions> UnsubscribeRequests { get; } = [];
+    internal List<MqttClientUnsubscribeOptions> UnsubscribeRequests => _unsubscribeRequests.Copy();
 
     /// <summary>Gets a value indicating whether this client has been disposed.</summary>
     internal bool IsDisposed { get; private set; }
@@ -101,6 +113,7 @@ internal sealed class ScriptedMqttClient : IMqttClient
         MqttClientOptions options,
         CancellationToken cancellationToken = default)
     {
+        BeforeConnect?.Invoke();
         Options = options;
         ConnectCount++;
 
@@ -143,7 +156,7 @@ internal sealed class ScriptedMqttClient : IMqttClient
         MqttApplicationMessage applicationMessage,
         CancellationToken cancellationToken = default)
     {
-        PublishedMessages.Add(applicationMessage);
+        _publishedMessages.Add(applicationMessage);
         return PublishHandler?.Invoke(applicationMessage, cancellationToken)
             ?? Task.FromResult(new MqttClientPublishResult(0, MqttClientPublishReasonCode.Success, string.Empty, []));
     }
@@ -160,7 +173,7 @@ internal sealed class ScriptedMqttClient : IMqttClient
         MqttClientSubscribeOptions options,
         CancellationToken cancellationToken = default)
     {
-        SubscribeRequests.Add(options);
+        _subscribeRequests.Add(options);
         if (SubscribeHandler is not null)
         {
             return SubscribeHandler(options, cancellationToken);
@@ -176,7 +189,7 @@ internal sealed class ScriptedMqttClient : IMqttClient
         MqttClientUnsubscribeOptions options,
         CancellationToken cancellationToken = default)
     {
-        UnsubscribeRequests.Add(options);
+        _unsubscribeRequests.Add(options);
         if (UnsubscribeHandler is not null)
         {
             return UnsubscribeHandler(options, cancellationToken);
@@ -202,6 +215,49 @@ internal sealed class ScriptedMqttClient : IMqttClient
     /// <returns>A task representing the asynchronous event invocation.</returns>
     internal Task RaiseConnectedAsync() => ConnectedAsync?.Invoke(new(new())) ?? Task.CompletedTask;
 
+    /// <summary>Raises the connected event with a connect result.</summary>
+    /// <param name="result">The connect result.</param>
+    /// <returns>A task representing the asynchronous event invocation.</returns>
+    internal Task RaiseConnectedAsync(MqttClientConnectResult result) => ConnectedAsync?.Invoke(new(result)) ?? Task.CompletedTask;
+
+    /// <summary>Raises the connecting event when handlers are registered.</summary>
+    /// <returns>A task representing the asynchronous event invocation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal Task RaiseConnectingAsync() => RaiseConnectingAsync(new());
+
+    /// <summary>Raises the connecting event with the options of the connection when handlers are registered.</summary>
+    /// <param name="options">The options of the connection.</param>
+    /// <returns>A task representing the asynchronous event invocation.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal Task RaiseConnectingAsync(MqttClientOptions options) => _connectingAsync?.Invoke(new(options)) ?? Task.CompletedTask;
+
+    /// <summary>Gets the number of attached packet handlers.</summary>
+    /// <returns>The number of handlers.</returns>
+    internal int GetPacketHandlerCount() => _inspectPacketAsync?.GetInvocationList().Length ?? 0;
+
+    /// <summary>Gets the number of attached message handlers.</summary>
+    /// <returns>The number of handlers.</returns>
+    internal int GetMessageHandlerCount() => ApplicationMessageReceivedAsync?.GetInvocationList().Length ?? 0;
+
+    /// <summary>Gets the number of attached disconnected handlers.</summary>
+    /// <returns>The number of handlers.</returns>
+    internal int GetDisconnectedHandlerCount() => DisconnectedAsync?.GetInvocationList().Length ?? 0;
+
+    /// <summary>Loses or fails a connection and raises the disconnected event.</summary>
+    /// <param name="clientWasConnected">Whether an established connection was lost.</param>
+    /// <returns>A task that completes when every handler returned.</returns>
+    internal Task DropConnectionAsync(bool clientWasConnected)
+    {
+        IsConnected = false;
+        return DisconnectedAsync?.Invoke(new(
+            clientWasConnected,
+            null,
+            MqttClientDisconnectReason.UnspecifiedError,
+            "connection lost",
+            null,
+            null)) ?? Task.CompletedTask;
+    }
+
     /// <summary>Raises the disconnected event when handlers are registered.</summary>
     /// <returns>A task representing the asynchronous event invocation.</returns>
     internal Task RaiseDisconnectedAsync() => DisconnectedAsync?.Invoke(new(
@@ -217,6 +273,23 @@ internal sealed class ScriptedMqttClient : IMqttClient
     /// <returns>A task representing the asynchronous event invocation.</returns>
     internal Task RaiseApplicationMessageReceivedAsync(MqttApplicationMessageReceivedEventArgs eventArgs) =>
         ApplicationMessageReceivedAsync?.Invoke(eventArgs) ?? Task.CompletedTask;
+
+    /// <summary>Raises the packet-inspection event when handlers are registered.</summary>
+    /// <param name="eventArgs">The inspected packet.</param>
+    /// <returns>A task representing the asynchronous event invocation.</returns>
+    internal Task RaiseInspectPacketAsync(InspectMqttPacketEventArgs eventArgs) =>
+        _inspectPacketAsync?.Invoke(eventArgs) ?? Task.CompletedTask;
+
+    /// <summary>Raises the disconnected event of a refused connection.</summary>
+    /// <param name="connectResult">The answer of the server.</param>
+    /// <returns>A task representing the asynchronous event invocation.</returns>
+    internal Task RaiseRefusedAsync(MqttClientConnectResult connectResult) => DisconnectedAsync?.Invoke(new(
+        false,
+        connectResult,
+        MqttClientDisconnectReason.NormalDisconnection,
+        null,
+        null,
+        null)) ?? Task.CompletedTask;
 
     /// <summary>Touches otherwise unused interface events so their generated accessors are exercised.</summary>
     internal void TouchAuxiliaryEvents()

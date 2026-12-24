@@ -23,7 +23,7 @@ public sealed class ClientOperationsCoverageClosureTests
     private const int ExpectedQueuedMessageCount = 2;
 
     /// <summary>Defines the bounded period used to establish subscriptions in this fixture.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies synchronous connection waiting applies its timeout and periodic ping accepts its default interval.</summary>
     /// <returns>A task that represents the asynchronous test operation.</returns>

@@ -135,7 +135,9 @@ public partial class Wave2ResilientCoverageTests
     /// <exception cref="TargetInvocationException">The builder operation failed.</exception>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     private static TimeSpan InvokeStatic(string methodName, object?[] arguments) =>
-        ClientImplementation.GetRemainingTime(GetInvocationResult<DateTime>(arguments[0], methodName));
+        ClientImplementation.GetRemainingTime(
+            GetInvocationResult<TimeSpan>(arguments[0], methodName),
+            GetInvocationResult<TimeSpan>(arguments[1], methodName));
 
     /// <summary>Invokes a private task-returning method.</summary>
     /// <param name="instance">The target instance.</param>

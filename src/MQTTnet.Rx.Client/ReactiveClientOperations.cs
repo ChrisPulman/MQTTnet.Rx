@@ -448,6 +448,30 @@ public static class ReactiveClientOperations
         IObservableAsync<MqttApplicationMessage> messages) =>
         ReactiveClientOperationsExtensions.PublishMany(client, messages);
 
+    /// <summary>Publishes each message from an observable sequence with a limit for the messages in flight.</summary>
+    /// <param name="client">The client sequence that publishes the messages.</param>
+    /// <param name="messages">The messages to publish.</param>
+    /// <param name="maxInFlight">The largest number of messages that are published at the same time.</param>
+    /// <returns>An observable that emits one result for each published message.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IObservable<MqttClientPublishResult> PublishMany(
+        IObservable<IMqttClient> client,
+        IObservable<MqttApplicationMessage> messages,
+        int maxInFlight) =>
+        ReactiveClientOperationsExtensions.PublishMany(client, messages, maxInFlight);
+
+    /// <summary>Publishes each message from an asynchronous sequence with a limit for the messages in flight.</summary>
+    /// <param name="client">The asynchronous client sequence that publishes the messages.</param>
+    /// <param name="messages">The asynchronous messages to publish.</param>
+    /// <param name="maxInFlight">The largest number of messages that are published at the same time.</param>
+    /// <returns>An asynchronous observable that emits one result for each published message.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IObservableAsync<MqttClientPublishResult> PublishMany(
+        IObservableAsync<IMqttClient> client,
+        IObservableAsync<MqttApplicationMessage> messages,
+        int maxInFlight) =>
+        ReactiveClientOperationsExtensions.PublishMany(client, messages, maxInFlight);
+
     /// <summary>Gets options from each client produced by an observable sequence.</summary>
     /// <param name="client">The client sequence whose options are requested.</param>
     /// <returns>An observable that emits the client options.</returns>

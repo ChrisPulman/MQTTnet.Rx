@@ -20,6 +20,9 @@ namespace MQTTnet.Rx.Client.Tests;
 /// <summary>Verifies that all public observable APIs expose async observable counterparts.</summary>
 public sealed class ObservableAsyncCoverageTests
 {
+    /// <summary>The source file that holds the asynchronous factories of each protocol package.</summary>
+    private const string AsyncFactoryFileName = "ObservableAsyncCreateExtensions.cs";
+
     /// <summary>Verifies that client observable extension methods expose async counterparts.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
@@ -44,7 +47,7 @@ public sealed class ObservableAsyncCoverageTests
         var missing = new List<string>();
 
         AssertFileContainsAll(
-            "MQTTnet.Rx.ABPlc\\ObservableAsyncCreateExtensions.cs",
+            Path.Combine("MQTTnet.Rx.ABPlc", AsyncFactoryFileName),
             [
                 "IObservableAsync<MqttClientPublishResult> PublishABPlcTag",
                 "IDisposable SubscribeABPlcTag",
@@ -52,7 +55,7 @@ public sealed class ObservableAsyncCoverageTests
             ],
             missing);
         AssertFileContainsAll(
-            "MQTTnet.Rx.Modbus\\ObservableAsyncCreateExtensions.cs",
+            Path.Combine("MQTTnet.Rx.Modbus", AsyncFactoryFileName),
             [
                 "FromMasterAsync",
                 "FromFactoryAsync",
@@ -65,7 +68,7 @@ public sealed class ObservableAsyncCoverageTests
             ],
             missing);
         AssertFileContainsAll(
-            "MQTTnet.Rx.S7Plc\\ObservableAsyncCreateExtensions.cs",
+            Path.Combine("MQTTnet.Rx.S7Plc", AsyncFactoryFileName),
             [
                 "IObservableAsync<MqttClientPublishResult> PublishS7PlcTag",
                 "IDisposable SubscribeS7PlcTag",
@@ -73,7 +76,7 @@ public sealed class ObservableAsyncCoverageTests
             ],
             missing);
         AssertFileContainsAll(
-            "MQTTnet.Rx.SerialPort\\ObservableAsyncCreateExtensions.cs",
+            Path.Combine("MQTTnet.Rx.SerialPort", AsyncFactoryFileName),
             [
                 "IObservableAsync<MqttClientPublishResult> PublishSerialPort",
                 "IObservableAsync<char> startsWith",
@@ -83,7 +86,7 @@ public sealed class ObservableAsyncCoverageTests
             ],
             missing);
         AssertFileContainsAll(
-            "MQTTnet.Rx.TwinCAT\\ObservableAsyncCreateExtensions.cs",
+            Path.Combine("MQTTnet.Rx.TwinCAT", AsyncFactoryFileName),
             [
                 "IObservableAsync<MqttClientPublishResult> PublishTcPlcTag",
                 "IDisposable SubscribeTcTag",

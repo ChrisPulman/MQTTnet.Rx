@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Buffers;
+using System.Text.Json.Serialization;
 using MQTTnet.Packets;
 using MQTTnet.Protocol;
 
@@ -22,6 +23,9 @@ public sealed class MqttRetainedMessageModel : IMqttRetainedMessageModel
     /// <summary>Gets the message correlation data.</summary>
     public byte[]? CorrelationData { get; init; }
 
+    /// <summary>Gets or sets the message expiry interval in seconds, or 0 when the message does not expire.</summary>
+    public uint MessageExpiryInterval { get; set; }
+
     /// <summary>Gets the message payload.</summary>
     public byte[]? Payload { get; init; }
 
@@ -38,6 +42,7 @@ public sealed class MqttRetainedMessageModel : IMqttRetainedMessageModel
     public string? Topic { get; set; }
 
     /// <summary>Gets the message user properties.</summary>
+    [JsonConverter(typeof(MqttUserPropertiesJsonConverter))]
     public List<MqttUserProperty>? UserProperties { get; init; }
 
     /// <summary>Creates a retained-message model from an MQTT application message.</summary>
@@ -60,6 +65,7 @@ public sealed class MqttRetainedMessageModel : IMqttRetainedMessageModel
             ContentType = message.ContentType,
             PayloadFormatIndicator = message.PayloadFormatIndicator,
             QualityOfServiceLevel = message.QualityOfServiceLevel,
+            MessageExpiryInterval = message.MessageExpiryInterval,
         };
     }
 
@@ -78,6 +84,7 @@ public sealed class MqttRetainedMessageModel : IMqttRetainedMessageModel
             ContentType = source.ContentType,
             UserProperties = source.UserProperties,
             QualityOfServiceLevel = source.QualityOfServiceLevel,
+            MessageExpiryInterval = source.MessageExpiryInterval,
             Dup = false,
             Retain = true,
         };

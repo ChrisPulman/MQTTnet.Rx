@@ -3,10 +3,9 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Runtime.CompilerServices;
-using System.Text.Json;
 using MQTTnet.Protocol;
+using ReactiveUI.Primitives.Disposables;
 
 #if REACTIVE_SHIM
 using IoT.Driver.TwinCATRx.Core.Reactive;
@@ -29,17 +28,17 @@ namespace MQTTnet.Rx.TwinCAT;
 /// <summary>Provides automatic MQTT publication for TwinCAT structure leaves.</summary>
 public static class TwinCatStructureBridgeExtensions
 {
-    /// <summary>Serializes non-scalar TwinCAT member values while preserving public ADS fields.</summary>
-    private static readonly JsonSerializerOptions PayloadSerializerOptions = new() { IncludeFields = true, };
-
     /// <summary>Provides MQTT message publication from linked TwinCAT structures.</summary>
     /// <param name="structure">The linked TwinCAT structure table.</param>
     extension(HashTableRx structure)
     {
-
         /// <summary>Creates MQTT messages for every current and changed TwinCAT structure member.</summary>
         /// <param name="options">The bridge options.</param>
         /// <returns>The MQTT topic/payload stream.</returns>
+        /// <remarks>
+        /// A member that a callback of the options rejects or that cannot be formatted is reported to
+        /// <see cref="TwinCatStructureOptions.ErrorHandler"/> and skipped. The other members are still published.
+        /// </remarks>
         public IObservable<(string Topic, string Payload)> ObserveTcStructureMessages(
             TwinCatStructureOptions options)
         {
@@ -51,13 +50,18 @@ public static class TwinCatStructureBridgeExtensions
             {
                 var state = new TwinCatStructurePublicationState(observer);
                 var useUpperCase = structure.UseUpperCase;
-                var changes = structure.ObserveAll.Subscribe(Witness.Create<(string Key, object? Value)>(
-                    change => PublishValueSynchronized(
-                        state,
-                        options,
-                        NormalizeMemberName(change.Key, useUpperCase),
-                        change.Value,
-                        force: false)));
+                IDisposable changes;
+                try
+                {
+                    changes = SubscribeToChanges(state, structure, options, useUpperCase);
+                }
+                catch (ObjectDisposedException error)
+                {
+                    // The client sequence subscribes on its own thread, which cannot handle a table that was disposed meanwhile.
+                    observer.OnError(error);
+                    return EmptyDisposable.Instance;
+                }
+
                 PublishSnapshot(state, structure, options, useUpperCase, force: false);
 
                 var interval = options.RepublishInterval is { } republishInterval
@@ -77,6 +81,10 @@ public static class TwinCatStructureBridgeExtensions
         /// <param name="structure">The linked TwinCAT structure table.</param>
         /// <param name="options">The bridge options.</param>
         /// <returns>The MQTT publish results.</returns>
+        /// <remarks>
+        /// A failed publish is reported to <see cref="TwinCatStructureOptions.ErrorHandler"/> and is not repeated. The member is
+        /// published again when it changes, when the republish interval elapses, or when the client sequence emits a client.
+        /// </remarks>
         public IObservable<MqttClientPublishResult> PublishTcStructure(
             HashTableRx structure,
             TwinCatStructureOptions options)
@@ -88,7 +96,7 @@ public static class TwinCatStructureBridgeExtensions
             var messages = ObserveTcStructureMessages(structure, options);
             return client
                 .Select(mqttClient => messages.SelectMany(message =>
-                    mqttClient.Publish(CreateApplicationMessage(message, options))))
+                    Deliver(options, () => mqttClient.Publish(CreateApplicationMessage(message, options)))))
                 .Switch();
         }
 
@@ -123,6 +131,10 @@ public static class TwinCatStructureBridgeExtensions
         /// <param name="structure">The linked TwinCAT structure table.</param>
         /// <param name="options">The bridge options.</param>
         /// <returns>The resilient processed-message results.</returns>
+        /// <remarks>
+        /// A message the client does not accept is reported to <see cref="TwinCatStructureOptions.ErrorHandler"/> and later
+        /// messages are still enqueued.
+        /// </remarks>
         public IObservable<ApplicationMessageProcessedEventArgs> PublishTcStructure(
             HashTableRx structure,
             TwinCatStructureOptions options)
@@ -134,9 +146,10 @@ public static class TwinCatStructureBridgeExtensions
             var messages = ObserveTcStructureMessages(structure, options);
             return client
                 .Select(mqttClient => mqttClient.ApplicationMessageProcessed.Merge(
-                    messages.SelectMany(message =>
-                        mqttClient.Enqueue(CreateApplicationMessage(message, options))
-                            .SelectMany(static _ => Signal.Empty<ApplicationMessageProcessedEventArgs>()))))
+                    messages.SelectMany(message => Deliver(
+                        options,
+                        () => mqttClient.Enqueue(CreateApplicationMessage(message, options))
+                            .SelectMany(static _ => Signal.Empty<ApplicationMessageProcessedEventArgs>())))))
                 .Switch();
         }
 
@@ -207,7 +220,6 @@ public static class TwinCatStructureBridgeExtensions
     /// <param name="key">The key emitted by the structure table.</param>
     extension(string key)
     {
-
         /// <summary>Determines whether a TwinCAT structure key refers to a requested member.</summary>
         /// <param name="memberName">The member name to match.</param>
         /// <returns><c>true</c> when the key refers to the member.</returns>
@@ -238,12 +250,64 @@ public static class TwinCatStructureBridgeExtensions
             .WithRetainFlag(options.Retain)
             .Build();
 
+    /// <summary>Delivers one message and turns a failure into a report, so that later messages are still delivered.</summary>
+    /// <typeparam name="T">The delivery result type.</typeparam>
+    /// <param name="options">The publication settings.</param>
+    /// <param name="deliver">Creates the delivery of the message.</param>
+    /// <returns>The delivery results, or an empty sequence when the delivery failed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<T> Deliver<T>(TwinCatStructureOptions options, Func<IObservable<T>> deliver) =>
+        Signal.Defer(deliver).Catch<T, Exception>(error =>
+        {
+            TwinCatBridgeDiagnostics.Report(options.ErrorHandler, TwinCatBridgeDiagnostics.PublishFailure, error);
+            return Signal.Empty<T>();
+        });
+
+    /// <summary>Publishes the changes that a table announces after the subscription.</summary>
+    /// <param name="state">The publication state.</param>
+    /// <param name="structure">The source table.</param>
+    /// <param name="options">The bridge options.</param>
+    /// <param name="useUpperCase">A value indicating whether member paths are normalized to upper case.</param>
+    /// <returns>The change subscription.</returns>
+    /// <remarks>
+    /// A table replays the last change it announced to each new observer. That value can be old, because a table without
+    /// observers announces nothing, so it is ignored here and the snapshot publishes the current one.
+    /// </remarks>
+    private static IDisposable SubscribeToChanges(
+        TwinCatStructurePublicationState state,
+        HashTableRx structure,
+        TwinCatStructureOptions options,
+        bool useUpperCase)
+    {
+        var subscribingThread = Environment.CurrentManagedThreadId;
+        var subscribing = true;
+
+        // The table is observed directly. ObserveAll would compare the first change with the replayed one and could drop it.
+        var changes = structure.Subscribe(Witness.Create<(string Key, object? Value)>(
+            change =>
+            {
+                if (subscribing && Environment.CurrentManagedThreadId == subscribingThread)
+                {
+                    return;
+                }
+
+                PublishValueSynchronized(state, options, NormalizeMemberName(change.Key, useUpperCase), change.Value);
+            },
+            state.TryError));
+        subscribing = false;
+        return changes;
+    }
+
     /// <summary>Publishes all currently known table values.</summary>
     /// <param name="state">The publication state.</param>
     /// <param name="structure">The source table.</param>
     /// <param name="options">The bridge options.</param>
     /// <param name="useUpperCase">A value indicating whether member paths are normalized to upper case.</param>
     /// <param name="force">A value indicating whether unchanged values should be republished.</param>
+    /// <remarks>
+    /// The table is not synchronized, so listing its members can fail while the TwinCAT connection adds one. Such a failure is
+    /// reported here because the republish timer has no caller that could handle it.
+    /// </remarks>
     private static void PublishSnapshot(
         TwinCatStructurePublicationState state,
         HashTableRx structure,
@@ -252,12 +316,15 @@ public static class TwinCatStructureBridgeExtensions
         bool force)
     {
         var visited = new HashSet<HashTableRx>(ReferenceEqualityComparer.Instance);
-        PublishSnapshot(state, structure, options, parentPath: null, useUpperCase, force, visited);
+        TwinCatBridgeDiagnostics.Guard(
+            options.ErrorHandler,
+            TwinCatBridgeDiagnostics.PublishFailure,
+            () => PublishSnapshot(state, new(structure, null, string.Empty), options, parentPath: null, useUpperCase, force, visited));
     }
 
     /// <summary>Publishes all currently known table values under one table branch.</summary>
     /// <param name="state">The publication state.</param>
-    /// <param name="structure">The source table.</param>
+    /// <param name="branch">The table to publish.</param>
     /// <param name="options">The bridge options.</param>
     /// <param name="parentPath">The parent dotted path, if this table is nested.</param>
     /// <param name="useUpperCase">A value indicating whether member paths are normalized to upper case.</param>
@@ -265,33 +332,61 @@ public static class TwinCatStructureBridgeExtensions
     /// <param name="visited">The already visited table instances.</param>
     private static void PublishSnapshot(
         TwinCatStructurePublicationState state,
-        HashTableRx structure,
+        TwinCatStructureBranch branch,
         TwinCatStructureOptions options,
         string? parentPath,
         bool useUpperCase,
         bool force,
         HashSet<HashTableRx> visited)
     {
-        if (!visited.Add(structure))
+        if (!visited.Add(branch.Table))
         {
             return;
         }
 
-        foreach (var key in structure.Keys)
+        foreach (var key in branch.Table.Keys)
         {
             var memberName = CreateSnapshotMemberName(parentPath, key, useUpperCase);
 
             // Reflected keys retain their original casing even when dotted-path lookups normalize to uppercase.
-            var value = structure[(object)key];
-            if (value is HashTableRx child)
+            if (branch.Table[(object)key] is HashTableRx child)
             {
-                PublishSnapshot(state, child, options, memberName, useUpperCase, force, visited);
+                PublishSnapshot(state, new(child, branch, key), options, memberName, useUpperCase, force, visited);
                 continue;
             }
 
-            PublishValueSynchronized(state, options, memberName, value, force);
+            PublishCurrentValue(state, branch, key, options, memberName, force);
         }
     }
+
+    /// <summary>Publishes the value that one table member has at this moment.</summary>
+    /// <param name="state">The publication state.</param>
+    /// <param name="branch">The table of the member.</param>
+    /// <param name="key">The member key.</param>
+    /// <param name="options">The bridge options.</param>
+    /// <param name="memberName">The member name.</param>
+    /// <param name="force">A value indicating whether unchanged values should be republished.</param>
+    /// <remarks>
+    /// The value is read under the publication lock, so it cannot replace a newer one that was published meanwhile. A member
+    /// that a reload has just removed is skipped, because the table announces every member that it loads.
+    /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void PublishCurrentValue(
+        TwinCatStructurePublicationState state,
+        TwinCatStructureBranch branch,
+        string key,
+        TwinCatStructureOptions options,
+        string memberName,
+        bool force) => state.Synchronize(() => TwinCatBridgeDiagnostics.Guard(
+            options.ErrorHandler,
+            TwinCatBridgeDiagnostics.PublishFailure,
+            () =>
+            {
+                if (branch.TryGetValue(key, out var value))
+                {
+                    PublishValue(state, options, memberName, value, force);
+                }
+            }));
 
     /// <summary>Creates a normalized snapshot member path from a parent path and current key.</summary>
     /// <param name="parentPath">The parent dotted path, if this table is nested.</param>
@@ -313,29 +408,20 @@ public static class TwinCatStructureBridgeExtensions
     private static string NormalizeMemberName(string memberName, bool useUpperCase) =>
         useUpperCase ? memberName.ToUpperInvariant() : memberName;
 
-    /// <summary>Publishes one value under a serialized observer lock.</summary>
+    /// <summary>Publishes one value under a serialized observer lock and reports a value that cannot be published.</summary>
     /// <param name="state">The publication state.</param>
     /// <param name="options">The bridge options.</param>
     /// <param name="memberName">The member name.</param>
     /// <param name="value">The member value.</param>
-    /// <param name="force">A value indicating whether unchanged values should be republished.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void PublishValueSynchronized(
         TwinCatStructurePublicationState state,
         TwinCatStructureOptions options,
         string memberName,
-        object? value,
-        bool force) => state.Synchronize(() =>
-        {
-            try
-            {
-                PublishValue(state, options, memberName, value, force);
-            }
-            catch (Exception error)
-            {
-                state.TryError(error);
-            }
-        });
+        object? value) => state.Synchronize(() => TwinCatBridgeDiagnostics.Guard(
+            options.ErrorHandler,
+            TwinCatBridgeDiagnostics.PublishFailure,
+            () => PublishValue(state, options, memberName, value, force: false)));
 
     /// <summary>Publishes one value when it is allowed by the bridge options.</summary>
     /// <param name="state">The publication state.</param>
@@ -395,22 +481,7 @@ public static class TwinCatStructureBridgeExtensions
     /// <param name="value">The structure value.</param>
     /// <returns>The MQTT payload.</returns>
     private static string FormatPayload(TwinCatStructureOptions options, TwinCatStructureValue value) =>
-        options.PayloadFormatter is { } formatter ? formatter(value) : FormatPayload(value.Value);
-
-    /// <summary>Formats one MQTT payload using default scalar/JSON formatting.</summary>
-    /// <param name="value">The value to format.</param>
-    /// <returns>The MQTT payload.</returns>
-    private static string FormatPayload(object? value) =>
-        value switch
-        {
-            null => "null",
-            string text => text,
-            bool boolean => boolean.ToString(),
-            char character => character.ToString(),
-            IFormattable formattable when value.GetType().IsPrimitive || value.GetType().IsEnum || value is decimal =>
-                formattable.ToString(null, CultureInfo.InvariantCulture),
-            _ => JsonSerializer.Serialize(value, PayloadSerializerOptions),
-        };
+        options.PayloadFormatter is { } formatter ? formatter(value) : TwinCatPayloadFormatter.Format(value.Value);
 
     /// <summary>Starts an owned ADS bridge and returns its lifetime handle.</summary>
     /// <param name="options">The bridge options.</param>
@@ -519,12 +590,13 @@ public static class TwinCatStructureBridgeExtensions
         /// <param name="error">The terminal error.</param>
         internal void TryError(Exception error)
         {
-            if (Interlocked.Exchange(ref _terminated, 1) != 0)
+            lock (_gate)
             {
-                return;
+                if (Interlocked.Exchange(ref _terminated, 1) == 0)
+                {
+                    _observer.OnError(error);
+                }
             }
-
-            _observer.OnError(error);
         }
 
         /// <summary>Prevents any later publications.</summary>
@@ -604,6 +676,9 @@ public static class TwinCatStructureBridgeExtensions
         /// <summary>Tracks whether a synchronous ADS connect call is active.</summary>
         private int _connecting;
 
+        /// <summary>Tracks whether the publication of the linked structure is starting.</summary>
+        private int _linking;
+
         /// <summary>Tracks whether this bridge has been disposed.</summary>
         private int _disposed;
 
@@ -646,21 +721,20 @@ public static class TwinCatStructureBridgeExtensions
         [RequiresDynamicCode("Connect/CreateStruct use TwinCAT runtime reflection and dynamic code generation.")]
         internal void ConnectAndPublish()
         {
-            IRxTcAdsClient? adsClient = null;
             try
             {
                 _cancellationToken.ThrowIfCancellationRequested();
-                adsClient = CreateAndConnectAdsClient();
+                var adsClient = CreateAndConnectAdsClient();
                 _cancellationToken.ThrowIfCancellationRequested();
                 LinkStructure(adsClient);
             }
-            catch (OperationCanceledException)
+            catch (Exception) when (Volatile.Read(ref _disposed) != 0)
             {
-                adsClient?.Dispose();
+                // Dispose ended the setup, so there is no failure to report.
             }
             catch (Exception error)
             {
-                _options.ErrorHandler?.Invoke(error);
+                TwinCatBridgeDiagnostics.Report(_options.ErrorHandler, TwinCatBridgeDiagnostics.ConnectionFailure, error);
             }
         }
 
@@ -727,14 +801,51 @@ public static class TwinCatStructureBridgeExtensions
 
         /// <summary>Starts MQTT publication once the TwinCAT structure table has linked.</summary>
         /// <param name="linked">The linked structure table.</param>
+        /// <remarks>The structure links on a timer thread that cannot handle an exception, so every failure is reported here.</remarks>
         internal void PublishLinkedStructure(HashTableRx linked)
+        {
+            _ = Interlocked.Exchange(ref _linking, 1);
+            try
+            {
+                StartPublication(linked);
+            }
+            catch (Exception) when (Volatile.Read(ref _disposed) != 0)
+            {
+                // Dispose ended the publication, so there is no failure to report.
+            }
+            catch (Exception error)
+            {
+                TwinCatBridgeDiagnostics.Report(_options.ErrorHandler, TwinCatBridgeDiagnostics.PublishFailure, error);
+            }
+            finally
+            {
+                _ = Interlocked.Exchange(ref _linking, 0);
+                if (Volatile.Read(ref _disposed) != 0)
+                {
+                    // Dispose leaves the table to this method while the publication starts.
+                    linked.Dispose();
+                }
+            }
+        }
+
+        /// <summary>Announces the linked table and starts its publication unless the bridge is disposed.</summary>
+        /// <param name="linked">The linked structure table.</param>
+        private void StartPublication(HashTableRx linked)
         {
             if (Volatile.Read(ref _disposed) != 0)
             {
                 return;
             }
 
-            _options.StructureLinked?.Invoke(linked);
+            TwinCatBridgeDiagnostics.Guard(
+                _options.ErrorHandler,
+                TwinCatBridgeDiagnostics.LinkedCallbackFailure,
+                () => _options.StructureLinked?.Invoke(linked));
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                return;
+            }
+
             var publication = _publishFactory(linked);
             lock (_gate)
             {
@@ -755,11 +866,13 @@ public static class TwinCatStructureBridgeExtensions
 
         /// <summary>Creates, subscribes, configures, stores, and connects the ADS client.</summary>
         /// <returns>The connected ADS client.</returns>
+        [RequiresUnreferencedCode("Connect/CreateStruct use TwinCAT runtime reflection and dynamic code generation.")]
+        [RequiresDynamicCode("Connect/CreateStruct use TwinCAT runtime reflection and dynamic code generation.")]
         private IRxTcAdsClient CreateAndConnectAdsClient()
         {
             var adsClient = _adsClientFactory();
-            var errorSubscription = adsClient.ErrorReceived.Subscribe(
-                Witness.Create<Exception>(error => _options.ErrorHandler?.Invoke(error)));
+            var errorSubscription = adsClient.ErrorReceived.Subscribe(Witness.Create<Exception>(error =>
+                TwinCatBridgeDiagnostics.Report(_options.ErrorHandler, TwinCatBridgeDiagnostics.ConnectionFailure, error)));
             var settings = CreateSettings();
             TwinCatCoreExtensions.AddNotification(settings, _options.PlcVariable);
             StoreAdsClient(adsClient, errorSubscription);
@@ -771,6 +884,11 @@ public static class TwinCatStructureBridgeExtensions
             finally
             {
                 _ = Interlocked.Exchange(ref _connecting, 0);
+                if (Volatile.Read(ref _disposed) != 0)
+                {
+                    // Dispose leaves the client to this method while Connect is running.
+                    adsClient.Dispose();
+                }
             }
 
             return adsClient;
@@ -797,7 +915,11 @@ public static class TwinCatStructureBridgeExtensions
             publication?.Dispose();
             readiness?.Dispose();
             errors?.Dispose();
-            structure?.Dispose();
+            if (Volatile.Read(ref _linking) == 0)
+            {
+                structure?.Dispose();
+            }
+
             if (Volatile.Read(ref _connecting) != 0)
             {
                 return;
@@ -820,7 +942,8 @@ public static class TwinCatStructureBridgeExtensions
 
         /// <inheritdoc/>
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public void OnError(Exception error) => options.ErrorHandler?.Invoke(error);
+        public void OnError(Exception error) =>
+            TwinCatBridgeDiagnostics.Report(options.ErrorHandler, TwinCatBridgeDiagnostics.PublishFailure, error);
 
         /// <inheritdoc/>
         public void OnNext(T value)

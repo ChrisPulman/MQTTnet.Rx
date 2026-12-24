@@ -41,7 +41,6 @@ public sealed class MqttToolkitMessageTests
     [Test]
     public async Task CreateReceivedMessagePreservesMetadataAndDuplicateUserPropertiesAsync()
     {
-        await using var service = new MqttToolkitSessionService(TimeProvider.System);
         var message = new MqttApplicationMessageBuilder()
             .WithTopic("plant/line1/value")
             .WithPayload("42")
@@ -57,7 +56,7 @@ public sealed class MqttToolkitMessageTests
             .WithUserProperty(DuplicatePropertyName, SecondPropertyValueu8())
             .Build();
 
-        var received = service.CreateReceivedMessage(message);
+        var received = message.ToReceivedMqttMessage("Client received", TimeProvider.System);
 
         await Assert.That(received.Source).IsEqualTo("Client received");
         await Assert.That(received.Topic).IsEqualTo("plant/line1/value");

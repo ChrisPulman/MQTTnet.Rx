@@ -5,6 +5,8 @@
 #if WINDOWS
 using IoT.Driver.TwinCATRx;
 using MQTTnet.Rx.Toolkit.Models;
+using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
+using ReactiveUI.Primitives;
 
 namespace MQTTnet.Rx.Toolkit.Tests;
 
@@ -25,15 +27,15 @@ public sealed partial class TwinCatToolkitBridgeTests
         await using var service = new MqttToolkitSessionService { TwinCatClientFactory = () => ads };
         var linked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var logs = new System.Collections.Concurrent.ConcurrentQueue<MqttLogEntry>();
-        service.LogReceived += (_, log) =>
+        using var logSubscription = service.Log.SubscribePrimitives(log =>
         {
             logs.Enqueue(log);
             if (log.Source == BridgeLogSource && log.Message.Contains("linked;", StringComparison.Ordinal))
             {
                 _ = linked.TrySetResult();
             }
-        };
-        using var connection = new ViewModels.ConnectionOptionsViewModel { Port = GetAvailablePort() };
+        });
+        using var connection = new ViewModels.ConnectionOptionsViewModel { Port = LoopbackPorts.Take() };
         await service.StartEmbeddedServerAsync(connection.Port, timeout.Token);
         await service.ConnectAsync(connection.BuildClientOptions(), timeout.Token);
         await service.StartTwinCatBridgeAsync(CreateConfiguration(), timeout.Token);
@@ -63,14 +65,14 @@ public sealed partial class TwinCatToolkitBridgeTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TimeoutSeconds));
         await using var service = new MqttToolkitSessionService { TwinCatClientFactory = static () => throw new InvalidOperationException("ADS factory unavailable"), };
         var error = new TaskCompletionSource<MqttLogEntry>(TaskCreationOptions.RunContinuationsAsynchronously);
-        service.LogReceived += (_, log) =>
+        using var logSubscription = service.Log.SubscribePrimitives(log =>
         {
-            if (log.Source == BridgeLogSource && log.Level == "Error")
+            if (log.Source == BridgeLogSource && log.Level == ToolkitLogLevel.Error)
             {
                 _ = error.TrySetResult(log);
             }
-        };
-        using var connection = new ViewModels.ConnectionOptionsViewModel { Port = GetAvailablePort() };
+        });
+        using var connection = new ViewModels.ConnectionOptionsViewModel { Port = LoopbackPorts.Take() };
         await service.StartEmbeddedServerAsync(connection.Port, timeout.Token);
         await service.ConnectAsync(connection.BuildClientOptions(), timeout.Token);
         await service.StartTwinCatBridgeAsync(CreateConfiguration(), timeout.Token);
@@ -101,14 +103,14 @@ public sealed partial class TwinCatToolkitBridgeTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TimeoutSeconds));
         await using var service = new MqttToolkitSessionService();
         var disconnected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        service.LogReceived += (_, log) =>
+        using var logSubscription = service.Log.SubscribePrimitives(log =>
         {
-            if (log.Source == "Client" && log.Level == "Warning")
+            if (log.Source == "Client" && log.Level == ToolkitLogLevel.Warning)
             {
                 _ = disconnected.TrySetResult();
             }
-        };
-        using var connection = new ViewModels.ConnectionOptionsViewModel { Port = GetAvailablePort() };
+        });
+        using var connection = new ViewModels.ConnectionOptionsViewModel { Port = LoopbackPorts.Take() };
         await service.StartEmbeddedServerAsync(connection.Port, timeout.Token);
         await service.ConnectAsync(connection.BuildClientOptions(), timeout.Token);
         await service.StopEmbeddedServerAsync(timeout.Token);

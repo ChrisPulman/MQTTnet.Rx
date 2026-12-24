@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:cc="clr-namespace:CrissCross.Avalonia.UI.Controls;assembly=CrissCross.Avalonia.UI" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" xmlns:controls="clr-namespace:MQTTnet.Rx.Toolkit.Controls" x:Class="MQTTnet.Rx.Toolkit.Views.SystemTopicsView" x:DataType="vm:MainWindowViewModel">
+  <Border Classes="panel">
+    <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8">
+      <TextBlock Text="Metrics of the connected broker ($SYS)" FontSize="16" FontWeight="SemiBold" />
+      <TextBlock Grid.Row="1" x:Name="SystemTopicsStateTextBlock" Classes="caption" TextWrapping="Wrap" Text="{Binding SystemTopics.State}" />
+      <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBox x:Name="SystemTopicsFilterTextBox" PlaceholderText="Filter by metric, value or topic" Text="{Binding SystemTopics.Filter}" />
+        <cc:Button Grid.Column="1" x:Name="ReadSystemTopicsButton" Content="Read metrics" IsEnabled="{Binding SystemTopics.IsConnected}" IsVisible="{Binding !SystemTopics.IsSubscribed}" Command="{Binding SystemTopics.ReadCommand}" />
+        <cc:Button Grid.Column="1" x:Name="StopSystemTopicsButton" Content="Stop reading" IsVisible="{Binding SystemTopics.IsSubscribed}" Command="{Binding SystemTopics.StopCommand}" />
+      </Grid>
+      <Grid Grid.Row="3" RowDefinitions="Auto,*" RowSpacing="4">
+        <TextBlock Classes="caption" IsVisible="{Binding SystemTopics.Metrics.Note, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Text="{Binding SystemTopics.Metrics.Note}" />
+        <DataGrid Grid.Row="1" x:Name="SystemTopicsDataGrid" AutoGenerateColumns="False" GridLinesVisibility="Horizontal" IsReadOnly="True" ItemsSource="{Binding SystemTopics.Metrics.Rows}" SelectedItem="{Binding SystemTopics.Metrics.Selected, Mode=TwoWay}">
+          <DataGrid.Columns>
+            <DataGridTextColumn CustomSortComparer="{x:Static controls:SystemMetricComparers.Group}" Header="Group" Binding="{Binding Data.Group}" Width="125" />
+            <DataGridTextColumn CustomSortComparer="{x:Static controls:SystemMetricComparers.Name}" Header="Metric" Binding="{Binding Data.Name}" Width="2*" MinWidth="190" />
+            <DataGridTextColumn CustomSortComparer="{x:Static controls:SystemMetricComparers.Value}" Header="Value" Binding="{Binding Data.Value}" Width="195" />
+            <DataGridTextColumn CustomSortComparer="{x:Static controls:SystemMetricComparers.Change}" Header="Change" Binding="{Binding Data.Change}" Width="90" />
+            <DataGridTextColumn CustomSortComparer="{x:Static controls:SystemMetricComparers.UpdatedAt}" Header="Updated" Binding="{Binding Data.UpdatedAt, StringFormat='{}{0:HH:mm:ss}'}" Width="105" />
+            <DataGridTextColumn CustomSortComparer="{x:Static controls:SystemMetricComparers.Topic}" Header="Topic" Binding="{Binding Data.Topic}" Width="3*" MinWidth="300" />
+          </DataGrid.Columns>
+        </DataGrid>
+      </Grid>
+    </Grid>
+  </Border>
+</UserControl>

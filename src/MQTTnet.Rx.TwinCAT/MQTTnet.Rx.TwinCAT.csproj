@@ -4,6 +4,7 @@
     <TargetFrameworks>$(MQTTnetRxWindowsTargetFrameworks)</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,10 +21,16 @@
     <Using Include="CP.Collections" />
     <Using Include="IoT.Driver.Core" />
     <Using Include="IoT.Driver.TwinCATRx" />
+    <Using Include="MQTTnet.Rx.Bridges" />
     <Using Include="MQTTnet.Rx.Client" />
     <Using Include="ReactiveUI.Primitives" />
     <Using Include="ReactiveUI.Primitives.Advanced" />
     <Using Include="ReactiveUI.Primitives.Async" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\Plc\JsonReflection.cs" Link="Shared\Plc\JsonReflection.cs" />
+    <Compile Include="..\Shared\Plc\PlcJsonWriter.cs" Link="Shared\Plc\PlcJsonWriter.cs" />
   </ItemGroup>
 
   <ItemGroup>

@@ -3,6 +3,7 @@
     <TargetFrameworks>$(MQTTnetRxTargetFrameworks)</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <IsAotCompatible>true</IsAotCompatible>
     <IsPackable>true</IsPackable>
     <PackageId>MQTTnet.Rx.Mitsubishi.Reactive</PackageId>
     <DefineConstants>$(DefineConstants);REACTIVE_SHIM</DefineConstants>
@@ -11,6 +12,8 @@
     <PackageReference Include="IoT-Driver.MitsubishiRx.Reactive" />
     <PackageReference Include="ReactiveUI.Primitives.Reactive" />
     <PackageReference Include="ReactiveUI.Primitives.Async.Reactive" />
+    <!-- The driver floors YamlDotNet at 18.1.1 (GHSA-r5w3-c3gf-w53h); a direct reference ships the patched version to consumers. -->
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\MQTTnet.Rx.Client.Reactive\MQTTnet.Rx.Client.Reactive.csproj" />

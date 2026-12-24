@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" x:Class="MQTTnet.Rx.Toolkit.Views.ClientOptionsSection" x:DataType="vm:MainWindowViewModel">
+  <Border Classes="panel">
+    <Expander Header="Advanced Client Options" HorizontalAlignment="Stretch">
+      <StackPanel Spacing="8">
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+          <CheckBox Content="Clean start" x:Name="ConnectionCleanStartCheckBox" IsChecked="{Binding Connection.CleanStart}" />
+          <CheckBox Grid.Column="1" Content="Try private" x:Name="ConnectionTryPrivateCheckBox" IsChecked="{Binding Connection.TryPrivate}" />
+        </Grid>
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+          <StackPanel Spacing="3">
+            <TextBlock Text="Session expiry" Classes="caption" />
+            <NumericUpDown Value="{Binding Connection.SessionExpirySeconds}" Minimum="0" Maximum="4294967295" PlaceholderText="Session expiry" />
+          </StackPanel>
+          <StackPanel Spacing="3" Grid.Column="1">
+            <TextBlock Text="Keep alive" Classes="caption" />
+            <NumericUpDown Value="{Binding Connection.KeepAliveSeconds}" Minimum="0" Maximum="65535" PlaceholderText="Keep alive" />
+          </StackPanel>
+        </Grid>
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+          <StackPanel Spacing="3">
+            <TextBlock Text="Timeout" Classes="caption" />
+            <NumericUpDown Value="{Binding Connection.TimeoutSeconds}" Minimum="1" Maximum="300" PlaceholderText="Timeout" />
+          </StackPanel>
+          <StackPanel Spacing="3" Grid.Column="1">
+            <TextBlock Text="Max packet" Classes="caption" />
+            <NumericUpDown Value="{Binding Connection.MaximumPacketSize}" Minimum="1" Maximum="4294967295" PlaceholderText="Max packet" />
+          </StackPanel>
+        </Grid>
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+          <StackPanel Spacing="3">
+            <TextBlock Text="Receive max" Classes="caption" />
+            <NumericUpDown Value="{Binding Connection.ReceiveMaximum}" Minimum="1" Maximum="65535" PlaceholderText="Receive max" />
+          </StackPanel>
+          <StackPanel Spacing="3" Grid.Column="1">
+            <TextBlock Text="Topic aliases" Classes="caption" />
+            <NumericUpDown Value="{Binding Connection.TopicAliasMaximum}" Minimum="0" Maximum="65535" PlaceholderText="Topic aliases" />
+          </StackPanel>
+        </Grid>
+        <CheckBox Content="Request problem information" x:Name="ConnectionRequestProblemInformationCheckBox" IsChecked="{Binding Connection.RequestProblemInformation}" />
+        <CheckBox Content="Request response information" x:Name="ConnectionRequestResponseInformationCheckBox" IsChecked="{Binding Connection.RequestResponseInformation}" />
+        <CheckBox Content="Validate MQTT features" x:Name="ConnectionValidateFeaturesCheckBox" IsChecked="{Binding Connection.ValidateFeatures}" />
+        <CheckBox Content="Disable packet fragmentation" x:Name="ConnectionDisablePacketFragmentationCheckBox" IsChecked="{Binding Connection.DisablePacketFragmentation}" />
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+          <StackPanel Spacing="3">
+            <TextBlock Text="Writer buffer" Classes="caption" />
+            <NumericUpDown Value="{Binding Connection.WriterBufferSize}" Minimum="1" Maximum="2147483647" PlaceholderText="Writer buffer" />
+          </StackPanel>
+          <StackPanel Spacing="3" Grid.Column="1">
+            <TextBlock Text="Writer buffer max" Classes="caption" />
+            <NumericUpDown Value="{Binding Connection.WriterBufferSizeMax}" Minimum="1" Maximum="2147483647" PlaceholderText="Writer buffer max" />
+          </StackPanel>
+        </Grid>
+        <StackPanel Spacing="3">
+          <TextBlock Text="Enhanced auth method" Classes="caption" />
+          <TextBox PlaceholderText="Enhanced auth method" x:Name="ConnectionEnhancedAuthenticationMethodTextBox" Text="{Binding Connection.EnhancedAuthenticationMethod}" />
+        </StackPanel>
+        <StackPanel Spacing="3">
+          <TextBlock Text="Enhanced auth data" Classes="caption" />
+          <TextBox PlaceholderText="Enhanced auth data" x:Name="ConnectionEnhancedAuthenticationDataTextBox" Text="{Binding Connection.EnhancedAuthenticationData}" />
+          <TextBlock Text="Authentication data encoding" Classes="caption" />
+          <ComboBox x:Name="AuthenticationDataFormatSelector" ItemsSource="{Binding Connection.PayloadFormats}" SelectedItem="{Binding Connection.EnhancedAuthenticationDataFormat, Mode=TwoWay}" />
+        </StackPanel>
+      </StackPanel>
+    </Expander>
+  </Border>
+</UserControl>

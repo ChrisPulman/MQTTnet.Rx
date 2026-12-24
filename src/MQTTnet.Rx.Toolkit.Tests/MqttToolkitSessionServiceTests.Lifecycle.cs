@@ -6,6 +6,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using MQTTnet.Protocol;
+using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 
 namespace MQTTnet.Rx.Toolkit.Tests;
 
@@ -20,7 +21,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     [Arguments(true)]
     public async Task Dispose_ConnectedSession_ReleasesBrokerAndRejectsFurtherConnectionsAsync(bool synchronous)
     {
-        var port = GetAvailablePort();
+        var port = LoopbackPorts.Take();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
         await using var service = new MqttToolkitSessionService();
         await service.StartEmbeddedServerAsync(port, timeout.Token);
@@ -53,11 +54,11 @@ public sealed partial class MqttToolkitSessionServiceTests
     [Arguments(true)]
     public async Task ConnectAsync_RefusedConnection_ClearsClientAndCanRecoverAsync(bool webSocket)
     {
-        var port = GetAvailablePort();
+        var port = LoopbackPorts.Take();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
         await using var service = new MqttToolkitSessionService();
         var states = new ConcurrentQueue<bool>();
-        service.ConnectionChanged += (_, state) => states.Enqueue(state);
+        using var stateSubscription = service.ObserveConnected(states.Enqueue);
         var options = webSocket
             ? new MqttClientOptionsBuilder().WithWebSocketServer(builder => builder.WithUri($"ws://127.0.0.1:{port}/mqtt")).Build()
             : CreateExternalOptions(port);
@@ -78,7 +79,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     [Test]
     public async Task ConnectAsync_BrokerRejectsConnection_ClearsClientAsync()
     {
-        var port = GetAvailablePort();
+        var port = LoopbackPorts.Take();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
         using var broker = CreateExternalBroker(port);
         broker.ValidatingConnectionAsync += static args =>
@@ -99,7 +100,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     [Test]
     public async Task StartEmbeddedServerAsync_OccupiedPort_CanRetryAfterFailureAsync()
     {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        using var listener = new TcpListener(IPAddress.Loopback, LoopbackPorts.Take());
         listener.Start();
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
@@ -133,7 +134,7 @@ public sealed partial class MqttToolkitSessionServiceTests
         using var cancellation = new CancellationTokenSource();
         await cancellation.CancelAsync();
         await using var service = new MqttToolkitSessionService();
-        var port = GetAvailablePort();
+        var port = LoopbackPorts.Take();
         await Assert.That(() => service.StartEmbeddedServerAsync(port, cancellation.Token)).Throws<OperationCanceledException>();
         await Assert.That(() => service.ConnectAsync(CreateExternalOptions(port), cancellation.Token)).Throws<OperationCanceledException>();
         await Assert.That(() => service.DisconnectAsync(cancellation.Token)).Throws<OperationCanceledException>();
@@ -152,7 +153,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     public async Task DisconnectAsync_EmbeddedLoopbackEndpoint_AllowsClientIdentifierReuseAsync(bool dns)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
-        var port = GetAvailablePort();
+        var port = LoopbackPorts.Take();
         var builder = new MqttClientOptionsBuilder().WithClientId("toolkit-loopback");
         _ = dns ? builder.WithTcpServer("localhost", port) : builder.WithEndPoint(new IPEndPoint(IPAddress.Loopback, port));
         await using var service = new MqttToolkitSessionService();

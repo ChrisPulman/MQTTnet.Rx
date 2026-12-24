@@ -4,10 +4,16 @@
     <TargetFrameworks>$(MQTTnetRxTargetFrameworks)</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <IsAotCompatible>true</IsAotCompatible>
     <RootNamespace>MQTTnet.Rx.Extensions.Rpc.Reactive</RootNamespace>
     <DefineConstants>$(DefineConstants);REACTIVE_SHIM</DefineConstants>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\MQTTnet.Rx.Extensions.TopicTemplate\MqttMessageSubscription.cs" Link="MqttMessageSubscription.cs" />
+    <Compile Include="..\MQTTnet.Rx.Server\RepeatedReads.cs" Link="RepeatedReads.cs" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="MQTTnet.Extensions.Rpc" />

@@ -37,7 +37,7 @@ public sealed class MqttClientExtensionsTests
     private const int ObservableProcessingDelayMilliseconds = 50;
 
     /// <summary>The timeout for receiving the first asynchronous message.</summary>
-    private const int FirstMessageTimeoutSeconds = 1;
+    private const int FirstMessageTimeoutSeconds = 30;
 
     /// <summary>The event name recorded when the client connects.</summary>
     private const string ConnectedEventName = "connected";

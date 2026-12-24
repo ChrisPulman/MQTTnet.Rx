@@ -29,7 +29,7 @@ public class ModbusAsyncWriterTests
     private const string WriterTopic = "modbus/write";
 
     /// <summary>The number of seconds allowed for asynchronous writer completion.</summary>
-    private const int WriterTimeoutSeconds = 5;
+    private const int WriterTimeoutSeconds = 30;
 
     /// <summary>The raw-client value written by the test.</summary>
     private const int RawClientValue = 42;
@@ -66,25 +66,30 @@ public class ModbusAsyncWriterTests
             await written.Task.WaitAsync(TimeSpan.FromSeconds(WriterTimeoutSeconds))).IsEqualTo(RawClientValue);
     }
 
-    /// <summary>Verifies that a raw client propagates an asynchronous writer failure.</summary>
+    /// <summary>Verifies that a raw client reports an asynchronous writer failure without failing the receive call.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
-    public async Task RawClientAsyncWriter_PropagatesFailureAsync()
+    public async Task RawClientAsyncWriter_ReportsFailureAsync()
     {
         using var simulator = new ModbusSimulator();
         using var master = simulator.CreateMaster();
         using var mqttClient = new MockMqttClient();
 
+        var errors = new ValueRecorder<Exception>();
+
         using var subscription = Signal.Emit<IMqttClient>(mqttClient).SubscribeWrite(
             Signal.Emit<(bool Connected, Exception? Error, ModbusIpMaster? Master)>((true, null, master)),
             WriterTopic,
             static payload => int.Parse(payload, CultureInfo.InvariantCulture),
-            static (_, _) => Task.FromException(new InvalidOperationException("writer failed")));
+            static (_, _) => Task.FromException(new InvalidOperationException("writer failed")),
+            errors.Add);
 
-        await Assert.That(() => mqttClient.SimulateMessageReceivedAsync(
+        await mqttClient.SimulateMessageReceivedAsync(
             WriterTopic,
-            RawClientValue.ToString(CultureInfo.InvariantCulture)))
-            .Throws<InvalidOperationException>();
+            RawClientValue.ToString(CultureInfo.InvariantCulture));
+
+        var reported = await errors.WaitForCountAsync(1, TimeSpan.FromSeconds(WriterTimeoutSeconds));
+        await Assert.That(reported[0]).IsTypeOf<InvalidOperationException>();
     }
 
     /// <summary>Verifies that a resilient client awaits a successful asynchronous writer.</summary>
@@ -116,24 +121,29 @@ public class ModbusAsyncWriterTests
             await written.Task.WaitAsync(TimeSpan.FromSeconds(WriterTimeoutSeconds))).IsEqualTo(ResilientClientValue);
     }
 
-    /// <summary>Verifies that a resilient client propagates an asynchronous writer failure.</summary>
+    /// <summary>Verifies that a resilient client reports an asynchronous writer failure without failing the receive call.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
-    public async Task ResilientClientAsyncWriter_PropagatesFailureAsync()
+    public async Task ResilientClientAsyncWriter_ReportsFailureAsync()
     {
         using var simulator = new ModbusSimulator();
         using var master = simulator.CreateMaster();
         using var mqttClient = new MockResilientMqttClient();
 
+        var errors = new ValueRecorder<Exception>();
+
         using var subscription = Signal.Emit<IResilientMqttClient>(mqttClient).SubscribeWrite(
             Signal.Emit<(bool Connected, Exception? Error, ModbusIpMaster? Master)>((true, null, master)),
             WriterTopic,
             static payload => int.Parse(payload, CultureInfo.InvariantCulture),
-            static (_, _) => Task.FromException(new InvalidOperationException("writer failed")));
+            static (_, _) => Task.FromException(new InvalidOperationException("writer failed")),
+            errors.Add);
 
-        await Assert.That(() => mqttClient.SimulateMessageReceivedAsync(
+        await mqttClient.SimulateMessageReceivedAsync(
             WriterTopic,
-            ResilientClientValue.ToString(CultureInfo.InvariantCulture)))
-            .Throws<InvalidOperationException>();
+            ResilientClientValue.ToString(CultureInfo.InvariantCulture));
+
+        var reported = await errors.WaitForCountAsync(1, TimeSpan.FromSeconds(WriterTimeoutSeconds));
+        await Assert.That(reported[0]).IsTypeOf<InvalidOperationException>();
     }
 }

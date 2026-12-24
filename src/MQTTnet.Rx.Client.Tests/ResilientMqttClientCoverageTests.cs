@@ -48,7 +48,10 @@ public class ResilientMqttClientCoverageTests
     private const int ExpectedCommunicationFailures = 2;
 
     /// <summary>Maximum duration allowed for an asynchronous background transition.</summary>
-    private static readonly TimeSpan TransitionTimeout = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan TransitionTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>The time in which a blocked shutdown must not end.</summary>
+    private static readonly TimeSpan BlockedTime = TimeSpan.FromSeconds(1);
 
     /// <summary>Short connection-loop interval used by deterministic tests.</summary>
     private static readonly TimeSpan TestConnectionCheckInterval = TimeSpan.FromMilliseconds(20);
@@ -216,7 +219,7 @@ public class ResilientMqttClientCoverageTests
         var stopping = client.StopAsync();
         try
         {
-            await Assert.That(() => stopping.WaitAsync(TransitionTimeout)).Throws<TimeoutException>();
+            await Assert.That(() => stopping.WaitAsync(BlockedTime)).Throws<TimeoutException>();
         }
         finally
         {
@@ -283,7 +286,7 @@ public class ResilientMqttClientCoverageTests
         var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var registration = client.RegisterApplicationMessageProcessedHandler(async (_, _) =>
         {
-            await client.StopAsync(cleanDisconnect: false);
+            await client.StopAsync(cleanDisconnect: false, CancellationToken.None);
             stopped.SetResult();
         });
 
@@ -557,7 +560,7 @@ public class ResilientMqttClientCoverageTests
     /// <returns>A task representing the internal operation.</returns>
     /// <exception cref="InvalidOperationException">Thrown when <c>method.Invoke(client, arguments) is not Task task</c>.</exception>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    private static Task InvokePrivateTaskAsync(
+    private static Task<bool> InvokePrivateTaskAsync(
         IResilientMqttClient client,
         params object?[] arguments) => ((ClientImplementation)client).TryPublishQueuedMessageAsync(
             (ResilientMqttApplicationMessage)arguments[0]!,

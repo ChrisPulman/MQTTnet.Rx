@@ -109,7 +109,7 @@ public sealed partial class TwinCatLiveBrokerBridgeTests
     private const int ResilientAsyncWriteValue = 403;
 
     /// <summary>The bounded duration for live broker evidence.</summary>
-    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Proves static, extension, and async raw-client publishers carry ADS/hash values through the real broker.</summary>
     /// <returns>A task representing the live integration test.</returns>

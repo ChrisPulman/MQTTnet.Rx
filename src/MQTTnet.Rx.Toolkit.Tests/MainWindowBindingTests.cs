@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
 using MQTTnet.Rx.Toolkit.Views;
 using TUnit.Core.Executors;
@@ -22,13 +23,13 @@ public sealed class MainWindowBindingTests
     public async Task ActivationBindsConnectionEditorsAsync()
     {
         var layoutPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        await using var model = new MainWindowViewModel(new(TimeProvider.System), TimeProvider.System, static action => action(), layoutPath);
+        await using var model = new MainWindowViewModel(new MqttToolkitSessionService(TimeProvider.System), TimeProvider.System, static action => action(), layoutPath);
         var window = new MainWindow { ViewModel = model };
         try
         {
             window.Show();
             Dispatcher.UIThread.RunJobs();
-            var host = await Assert.That(window.FindControl<TextBox>("ConnectionHostTextBox")).IsNotNull();
+            var host = window.FindNamed<TextBox>("ConnectionHostTextBox");
             await Assert.That(host.Text).IsEqualTo(model.Connection.Host);
             model.Connection.Host = "broker.example";
             Dispatcher.UIThread.RunJobs();
@@ -52,7 +53,7 @@ public sealed class MainWindowBindingTests
     public async Task MetadataCollectionsRenderEditableRowsAsync()
     {
         var layoutPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        await using var model = new MainWindowViewModel(new(TimeProvider.System), TimeProvider.System, static action => action(), layoutPath);
+        await using var model = new MainWindowViewModel(new MqttToolkitSessionService(TimeProvider.System), TimeProvider.System, static action => action(), layoutPath);
         model.Connection.UserProperties.Add(new() { Name = "connection-name", Value = "connection-value" });
         model.Connection.WillUserProperties.Add(new() { Name = "will-name", Value = "will-value" });
         model.Subscription.UserProperties.Add(new() { Name = "subscription-name", Value = "subscription-value" });

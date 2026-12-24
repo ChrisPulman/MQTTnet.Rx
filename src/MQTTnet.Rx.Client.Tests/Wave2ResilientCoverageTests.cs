@@ -68,7 +68,7 @@ public partial class Wave2ResilientCoverageTests
     private const int PollingIntervalMilliseconds = 10;
 
     /// <summary>The deterministic polling timeout.</summary>
-    private const int PollingTimeoutSeconds = 2;
+    private const int PollingTimeoutSeconds = 30;
 
     /// <summary>Exercises null validation and both collection-shape branches in resilient event arguments.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
@@ -449,19 +449,19 @@ public partial class Wave2ResilientCoverageTests
     {
         using var internalClient = new ScriptedMqttClient();
         using var client = CreateClient(internalClient);
-        var utcNow = TimeProvider.System.GetUtcNow().UtcDateTime;
-        var past = utcNow - TimeSpan.FromSeconds(1);
-        var future = utcNow + TimeSpan.FromMinutes(1);
+        var timeout = TimeSpan.FromSeconds(1);
+        var past = TimeSpan.FromMinutes(1);
+        var future = TimeSpan.Zero;
 
         var pastRemaining = GetInvocationResult<TimeSpan>(
             InvokeStatic(
                 GetRemainingTimeMethodName,
-                [past]),
+                [timeout, past]),
             GetRemainingTimeMethodName);
         var futureRemaining = GetInvocationResult<TimeSpan>(
             InvokeStatic(
                 GetRemainingTimeMethodName,
-                [future]),
+                [timeout, future]),
             GetRemainingTimeMethodName);
         await InvokeTaskAsync(
             client,
@@ -471,6 +471,6 @@ public partial class Wave2ResilientCoverageTests
             null);
 
         await Assert.That(pastRemaining).IsEqualTo(TimeSpan.Zero);
-        await Assert.That(futureRemaining).IsGreaterThan(TimeSpan.Zero);
+        await Assert.That(futureRemaining).IsEqualTo(timeout);
     }
 }

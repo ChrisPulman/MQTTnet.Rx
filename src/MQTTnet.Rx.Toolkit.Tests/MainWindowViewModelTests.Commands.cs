@@ -4,6 +4,8 @@
 
 using MQTTnet.Protocol;
 using MQTTnet.Rx.Client;
+using MQTTnet.Rx.Toolkit.MessageHistory;
+using MQTTnet.Rx.Toolkit.Models;
 using MQTTnet.Rx.Toolkit.ViewModels;
 using ReactiveUI.Primitives;
 
@@ -64,29 +66,28 @@ public sealed partial class MainWindowViewModelTests
     {
         await using var model = CreateModel();
         var node = model.Topics[0].GetOrAdd("plant").GetOrAdd("value");
-        var message = CreateMessage(OtherObservedTopic, "42", PayloadFormat.Number);
-        model.SelectedMessage = message;
-        model.SelectedMessage = message;
+        var message = StoreMessage(OtherObservedTopic, "42", PayloadFormat.Number);
+        model.History.Selected = message;
+        model.History.Selected = message;
         model.SelectedTopicNode = node;
         model.SelectedTopicNode = node;
-        await Assert.That(model.SelectedMessage).IsNull();
+        await Assert.That(model.History.Selected).IsNull();
         await model.UseSelectedTopicCommand.Execute().FirstAsync();
         await Assert.That(model.Publisher.Topic).IsEqualTo(ObservedTopic);
         await Assert.That(model.Subscription.TopicFilter).IsEqualTo(ObservedTopic);
         await Assert.That(model.SelectedTopic).IsEqualTo(ObservedTopic);
-        model.SelectedMessage = message;
+        model.History.Selected = message;
         await Assert.That(model.SelectedTopicNode).IsNull();
         await model.UseSelectedTopicCommand.Execute().FirstAsync();
         await Assert.That(model.Publisher.Topic).IsEqualTo(OtherObservedTopic);
-        model.SelectedMessage = null;
+        model.History.Selected = null;
         model.SelectedTopicNode = model.Topics[0];
         await model.UseSelectedTopicCommand.Execute().FirstAsync();
         await Assert.That(model.Publisher.Topic).IsEqualTo(OtherObservedTopic);
-        model.Messages.Add(message);
         await model.ClearMessagesCommand.Execute().FirstAsync();
-        await Assert.That(model.Messages).IsEmpty();
+        await Assert.That(model.History.Rows).IsEmpty();
         await Assert.That(model.Topics[0].Children).IsEmpty();
-        await Assert.That(model.SelectedMessage).IsNull();
+        await Assert.That(model.History.Selected).IsNull();
         await Assert.That(model.SelectedTopicNode).IsNull();
     }
 
@@ -115,7 +116,7 @@ public sealed partial class MainWindowViewModelTests
     /// <summary>Creates an isolated model with immediate UI dispatch and a missing layout file.</summary>
     /// <returns>The model.</returns>
     private static MainWindowViewModel CreateModel() => new(
-        new(TimeProvider.System),
+        new MqttToolkitSessionService(TimeProvider.System),
         TimeProvider.System,
         static action => action(),
         Path.Combine(Path.GetTempPath(), Path.GetRandomFileName(), LayoutFileName));
@@ -144,4 +145,12 @@ public sealed partial class MainWindowViewModelTests
         0,
         false,
         []);
+
+    /// <summary>Creates a message of the message list.</summary>
+    /// <param name="topic">The message topic.</param>
+    /// <param name="payload">The displayed payload.</param>
+    /// <param name="format">The detected payload format.</param>
+    /// <returns>The listed message.</returns>
+    private static StoredMessage StoreMessage(string topic, string payload, PayloadFormat format) =>
+        new(1, new(CreateMessage(topic, payload, format), MessageOrigin.Client, null, null));
 }

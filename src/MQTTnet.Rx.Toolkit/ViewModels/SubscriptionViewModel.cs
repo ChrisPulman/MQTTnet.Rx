@@ -3,7 +3,9 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 using MQTTnet.Protocol;
+using MQTTnet.Rx.Toolkit.Models;
 using ReactiveUI.SourceGenerators;
 
 namespace MQTTnet.Rx.Toolkit.ViewModels;
@@ -45,4 +47,33 @@ internal sealed partial class SubscriptionViewModel : ViewModelBase
     /// <summary>Gets the retain handling values available in the UI.</summary>
     public IReadOnlyList<MqttRetainHandling> RetainHandlingOptions { get; } =
         Enum.GetValues<MqttRetainHandling>();
+
+    /// <summary>Copies the edited subscription, so that later edits do not change a running request.</summary>
+    /// <returns>The subscription request.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal SubscriptionRequest ToRequest() => ToRequest(TopicFilter);
+
+    /// <summary>Copies the edited options for another topic filter.</summary>
+    /// <param name="topicFilter">The topic filter.</param>
+    /// <returns>The subscription request.</returns>
+    internal SubscriptionRequest ToRequest(string topicFilter)
+    {
+        List<KeyValuePair<string, string>> properties = [];
+        foreach (var property in UserProperties)
+        {
+            if (property.IsValid)
+            {
+                properties.Add(new(property.Name, property.Value));
+            }
+        }
+
+        return new(topicFilter, QualityOfService)
+        {
+            NoLocal = NoLocal,
+            RetainAsPublished = RetainAsPublished,
+            RetainHandling = RetainHandling,
+            Identifier = SubscriptionIdentifier,
+            UserProperties = properties,
+        };
+    }
 }

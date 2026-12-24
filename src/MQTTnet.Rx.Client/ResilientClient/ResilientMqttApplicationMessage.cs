@@ -20,4 +20,9 @@ public class ResilientMqttApplicationMessage
 
     /// <summary>Gets or sets the MQTT application message associated with this instance.</summary>
     public MqttApplicationMessage? ApplicationMessage { get; set; }
+
+    /// <summary>Gets or sets the time when the client queued the message, or <see langword="null"/> before that.</summary>
+    /// <remarks>The client sets this value whenever it queues the message, and subtracts the queue time from the message
+    /// expiry interval.</remarks>
+    public DateTimeOffset? EnqueuedAt { get; set; }
 }

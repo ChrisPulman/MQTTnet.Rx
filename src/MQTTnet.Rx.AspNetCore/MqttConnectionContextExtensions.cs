@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using MQTTnet.Exceptions;
 
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.AspNetCore.Reactive;
@@ -87,6 +88,28 @@ public static class MqttConnectionContextExtensions
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttPacket> ReceivePacketSignal() => SignalAsync.FromAsync(
             cancellationToken => new ValueTask<MqttPacket>(connection.ReceivePacketAsync(cancellationToken)));
+
+        /// <summary>Receives packets until the connection ends.</summary>
+        /// <returns>A cold sequence of the received packets.</returns>
+        /// <remarks>
+        /// The sequence fails with an <see cref="MqttCommunicationException"/> when the peer closes the
+        /// connection. Disposing the subscription also closes the connection for reading.
+        /// </remarks>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservable<MqttPacket> ReceivePackets() =>
+            SignalFactory.FromAsyncEnumerable(new RepeatedReads<MqttPacket>(
+                cancellationToken => new(connection.ReceivePacketAsync(cancellationToken))));
+
+        /// <summary>Receives packets until the connection ends.</summary>
+        /// <returns>A cold asynchronous sequence of the received packets.</returns>
+        /// <remarks>
+        /// The sequence fails with an <see cref="MqttCommunicationException"/> when the peer closes the
+        /// connection. Disposing the subscription also closes the connection for reading.
+        /// </remarks>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<MqttPacket> ObserveReceivePackets() =>
+            SignalAsync.FromAsyncEnumerable(new RepeatedReads<MqttPacket>(
+                cancellationToken => new(connection.ReceivePacketAsync(cancellationToken))));
 
         /// <summary>Creates a cold observable that sends a packet when subscribed.</summary>
         /// <param name="packet">The MQTT packet to send.</param>

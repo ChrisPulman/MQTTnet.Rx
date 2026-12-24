@@ -1,0 +1,135 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" x:Class="MQTTnet.Rx.Toolkit.Views.BrokerSettingsView" x:DataType="vm:MainWindowViewModel">
+  <UserControl.Styles>
+    <Style Selector="CheckBox">
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Padding" Value="8,4,0,4" />
+    </Style>
+    <Style Selector="CheckBox > TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="StackPanel.field">
+      <Setter Property="Spacing" Value="3" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.caption">
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="12" Margin="0,0,12,0">
+      <StackPanel Spacing="12">
+        <Border Classes="panel">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="heading" Text="Network and access" />
+            <StackPanel Classes="field">
+              <TextBlock Classes="caption" Text="Port" />
+              <NumericUpDown x:Name="BrokerPortEditor" Value="{Binding Connection.EmbeddedServerPort}" Minimum="1" Maximum="65535" FormatString="0" />
+            </StackPanel>
+            <CheckBox x:Name="BrokerAllowNetworkCheckBox" IsChecked="{Binding EmbeddedBroker.Settings.AllowNetworkAccess}">
+              <TextBlock Text="Accept connections from other computers (listen on all network interfaces)" />
+            </CheckBox>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+              <StackPanel Classes="field">
+                <TextBlock Classes="caption" Text="Required user name" />
+                <TextBox x:Name="BrokerUserNameTextBox" PlaceholderText="None" Text="{Binding EmbeddedBroker.Settings.UserName}" />
+              </StackPanel>
+              <StackPanel Classes="field" Grid.Column="1">
+                <TextBlock Classes="caption" Text="Required password" />
+                <TextBox x:Name="BrokerPasswordTextBox" PasswordChar="*" PlaceholderText="None" Text="{Binding EmbeddedBroker.Settings.Password}" />
+              </StackPanel>
+            </Grid>
+            <TextBlock Classes="caption" Text="Every client can connect while both fields are empty. The Toolkit itself uses the user name and password of the Connection panel." />
+          </StackPanel>
+        </Border>
+        <Border Classes="panel">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="heading" Text="Encryption (TLS)" />
+            <CheckBox x:Name="BrokerUseTlsCheckBox" Content="Add an encrypted endpoint" IsChecked="{Binding EmbeddedBroker.Settings.UseTls}" />
+            <StackPanel Spacing="8" IsEnabled="{Binding EmbeddedBroker.Settings.UseTls}">
+              <StackPanel Classes="field">
+                <TextBlock Classes="caption" Text="TLS port" />
+                <NumericUpDown x:Name="BrokerTlsPortEditor" Value="{Binding EmbeddedBroker.Settings.TlsPort}" Minimum="1" Maximum="65535" FormatString="0" />
+              </StackPanel>
+              <StackPanel Classes="field">
+                <TextBlock Classes="caption" Text="Server certificate with private key (.pfx or .p12)" />
+                <TextBox x:Name="BrokerCertificateTextBox" PlaceholderText="Path of the certificate file" Text="{Binding EmbeddedBroker.Settings.CertificatePath}" />
+              </StackPanel>
+              <StackPanel Classes="field">
+                <TextBlock Classes="caption" Text="Password of the certificate file" />
+                <TextBox x:Name="BrokerCertificatePasswordTextBox" PasswordChar="*" PlaceholderText="None" Text="{Binding EmbeddedBroker.Settings.CertificatePassword}" />
+              </StackPanel>
+              <CheckBox x:Name="BrokerRequireTlsCheckBox" Content="Refuse unencrypted connections" IsChecked="{Binding EmbeddedBroker.Settings.RequireTls}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Spacing="12">
+        <Border Classes="panel">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="heading" Text="Sessions and messages" />
+            <CheckBox x:Name="BrokerPersistentSessionsCheckBox" IsChecked="{Binding EmbeddedBroker.Settings.PersistentSessions}">
+              <TextBlock Text="Keep sessions and their waiting messages while a client is offline" />
+            </CheckBox>
+            <StackPanel Classes="field">
+              <TextBlock Classes="caption" Text="Waiting messages per client" />
+              <NumericUpDown x:Name="BrokerPendingEditor" Value="{Binding EmbeddedBroker.Settings.MaxPendingMessages}" Minimum="1" Maximum="1000000" FormatString="0" />
+            </StackPanel>
+            <StackPanel Classes="field">
+              <TextBlock Classes="caption" Text="When the queue is full" />
+              <ComboBox x:Name="BrokerOverflowSelector" HorizontalAlignment="Stretch" ItemsSource="{Binding EmbeddedBroker.Settings.OverflowStrategies}" SelectedItem="{Binding EmbeddedBroker.Settings.OverflowStrategy, Mode=TwoWay}" />
+            </StackPanel>
+            <StackPanel Classes="field">
+              <TextBlock Classes="caption" Text="File for retained messages (JSON)" />
+              <TextBox x:Name="BrokerRetainedFileTextBox" PlaceholderText="Empty: in memory only" Text="{Binding EmbeddedBroker.Settings.RetainedMessageFile}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <Border Classes="panel">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="heading" Text="Limits announced to MQTT 5 clients" />
+            <TextBlock Classes="caption" Text="Use these values to test how a client reacts to a limit. The embedded broker announces them, but does not enforce them." />
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+              <StackPanel Classes="field">
+                <TextBlock Classes="caption" Text="Receive maximum" />
+                <NumericUpDown x:Name="BrokerReceiveMaximumEditor" Value="{Binding EmbeddedBroker.Settings.ReceiveMaximum}" Minimum="1" Maximum="65535" FormatString="0" PlaceholderText="Default" />
+              </StackPanel>
+              <StackPanel Classes="field" Grid.Column="1">
+                <TextBlock Classes="caption" Text="Maximum packet size (bytes)" />
+                <NumericUpDown x:Name="BrokerPacketSizeEditor" Value="{Binding EmbeddedBroker.Settings.MaximumPacketSize}" Minimum="1" Maximum="4294967295" FormatString="0" PlaceholderText="Default" />
+              </StackPanel>
+              <StackPanel Classes="field" Grid.Row="1">
+                <TextBlock Classes="caption" Text="Topic alias maximum" />
+                <NumericUpDown x:Name="BrokerTopicAliasEditor" Value="{Binding EmbeddedBroker.Settings.TopicAliasMaximum}" Minimum="0" Maximum="65535" FormatString="0" PlaceholderText="Default" />
+              </StackPanel>
+              <StackPanel Classes="field" Grid.Row="1" Grid.Column="1">
+                <TextBlock Classes="caption" Text="Server keep alive (seconds)" />
+                <NumericUpDown x:Name="BrokerKeepAliveEditor" Value="{Binding EmbeddedBroker.Settings.ServerKeepAliveSeconds}" Minimum="0" Maximum="65535" FormatString="0" PlaceholderText="Default" />
+              </StackPanel>
+              <StackPanel Classes="field" Grid.Row="2" Grid.ColumnSpan="2">
+                <TextBlock Classes="caption" Text="Maximum quality of service" />
+                <ComboBox x:Name="BrokerMaximumQosSelector" HorizontalAlignment="Stretch" ItemsSource="{Binding EmbeddedBroker.Settings.QualityOfServiceLevels}" SelectedItem="{Binding EmbeddedBroker.Settings.MaximumQualityOfService, Mode=TwoWay}" />
+              </StackPanel>
+            </Grid>
+            <CheckBox x:Name="BrokerRetainUnavailableCheckBox" Content="Announce that retained messages are not supported" IsChecked="{Binding EmbeddedBroker.Settings.IsRetainUnavailable}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="panel">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="heading" Text="System topics ($SYS)" />
+            <CheckBox x:Name="BrokerSystemTopicsCheckBox" IsChecked="{Binding EmbeddedBroker.Settings.PublishSystemTopics}">
+              <TextBlock Text="Publish the usual broker metrics below $SYS/broker, with the topic names of Mosquitto" />
+            </CheckBox>
+            <StackPanel Classes="field" IsEnabled="{Binding EmbeddedBroker.Settings.PublishSystemTopics}">
+              <TextBlock Classes="caption" Text="Interval (seconds)" />
+              <NumericUpDown x:Name="BrokerSystemTopicsEditor" Value="{Binding EmbeddedBroker.Settings.SystemTopicSeconds}" Minimum="1" Maximum="3600" FormatString="0" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</UserControl>

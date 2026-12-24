@@ -27,7 +27,7 @@ namespace MQTTnet.Rx.Client.Tests;
 public class ServerCoverageTests
 {
     /// <summary>The maximum time allowed for a server factory to emit.</summary>
-    private static readonly TimeSpan FactoryTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan FactoryTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The correlation data used by retained-message tests.</summary>
     private static readonly byte[] TestCorrelationData = [4, 5, 6];

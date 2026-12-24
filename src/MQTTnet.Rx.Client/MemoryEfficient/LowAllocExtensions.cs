@@ -5,7 +5,6 @@
 using System.Buffers;
 using System.Runtime.CompilerServices;
 using System.Text;
-using ReactiveUI.Primitives.Disposables;
 #if REACTIVE_SHIM
 using ReactiveUI.Primitives.Reactive;
 using ReactiveUI.Primitives.Reactive.Signals;
@@ -246,7 +245,6 @@ public static class LowAllocExtensions
                 var queue = new Queue<MqttApplicationMessageReceivedEventArgs>();
                 var gate = new object();
                 var isProcessing = false;
-                var disposable = new MultipleDisposable();
 
                 void ProcessQueue()
                 {
@@ -264,38 +262,48 @@ public static class LowAllocExtensions
                             message = queue.Dequeue();
                         }
 
-                        observer.OnNext(message);
+                        try
+                        {
+                            observer.OnNext(message);
+                        }
+                        catch (Exception)
+                        {
+                            // The next message continues with the queue.
+                            lock (gate)
+                            {
+                                isProcessing = false;
+                            }
+
+                            throw;
+                        }
                     }
                 }
 
-                disposable.Add(
-                    source.Subscribe(
-                        message =>
+                return source.Subscribe(
+                    message =>
+                    {
+                        lock (gate)
                         {
-                            lock (gate)
+                            if (queue.Count >= maxQueueSize)
                             {
-                                if (queue.Count >= maxQueueSize)
-                                {
-                                    onOverflow?.Invoke(message);
-                                    return;
-                                }
-
-                                queue.Enqueue(message);
-
-                                if (isProcessing)
-                                {
-                                    return;
-                                }
-
-                                isProcessing = true;
+                                onOverflow?.Invoke(message);
+                                return;
                             }
 
-                            ProcessQueue();
-                        },
-                        observer.OnError,
-                        observer.OnCompleted));
+                            queue.Enqueue(message);
 
-                return disposable;
+                            if (isProcessing)
+                            {
+                                return;
+                            }
+
+                            isProcessing = true;
+                        }
+
+                        ProcessQueue();
+                    },
+                    observer.OnError,
+                    observer.OnCompleted);
             });
     }
 

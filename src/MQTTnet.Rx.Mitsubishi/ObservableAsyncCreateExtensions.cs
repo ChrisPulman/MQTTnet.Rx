@@ -20,7 +20,8 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="topic">The MQTT topic that receives the formatted values.</param>
         /// <param name="tag">The typed logical tag to observe.</param>
         /// <param name="logicalTags">The Mitsubishi logical-tag client that supplies values.</param>
-        /// <param name="payloadFormatter">Converts each tag value to an MQTT string payload.</param>
+        /// <param name="payloadFormatter">Converts each tag value to an MQTT string payload. A value it rejects and a value
+        /// the PLC did not deliver are written to the trace listeners and are not published.</param>
         /// <returns>An asynchronous observable containing the result of each MQTT publish operation.</returns>
         public IObservableAsync<MqttClientPublishResult> PublishMitsubishiTag<T>(
             string topic,
@@ -41,8 +42,8 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="tag">The typed logical tag to write.</param>
         /// <param name="logicalTags">The Mitsubishi logical-tag client that performs writes.</param>
         /// <param name="payloadParser">Converts each MQTT string payload to a logical-tag value.</param>
-        /// <param name="onError">A callback for source, conversion, or logical-tag write failures, or
-        /// <see langword="null"/>.</param>
+        /// <param name="onError">Receives source, conversion, and logical-tag write failures, or
+        /// <see langword="null"/> to write them to the trace listeners.</param>
         /// <param name="cancellationToken">A token that cancels queued and in-flight logical-tag writes.</param>
         /// <returns>A disposable subscription that deterministically tears down the bridge.</returns>
         /// <remarks>
@@ -80,7 +81,8 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="topic">The MQTT topic that receives the formatted values.</param>
         /// <param name="tag">The typed logical tag to observe.</param>
         /// <param name="logicalTags">The Mitsubishi logical-tag client that supplies values.</param>
-        /// <param name="payloadFormatter">Converts each tag value to an MQTT string payload.</param>
+        /// <param name="payloadFormatter">Converts each tag value to an MQTT string payload. A value it rejects and a value
+        /// the PLC did not deliver are written to the trace listeners and are not published.</param>
         /// <returns>An asynchronous observable containing each resilient MQTT publish result.</returns>
         public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMitsubishiTag<T>(
             string topic,
@@ -101,8 +103,8 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="tag">The typed logical tag to write.</param>
         /// <param name="logicalTags">The Mitsubishi logical-tag client that performs writes.</param>
         /// <param name="payloadParser">Converts each MQTT string payload to a logical-tag value.</param>
-        /// <param name="onError">A callback for source, conversion, or logical-tag write failures, or
-        /// <see langword="null"/>.</param>
+        /// <param name="onError">Receives source, conversion, and logical-tag write failures, or
+        /// <see langword="null"/> to write them to the trace listeners.</param>
         /// <param name="cancellationToken">A token that cancels queued and in-flight logical-tag writes.</param>
         /// <returns>A disposable subscription that deterministically tears down the bridge.</returns>
         public IDisposable SubscribeMitsubishiTag<T>(

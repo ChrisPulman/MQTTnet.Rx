@@ -16,6 +16,9 @@ public static class S7PlcBulkMqttExtensions
     /// <summary>Formats one value using invariant culture.</summary>
     private static readonly System.Text.CompositeFormat LogicalValueFormat = System.Text.CompositeFormat.Parse("{0}");
 
+    /// <summary>Formats one logical-tag value.</summary>
+    private static readonly Func<LogicalTagValue, string> LogicalValueFormatter = FormatLogicalTagValue;
+
     /// <summary>Provides S7 batch bridge operations for MQTT client sequences.</summary>
     /// <param name="client">The MQTT client sequence.</param>
     extension(IObservable<IMqttClient> client)
@@ -27,13 +30,17 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="typeWitness">A value used to infer <typeparamref name="T"/>.</param>
         /// <param name="variables">The variables to observe as a batch.</param>
         /// <returns>The MQTT publish results.</returns>
+        /// <remarks>
+        /// The payload is one JSON object in which NaN and infinite numbers are named literals. Trimmed and Native AOT
+        /// applications need the overload with a payload formatter for values of application-defined types.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttClientPublishResult> PublishS7PlcTags<T>(
             string topic,
             IRxS7 plc,
             T typeWitness,
             params string[] variables) =>
-            client.PublishS7PlcTags(topic, plc, typeWitness, SerializeValues, variables);
+            client.PublishS7PlcTags(topic, plc, typeWitness, PlcValueJson.Serialize, variables);
 
         /// <summary>Publishes observed S7 batch values as one MQTT payload.</summary>
         /// <typeparam name="T">The PLC value type.</typeparam>
@@ -52,8 +59,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateBatch(client, topic, plc, payloadFormatter, variables);
             return client.PublishMessage(
-                ObserveBatch(plc, typeWitness, variables)
-                    .Select(values => (topic, payloadFormatter(values))));
+                BridgeMessages.Create(S7BatchValues.Observe(plc, typeWitness, variables), topic, payloadFormatter));
         }
 
         /// <summary>Writes MQTT batch payloads to S7 variables.</summary>
@@ -71,7 +77,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateBatchSubscribe(client, topic, plc, payloadParser);
             var observer = new S7BatchWriteObserver<T>(plc, payloadParser, null, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -80,7 +86,8 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="plc">The S7 PLC connection.</param>
         /// <param name="payloadParser">Parses an MQTT payload into tag values.</param>
-        /// <param name="onError">A callback for payload conversion or PLC write failures.</param>
+        /// <param name="onError">Receives payload conversion failures and the values that the driver ignores, or <see langword="null"/> to
+        /// trace them. The S7 connection reports a write that the PLC rejects through its own <c>LastError</c> sequence.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
         public IDisposable SubscribeS7PlcTags<T>(
@@ -92,7 +99,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateBatchSubscribe(client, topic, plc, payloadParser);
             var observer = new S7BatchWriteObserver<T>(plc, payloadParser, onError, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -106,7 +113,7 @@ public static class S7PlcBulkMqttExtensions
             string topic,
             S7LogicalTagClient logicalTags,
             params string[] tagNames) =>
-            client.PublishS7LogicalTags(topic, logicalTags, FormatLogicalTagValue, tagNames);
+            client.PublishS7LogicalTags(topic, logicalTags, LogicalValueFormatter, tagNames);
 
         /// <summary>Publishes observed S7 logical-tag values for many tags.</summary>
         /// <param name="topic">The MQTT topic that receives logical tag payloads.</param>
@@ -122,7 +129,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateLogical(client, topic, logicalTags, payloadFormatter, tagNames);
             return client.PublishMessage(
-                logicalTags.ObserveMany(tagNames).Select(value => (topic, payloadFormatter(value))));
+                BridgeMessages.Create(logicalTags.ObserveMany(tagNames), topic, payloadFormatter));
         }
 
         /// <summary>Writes MQTT payloads to multiple S7 logical tags.</summary>
@@ -139,7 +146,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateLogicalSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new S7LogicalTagBulkWriteObserver(logicalTags, payloadParser, null, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -147,7 +154,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="logicalTags">The S7 logical-tag client.</param>
         /// <param name="payloadParser">Parses an MQTT payload into logical tag values.</param>
-        /// <param name="onError">A callback for payload conversion or logical-tag write failures.</param>
+        /// <param name="onError">Receives payload conversion failures and one failure for each logical tag that is not written, or <see langword="null"/> to trace them.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
         public IDisposable SubscribeS7LogicalTags(
@@ -159,7 +166,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateLogicalSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new S7LogicalTagBulkWriteObserver(logicalTags, payloadParser, onError, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
     }
@@ -175,13 +182,17 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="typeWitness">A value used to infer <typeparamref name="T"/>.</param>
         /// <param name="variables">The variables to observe as a batch.</param>
         /// <returns>The resilient MQTT publish results.</returns>
+        /// <remarks>
+        /// The payload is one JSON object in which NaN and infinite numbers are named literals. Trimmed and Native AOT
+        /// applications need the overload with a payload formatter for values of application-defined types.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<ApplicationMessageProcessedEventArgs> PublishS7PlcTags<T>(
             string topic,
             IRxS7 plc,
             T typeWitness,
             params string[] variables) =>
-            client.PublishS7PlcTags(topic, plc, typeWitness, SerializeValues, variables);
+            client.PublishS7PlcTags(topic, plc, typeWitness, PlcValueJson.Serialize, variables);
 
         /// <summary>Publishes observed S7 batch values as one MQTT payload.</summary>
         /// <typeparam name="T">The PLC value type.</typeparam>
@@ -200,8 +211,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateBatch(client, topic, plc, payloadFormatter, variables);
             return client.PublishMessage(
-                ObserveBatch(plc, typeWitness, variables)
-                    .Select(values => (topic, payloadFormatter(values))));
+                BridgeMessages.Create(S7BatchValues.Observe(plc, typeWitness, variables), topic, payloadFormatter));
         }
 
         /// <summary>Writes MQTT batch payloads to S7 variables.</summary>
@@ -219,7 +229,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateBatchSubscribe(client, topic, plc, payloadParser);
             var observer = new S7BatchWriteObserver<T>(plc, payloadParser, null, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -228,7 +238,8 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="plc">The S7 PLC connection.</param>
         /// <param name="payloadParser">Parses an MQTT payload into tag values.</param>
-        /// <param name="onError">A callback for payload conversion or PLC write failures.</param>
+        /// <param name="onError">Receives payload conversion failures and the values that the driver ignores, or <see langword="null"/> to
+        /// trace them. The S7 connection reports a write that the PLC rejects through its own <c>LastError</c> sequence.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
         public IDisposable SubscribeS7PlcTags<T>(
@@ -240,7 +251,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateBatchSubscribe(client, topic, plc, payloadParser);
             var observer = new S7BatchWriteObserver<T>(plc, payloadParser, onError, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -256,7 +267,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateLogical(client, topic, logicalTags, tagNames);
             return client.PublishMessage(
-                logicalTags.ObserveMany(tagNames).Select(value => (topic, FormatLogicalTagValue(value))));
+                BridgeMessages.Create(logicalTags.ObserveMany(tagNames), topic, LogicalValueFormatter));
         }
 
         /// <summary>Publishes observed S7 logical-tag values for many tags.</summary>
@@ -273,7 +284,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateLogical(client, topic, logicalTags, payloadFormatter, tagNames);
             return client.PublishMessage(
-                logicalTags.ObserveMany(tagNames).Select(value => (topic, payloadFormatter(value))));
+                BridgeMessages.Create(logicalTags.ObserveMany(tagNames), topic, payloadFormatter));
         }
 
         /// <summary>Writes MQTT payloads to multiple S7 logical tags.</summary>
@@ -290,7 +301,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateLogicalSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new S7LogicalTagBulkWriteObserver(logicalTags, payloadParser, null, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
 
@@ -298,7 +309,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="logicalTags">The S7 logical-tag client.</param>
         /// <param name="payloadParser">Parses an MQTT payload into logical tag values.</param>
-        /// <param name="onError">A callback for payload conversion or logical-tag write failures.</param>
+        /// <param name="onError">Receives payload conversion failures and one failure for each logical tag that is not written, or <see langword="null"/> to trace them.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
         public IDisposable SubscribeS7LogicalTags(
@@ -310,7 +321,7 @@ public static class S7PlcBulkMqttExtensions
         {
             ValidateLogicalSubscribe(client, topic, logicalTags, payloadParser);
             var observer = new S7LogicalTagBulkWriteObserver(logicalTags, payloadParser, onError, cancellationToken);
-            observer.Attach(client.SubscribeToTopic(topic).Subscribe(observer));
+            observer.Attach(client.SubscribeToNewMessages(topic).Subscribe(observer));
             return observer;
         }
     }
@@ -326,6 +337,10 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="typeWitness">A value used to infer <typeparamref name="T"/>.</param>
         /// <param name="variables">The variables to observe as a batch.</param>
         /// <returns>The MQTT publish results.</returns>
+        /// <remarks>
+        /// The payload is one JSON object in which NaN and infinite numbers are named literals. Trimmed and Native AOT
+        /// applications need the overload with a payload formatter for values of application-defined types.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttClientPublishResult> PublishS7PlcTags<T>(
             string topic,
@@ -373,7 +388,8 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="plc">The S7 PLC connection.</param>
         /// <param name="payloadParser">Parses an MQTT payload into tag values.</param>
-        /// <param name="onError">A callback for payload conversion or PLC write failures.</param>
+        /// <param name="onError">Receives payload conversion failures and the values that the driver ignores, or <see langword="null"/> to
+        /// trace them. The S7 connection reports a write that the PLC rejects through its own <c>LastError</c> sequence.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -430,7 +446,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="logicalTags">The S7 logical-tag client.</param>
         /// <param name="payloadParser">Parses an MQTT payload into logical tag values.</param>
-        /// <param name="onError">A callback for payload conversion or logical-tag write failures.</param>
+        /// <param name="onError">Receives payload conversion failures and one failure for each logical tag that is not written, or <see langword="null"/> to trace them.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -454,6 +470,10 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="typeWitness">A value used to infer <typeparamref name="T"/>.</param>
         /// <param name="variables">The variables to observe as a batch.</param>
         /// <returns>The resilient MQTT publish results.</returns>
+        /// <remarks>
+        /// The payload is one JSON object in which NaN and infinite numbers are named literals. Trimmed and Native AOT
+        /// applications need the overload with a payload formatter for values of application-defined types.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishS7PlcTags<T>(
             string topic,
@@ -501,7 +521,8 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="plc">The S7 PLC connection.</param>
         /// <param name="payloadParser">Parses an MQTT payload into tag values.</param>
-        /// <param name="onError">A callback for payload conversion or PLC write failures.</param>
+        /// <param name="onError">Receives payload conversion failures and the values that the driver ignores, or <see langword="null"/> to
+        /// trace them. The S7 connection reports a write that the PLC rejects through its own <c>LastError</c> sequence.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -558,7 +579,7 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="logicalTags">The S7 logical-tag client.</param>
         /// <param name="payloadParser">Parses an MQTT payload into logical tag values.</param>
-        /// <param name="onError">A callback for payload conversion or logical-tag write failures.</param>
+        /// <param name="onError">Receives payload conversion failures and one failure for each logical tag that is not written, or <see langword="null"/> to trace them.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -571,38 +592,12 @@ public static class S7PlcBulkMqttExtensions
             client.ToObservable().SubscribeS7LogicalTags(topic, logicalTags, payloadParser, onError, cancellationToken);
     }
 
-    /// <summary>Serializes batch values to JSON.</summary>
-    /// <typeparam name="T">The value type.</typeparam>
-    /// <param name="values">The values to serialize.</param>
-    /// <returns>The JSON payload.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string SerializeValues<T>(IReadOnlyDictionary<string, T?> values) =>
-        System.Text.Json.JsonSerializer.Serialize(values);
-
     /// <summary>Formats one logical tag value.</summary>
     /// <param name="value">The logical tag value.</param>
     /// <returns>The formatted value.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string FormatLogicalTagValue(LogicalTagValue value) =>
         string.Format(System.Globalization.CultureInfo.InvariantCulture, LogicalValueFormat, value.Value);
-
-    /// <summary>Observes a batch through the S7 advanced extension namespace.</summary>
-    /// <typeparam name="T">The value type.</typeparam>
-    /// <param name="plc">The S7 PLC connection.</param>
-    /// <param name="typeWitness">A value used to infer <typeparamref name="T"/>.</param>
-    /// <param name="variables">The variables to observe.</param>
-    /// <returns>The observed batch values.</returns>
-    private static IObservable<IReadOnlyDictionary<string, T?>> ObserveBatch<T>(
-        IRxS7 plc,
-        T typeWitness,
-        string[] variables)
-    {
-#if REACTIVE_SHIM
-        return IoT.Driver.S7PlcRx.Reactive.Advanced.AdvancedExtensions.ObserveBatch(plc, typeWitness, variables);
-#else
-        return IoT.Driver.S7PlcRx.Advanced.AdvancedExtensions.ObserveBatch(plc, typeWitness, variables);
-#endif
-    }
 
     /// <summary>Validates batch publish arguments.</summary>
     /// <typeparam name="TClient">The MQTT client type.</typeparam>
@@ -733,21 +728,22 @@ public static class S7PlcBulkMqttExtensions
         }
 
         /// <inheritdoc/>
-        internal override Task WriteAsync(
+        internal override async Task WriteAsync(
             IReadOnlyDictionary<string, T> value,
             CancellationToken cancellationToken)
         {
 #if REACTIVE_SHIM
-            return IoT.Driver.S7PlcRx.Reactive.Advanced.AsyncExtensions.WriteValuesAsync(
+            await IoT.Driver.S7PlcRx.Reactive.Advanced.AsyncExtensions.WriteValuesAsync(
                 plc,
                 value,
-                cancellationToken).AsTask();
+                cancellationToken).ConfigureAwait(false);
 #else
-            return IoT.Driver.S7PlcRx.Advanced.AsyncExtensions.WriteValuesAsync(
+            await IoT.Driver.S7PlcRx.Advanced.AsyncExtensions.WriteValuesAsync(
                 plc,
                 value,
-                cancellationToken).AsTask();
+                cancellationToken).ConfigureAwait(false);
 #endif
+            S7TagWrites.ReportIgnored(plc, value, Errors);
         }
     }
 
@@ -771,10 +767,14 @@ public static class S7PlcBulkMqttExtensions
         }
 
         /// <inheritdoc/>
-        internal override Task WriteAsync(
+        internal override async Task WriteAsync(
             IReadOnlyCollection<LogicalTagValue> value,
-            CancellationToken cancellationToken) =>
-            logicalTags.WriteManyAsync(value, cancellationToken);
+            CancellationToken cancellationToken)
+        {
+            var results = await logicalTags.WriteManyAsync(value, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            Errors.ReportFailedWrites(value, results);
+        }
     }
 
     /// <summary>Serializes MQTT writes without blocking the receive callback thread.</summary>
@@ -802,6 +802,9 @@ public static class S7PlcBulkMqttExtensions
         /// <summary>Stores whether this observer has been disposed.</summary>
         private bool _disposed;
 
+        /// <summary>Gets the reporter that receives write failures.</summary>
+        internal BridgeErrorReporter Errors { get; } = new(onError);
+
         /// <inheritdoc/>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Dispose() => Dispose(true);
@@ -816,7 +819,7 @@ public static class S7PlcBulkMqttExtensions
             ArgumentNullException.ThrowIfNull(error);
             try
             {
-                NotifyError(error);
+                Errors.Report(error);
             }
             finally
             {
@@ -829,6 +832,9 @@ public static class S7PlcBulkMqttExtensions
         {
             ArgumentNullException.ThrowIfNull(value);
             var payload = value.ApplicationMessage.ConvertPayloadToString();
+            var written = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            Task previous;
+            CancellationToken stopping;
             lock (_gate)
             {
                 if (_disposed)
@@ -836,8 +842,13 @@ public static class S7PlcBulkMqttExtensions
                     return;
                 }
 
-                _pendingWrite = WriteAfterAsync(_pendingWrite, payload, _stopping.Token);
+                previous = _pendingWrite;
+                _pendingWrite = written.Task;
+                stopping = _stopping.Token;
             }
+
+            // The write runs outside the lock, because the parser, the driver and the error callback may dispose this observer on another thread.
+            _ = WriteAfterAsync(previous, written, payload, stopping);
         }
 
         /// <summary>Attaches the MQTT subscription.</summary>
@@ -898,14 +909,16 @@ public static class S7PlcBulkMqttExtensions
 
         /// <summary>Runs one write after the previous queued write completes.</summary>
         /// <param name="previous">The previous queued write.</param>
+        /// <param name="written">Completes when this write has ended.</param>
         /// <param name="payload">The MQTT payload.</param>
         /// <param name="cancellationToken">The cancellation token.</param>
         /// <returns>A task representing the queued write.</returns>
-        private async Task WriteAfterAsync(Task previous, string payload, CancellationToken cancellationToken)
+        private async Task WriteAfterAsync(Task previous, TaskCompletionSource written, string payload, CancellationToken cancellationToken)
         {
             try
             {
-                await previous.ConfigureAwait(false);
+                // The driver writes synchronously, so the first write must also leave the thread of the receive callback.
+                await previous.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
                 cancellationToken.ThrowIfCancellationRequested();
                 await WriteAsync(Parse(payload), cancellationToken).ConfigureAwait(false);
             }
@@ -914,21 +927,11 @@ public static class S7PlcBulkMqttExtensions
             }
             catch (Exception error)
             {
-                NotifyError(error);
+                Errors.Report(error);
             }
-        }
-
-        /// <summary>Invokes the error callback without re-entering write-failure handling.</summary>
-        /// <param name="error">The error to report.</param>
-        private void NotifyError(Exception error)
-        {
-            try
+            finally
             {
-                onError?.Invoke(error);
-            }
-            catch (Exception callbackError)
-            {
-                System.Diagnostics.Trace.TraceError(callbackError.ToString());
+                written.SetResult();
             }
         }
     }

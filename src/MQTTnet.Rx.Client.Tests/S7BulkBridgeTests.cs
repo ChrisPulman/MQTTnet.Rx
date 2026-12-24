@@ -884,7 +884,7 @@ public sealed partial class S7PlcLiveBridgeTests
         public IObservable<ErrorCode> LastErrorCode => Signal.None<ErrorCode>();
 
         /// <inheritdoc/>
-        public IObservable<Tag?> ObserveAll => new SnapshotObservable<Tag?>(SnapshotTags());
+        public IObservable<Tag?> ObserveAll => CreateSnapshot();
 
         /// <inheritdoc/>
         public CpuType PLCType => CpuType.S71500;
@@ -1036,6 +1036,10 @@ public sealed partial class S7PlcLiveBridgeTests
         /// <returns>A new task completion source.</returns>
         private static TaskCompletionSource NewWriteSignal() =>
             new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Creates a cold sequence over the tags registered at the time of the call.</summary>
+        /// <returns>The tag snapshot sequence.</returns>
+        private SnapshotObservable<Tag?> CreateSnapshot() => new(SnapshotTags());
 
         /// <summary>Snapshots the currently registered S7 tags.</summary>
         /// <returns>The current S7 tags.</returns>

@@ -17,13 +17,65 @@ public static class TopicDiagnostics
     /// <summary>Finds all diagnostics for one received message.</summary>
     /// <param name="message">The received MQTT message to inspect.</param>
     /// <returns>The diagnostics detected for the message.</returns>
-    public static IReadOnlyList<TopicIssue> Find(ReceivedMqttMessage message)
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    public static IReadOnlyList<TopicIssue> Find(ReceivedMqttMessage message) =>
+        Find(message, TopicDiagnosticsOptions.Default);
+
+    /// <summary>Finds the selected diagnostics for one received message.</summary>
+    /// <param name="message">The received MQTT message to inspect.</param>
+    /// <param name="options">The checks to run.</param>
+    /// <returns>The diagnostics detected for the message.</returns>
+    public static IReadOnlyList<TopicIssue> Find(ReceivedMqttMessage message, TopicDiagnosticsOptions options)
     {
         ArgumentNullException.ThrowIfNull(message);
+        ArgumentNullException.ThrowIfNull(options);
         var issues = new List<TopicIssue>();
         AddTopicIssues(message, issues);
+        if (options.IncludeConventions)
+        {
+            AddConventionIssues(message, issues);
+        }
+
         AddPayloadIssues(message, issues);
         return issues;
+    }
+
+    /// <summary>Adds diagnostics for valid topics that break naming conventions.</summary>
+    /// <param name="message">The received MQTT message to inspect.</param>
+    /// <param name="issues">The mutable issue list to append to.</param>
+    private static void AddConventionIssues(ReceivedMqttMessage message, List<TopicIssue> issues)
+    {
+        var topic = message.Topic ?? string.Empty;
+        if (ContainsWhitespace(topic))
+        {
+            issues.Add(new(message.Timestamp, topic, TopicIssueKind.ContainsWhitespace, "Topic contains whitespace."));
+        }
+
+        if (topic.StartsWith('/'))
+        {
+            issues.Add(new(message.Timestamp, topic, TopicIssueKind.LeadingSlash, "Topic starts with a slash, which adds an empty first level."));
+        }
+
+        if (topic.Contains("//", StringComparison.Ordinal))
+        {
+            issues.Add(new(message.Timestamp, topic, TopicIssueKind.ConsecutiveSlash, "Topic contains an empty level."));
+        }
+    }
+
+    /// <summary>Determines whether a topic contains whitespace.</summary>
+    /// <param name="topic">The topic.</param>
+    /// <returns><see langword="true"/> when at least one character is whitespace.</returns>
+    private static bool ContainsWhitespace(string topic)
+    {
+        foreach (var character in topic)
+        {
+            if (char.IsWhiteSpace(character))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Adds diagnostics for invalid publish topics.</summary>

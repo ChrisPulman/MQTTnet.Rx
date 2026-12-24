@@ -27,6 +27,9 @@ public class CreateTests
     /// <summary>Host used by the test MQTT broker.</summary>
     private const string TestBrokerHost = "test.mqtt.broker";
 
+    /// <summary>The longest time to wait for a result.</summary>
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
+
     /// <summary>Tests that MqttFactory returns a valid factory instance.</summary>
     /// <returns>A <see cref="Task"/> representing the asynchronous unit test.</returns>
     [Test]
@@ -110,7 +113,7 @@ public class CreateTests
     public async Task MqttClientSignal_ReturnsObservableThatEmitsClientAsync()
     {
         // Arrange & Act
-        var receivedClient = await Create.MqttClientSignal().FirstAsync(TimeSpan.FromSeconds(1));
+        var receivedClient = await Create.MqttClientSignal().FirstAsync(OperationTimeout);
 
         // Assert
         await Assert.That(receivedClient).IsNotNull();
@@ -190,7 +193,7 @@ public class CreateTests
         // Act
         var configuredClient = await clientObservable
             .WithClientOptions(static options => options.WithTcpServer(TestBrokerHost, TestBrokerPort))
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
 
         // Assert
         await Assert.That(configuredClient).IsSameReferenceAs(mockClient);

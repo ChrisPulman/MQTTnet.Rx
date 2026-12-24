@@ -117,7 +117,7 @@ public sealed class ModbusCoverageClosureTests
     /// <summary>Exercises the missing-writer branches of resilient convenience subscriptions.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
-    public async Task ResilientConvenienceWrites_RejectMissingWritersOnDeliveryAsync()
+    public async Task ResilientConvenienceWrites_RejectMissingWritersAsync()
     {
         using var simulator = new ModbusSimulator();
         using var master = simulator.CreateMaster();
@@ -147,23 +147,14 @@ public sealed class ModbusCoverageClosureTests
             0,
             static (_, _, _) => { })).Throws<ArgumentNullException>();
 
-        using var register = clients.SubscribeWriteSingleRegister(modbus, "coverage/null/register", 0, null!);
-        using var registers = clients.SubscribeWriteMultipleRegisters(modbus, "coverage/null/registers", 0, null!);
-        using var coil = clients.SubscribeWriteSingleCoil(modbus, "coverage/null/coil", 0, null!);
-        using var coils = clients.SubscribeWriteMultipleCoils(modbus, "coverage/null/coils", 0, null!);
-
-        await Assert.That(() => client.SimulateMessageReceivedAsync(
-            "coverage/null/register",
-            "1")).Throws<NullReferenceException>();
-        await Assert.That(() => client.SimulateMessageReceivedAsync(
-            "coverage/null/registers",
-            "1, 2")).Throws<NullReferenceException>();
-        await Assert.That(() => client.SimulateMessageReceivedAsync(
-            "coverage/null/coil",
-            "true")).Throws<NullReferenceException>();
-        await Assert.That(() => client.SimulateMessageReceivedAsync(
-            "coverage/null/coils",
-            "true, false")).Throws<NullReferenceException>();
+        await Assert.That(() => clients.SubscribeWriteSingleRegister(modbus, "coverage/null/register", 0, null!))
+            .Throws<ArgumentNullException>();
+        await Assert.That(() => clients.SubscribeWriteMultipleRegisters(modbus, "coverage/null/registers", 0, null!))
+            .Throws<ArgumentNullException>();
+        await Assert.That(() => clients.SubscribeWriteSingleCoil(modbus, "coverage/null/coil", 0, null!))
+            .Throws<ArgumentNullException>();
+        await Assert.That(() => clients.SubscribeWriteMultipleCoils(modbus, "coverage/null/coils", 0, null!))
+            .Throws<ArgumentNullException>();
     }
 
     /// <summary>Invokes a forwarder and verifies its missing-client validation when it is an API method.</summary>

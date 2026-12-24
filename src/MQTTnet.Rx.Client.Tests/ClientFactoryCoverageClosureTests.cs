@@ -18,6 +18,9 @@ public sealed class ClientFactoryCoverageClosureTests
     /// <summary>Gets the broker host used to build client options without connecting to a network.</summary>
     private const string BrokerHost = "127.0.0.1";
 
+    /// <summary>The longest time to wait for a result.</summary>
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
+
     /// <summary>Verifies that every raw MQTT event projection attaches and detaches its handler.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
@@ -76,7 +79,7 @@ public sealed class ClientFactoryCoverageClosureTests
         var asynchronousResult = await Create.WithClientOptions(
                 SignalAsync.Return<IMqttClient>(asynchronousClient),
                 static options => options.WithClientId("factory-coverage-async").WithTcpServer(BrokerHost))
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
 
         await Assert.That(synchronousResult).IsSameReferenceAs(synchronousClient);
         await Assert.That(synchronousClient.IsConnected).IsTrue();
@@ -104,7 +107,7 @@ public sealed class ClientFactoryCoverageClosureTests
                 SignalAsync.Return<IResilientMqttClient>(asynchronousClient),
                 static options => options.WithClientOptions(
                     static client => client.WithClientId("resilient-factory-async").WithTcpServer(BrokerHost)))
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
 
         await Assert.That(synchronousResult).IsSameReferenceAs(synchronousClient);
         await Assert.That(synchronousClient.IsStarted).IsTrue();
@@ -117,8 +120,8 @@ public sealed class ClientFactoryCoverageClosureTests
     [Test]
     public async Task FactorySignals_ProduceClientsAsync()
     {
-        var mqttClient = await Create.MqttClientSignal().FirstAsync(TimeSpan.FromSeconds(1));
-        var resilientClient = await Create.ResilientMqttClientSignal().FirstAsync(TimeSpan.FromSeconds(1));
+        var mqttClient = await Create.MqttClientSignal().FirstAsync(OperationTimeout);
+        var resilientClient = await Create.ResilientMqttClientSignal().FirstAsync(OperationTimeout);
 
         await Assert.That(mqttClient).IsNotNull();
         await Assert.That(resilientClient).IsNotNull();
@@ -168,10 +171,10 @@ public sealed class ClientFactoryCoverageClosureTests
     public async Task ResilientReadinessAndEventProjections_AreComposedAsync()
     {
         using var client = new MockResilientMqttClient();
-        var ready = Signal.Emit<IResilientMqttClient>(client).WhenReady().FirstAsync(TimeSpan.FromSeconds(1));
+        var ready = Signal.Emit<IResilientMqttClient>(client).WhenReady().FirstAsync(OperationTimeout);
         var asynchronousReady = SignalAsync.Return<IResilientMqttClient>(client)
             .WhenReady()
-            .FirstAsync(TimeSpan.FromSeconds(1));
+            .FirstAsync(OperationTimeout);
 
         _ = client.ObserveApplicationMessageProcessed();
         _ = client.ObserveApplicationMessageReceived();

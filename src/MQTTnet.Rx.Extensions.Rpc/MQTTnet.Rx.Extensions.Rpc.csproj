@@ -4,7 +4,13 @@
     <TargetFrameworks>$(MQTTnetRxTargetFrameworks)</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\MQTTnet.Rx.Extensions.TopicTemplate\MqttMessageSubscription.cs" Link="MqttMessageSubscription.cs" />
+    <Compile Include="..\MQTTnet.Rx.Server\RepeatedReads.cs" Link="RepeatedReads.cs" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="MQTTnet.Extensions.Rpc" />

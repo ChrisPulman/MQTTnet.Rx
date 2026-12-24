@@ -3,6 +3,11 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+#if REACTIVE_SHIM
+using MQTTnet.Rx.Client.Reactive.ResilientClient.Internal;
+#else
+using MQTTnet.Rx.Client.ResilientClient.Internal;
+#endif
 using ReactiveUI.Primitives.Async;
 #if REACTIVE_SHIM
 using ReactiveUI.Primitives.Reactive.Signals;
@@ -74,5 +79,16 @@ public static class ResilientMqttClientPropertyExtensions
                     observer.OnNext(eventArgs);
                     return ValueTask.CompletedTask;
                 }));
+
+        /// <summary>Observes the number of pending messages.</summary>
+        /// <returns>The current number, followed by each different number.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservable<int> PendingApplicationMessagesCountChanges() =>
+            Signal.Create<int>(observer => new PendingMessageCountSubscription(client, observer));
+
+        /// <summary>Observes the number of pending messages through an asynchronous observable.</summary>
+        /// <returns>The current number, followed by each different number.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public IObservableAsync<int> ObservePendingApplicationMessagesCount() => client.PendingApplicationMessagesCountChanges().ToSignal();
     }
 }

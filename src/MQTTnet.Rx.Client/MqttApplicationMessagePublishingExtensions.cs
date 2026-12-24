@@ -44,13 +44,9 @@ public static class MqttApplicationMessagePublishingExtensions
         {
             ArgumentNullException.ThrowIfNull(client);
             ArgumentNullException.ThrowIfNull(messages);
-            return client
-                .CombineLatest(messages, static (mqttClient, message) => (mqttClient, message))
-                .Publish(static shared => shared
-                    .Take(1)
-                    .SelectMany(static publish => publish.mqttClient.ApplicationMessageProcessed)
-                    .Merge(shared.SelectMany(static publish => publish.mqttClient.Enqueue(publish.message)
-                        .SelectMany(static _ => Signal.Empty<ApplicationMessageProcessedEventArgs>()))));
+            return PublishPipeline.Enqueue(
+                client,
+                messages.Select(static message => (Func<MqttApplicationMessage>)(() => message)));
         }
     }
 

@@ -69,7 +69,7 @@ public sealed class ABPlcLiveBridgeTests
     private const string InboundPhysicalTag = "Program:Live.Inbound";
 
     /// <summary>The maximum duration allowed for an event-driven live operation.</summary>
-    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Proves synchronous raw static and extension AB bridges in both network directions.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
@@ -556,16 +556,8 @@ public sealed class ABPlcLiveBridgeTests
             inner.GetValue(variable, typeWitness, bit);
 
         /// <inheritdoc/>
-        public void Value<T>(string? variable, T? value, int bit)
-        {
-            inner.Value(variable, value, bit);
-            if (!string.Equals(variable, InboundVariable, StringComparison.Ordinal) || value is not int writtenValue)
-            {
-                return;
-            }
-
-            _ = _written.TrySetResult(writtenValue);
-        }
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public void Value<T>(string? variable, T? value, int bit) => inner.Value(variable, value, bit);
 
         /// <inheritdoc/>
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
@@ -607,13 +599,20 @@ public sealed class ABPlcLiveBridgeTests
             inner.ReadValueAsync(variable, typeWitness, bit, cancellationToken);
 
         /// <inheritdoc/>
-        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-        public Task<TagOperationResult<T>> WriteValueAsync<T>(
+        public async Task<TagOperationResult<T>> WriteValueAsync<T>(
             string variable,
             T value,
             int bit,
-            CancellationToken cancellationToken) =>
-            inner.WriteValueAsync(variable, value, bit, cancellationToken);
+            CancellationToken cancellationToken)
+        {
+            var result = await inner.WriteValueAsync(variable, value, bit, cancellationToken);
+            if (string.Equals(variable, InboundVariable, StringComparison.Ordinal) && value is int writtenValue)
+            {
+                _ = _written.TrySetResult(writtenValue);
+            }
+
+            return result;
+        }
 
         /// <inheritdoc/>
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]

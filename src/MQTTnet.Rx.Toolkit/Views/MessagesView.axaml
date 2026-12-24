@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:cc="clr-namespace:CrissCross.Avalonia.UI.Controls;assembly=CrissCross.Avalonia.UI" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" xmlns:controls="clr-namespace:MQTTnet.Rx.Toolkit.Controls" xmlns:views="clr-namespace:MQTTnet.Rx.Toolkit.Views" x:Class="MQTTnet.Rx.Toolkit.Views.MessagesView" x:DataType="vm:MainWindowViewModel">
+  <Border Classes="panel">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,3*,Auto,2*" RowSpacing="8">
+      <Grid ColumnDefinitions="2*,2*,*" ColumnSpacing="8">
+        <TextBox x:Name="HistoryTopicTextBox" PlaceholderText="Topic or filter such as plant/+/state" Text="{Binding History.Filter.Topic}" />
+        <TextBox Grid.Column="1" x:Name="HistoryPayloadTextBox" PlaceholderText="Text in the payload" Text="{Binding History.Filter.Text}" />
+        <TextBox Grid.Column="2" x:Name="HistoryClientTextBox" PlaceholderText="Publisher" ToolTip.Tip="Part of the publisher's client identifier. Only the embedded broker knows the publisher." Text="{Binding History.Filter.Client}" />
+      </Grid>
+      <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto,Auto,Auto,*" ColumnSpacing="8">
+        <ComboBox x:Name="HistoryQualityOfServiceComboBox" MinWidth="100" ItemsSource="{Binding History.Filter.QualityOfServiceChoices}" SelectedItem="{Binding History.Filter.QualityOfService, Mode=TwoWay}" />
+        <ComboBox Grid.Column="1" x:Name="HistoryRetainComboBox" MinWidth="140" ItemsSource="{Binding History.Filter.RetainChoices}" SelectedItem="{Binding History.Filter.Retain, Mode=TwoWay}" />
+        <ComboBox Grid.Column="2" x:Name="HistoryOriginComboBox" MinWidth="150" ItemsSource="{Binding History.Filter.OriginChoices}" SelectedItem="{Binding History.Filter.Origin, Mode=TwoWay}" />
+        <cc:Button Grid.Column="3" Content="Clear filter" x:Name="ClearHistoryFilterButton" Command="{Binding History.ClearFilterCommand}" />
+        <TextBlock Grid.Column="4" x:Name="HistorySummaryTextBlock" Text="{Binding History.Summary}" Classes="caption" TextWrapping="Wrap" VerticalAlignment="Center" />
+      </Grid>
+      <WrapPanel Grid.Row="2" ItemSpacing="8" LineSpacing="8">
+        <ToggleButton x:Name="PauseHistoryToggle" Background="#2D3238" MinHeight="32" CornerRadius="4" Content="Pause" IsChecked="{Binding History.IsPaused, Mode=TwoWay}" IsEnabled="{Binding !History.IsCaptureOpen}" ToolTip.Tip="Freezes the list. New messages are still recorded." />
+        <cc:Button Content="Clear" x:Name="ClearHistoryButton" Command="{Binding History.ClearCommand}" IsEnabled="{Binding !History.IsCaptureOpen}" />
+        <cc:Button Content="Open capture" x:Name="OpenCaptureButton" Command="{Binding History.OpenCaptureCommand}" />
+        <cc:Button Content="Export capture" x:Name="ExportCaptureButton" Command="{Binding History.ExportCaptureCommand}" ToolTip.Tip="Writes the listed messages as JSON Lines. The Toolkit can open and replay the file. Values of user properties with names such as token or password are masked, but payloads are not." />
+        <cc:Button Content="Export CSV" x:Name="ExportCsvButton" Command="{Binding History.ExportCsvCommand}" ToolTip.Tip="Writes the listed messages as a table for spreadsheets." />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <TextBlock Text="Keep the newest" Classes="caption" VerticalAlignment="Center" />
+          <NumericUpDown x:Name="HistoryCapacityEditor" Width="130" Minimum="100" Maximum="{Binding History.MaximumCapacity}" Increment="1000" FormatString="N0" Value="{Binding History.Capacity}" ToolTip.Tip="Older messages are removed. The list also uses at most about 64 MB of memory." />
+        </StackPanel>
+      </WrapPanel>
+      <StackPanel Grid.Row="3" Spacing="8">
+        <TextBlock x:Name="HistoryFileStatusTextBlock" Text="{Binding History.FileStatus}" TextWrapping="Wrap" IsVisible="{Binding History.FileStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <Border Background="#2B323C" CornerRadius="4" Padding="10,8" IsVisible="{Binding History.SourceNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBlock x:Name="HistorySourceTextBlock" Text="{Binding History.SourceNote}" TextWrapping="Wrap" VerticalAlignment="Center" />
+              <cc:Button Grid.Column="1" Content="Close capture" x:Name="CloseCaptureButton" Command="{Binding History.CloseCaptureCommand}" IsVisible="{Binding History.IsCaptureOpen}" />
+            </Grid>
+            <StackPanel Spacing="8" IsVisible="{Binding History.IsCaptureOpen}">
+              <WrapPanel ItemSpacing="8" LineSpacing="8">
+                <cc:Button Content="Replay listed messages" x:Name="StartReplayButton" Command="{Binding History.StartReplayCommand}" IsVisible="{Binding !History.Replay.IsRunning}" ToolTip.Tip="Publishes the listed messages to the connected broker." />
+                <cc:Button Content="Stop replay" x:Name="StopReplayButton" Command="{Binding History.Replay.StopCommand}" IsVisible="{Binding History.Replay.IsRunning}" />
+                <ComboBox x:Name="ReplaySpeedComboBox" MinWidth="140" ItemsSource="{Binding History.Replay.Speeds}" SelectedItem="{Binding History.Replay.Speed, Mode=TwoWay}" IsEnabled="{Binding !History.Replay.IsRunning}" />
+                <TextBox x:Name="ReplayPrefixTextBox" Width="180" PlaceholderText="Topic prefix, such as test/" Text="{Binding History.Replay.TopicPrefix}" IsEnabled="{Binding !History.Replay.IsRunning}" />
+                <CheckBox x:Name="ReplayRetainCheckBox" Content="Keep retain flags" IsChecked="{Binding History.Replay.KeepsRetain}" IsEnabled="{Binding !History.Replay.IsRunning}" ToolTip.Tip="Retained messages replace the values that the broker keeps for new subscribers." />
+              </WrapPanel>
+              <TextBlock x:Name="ReplayStatusTextBlock" Text="{Binding History.Replay.Status}" TextWrapping="Wrap" IsVisible="{Binding History.Replay.Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+      <Panel Grid.Row="4">
+        <DataGrid AutoGenerateColumns="False" GridLinesVisibility="Horizontal" x:Name="HistoryDataGrid" IsReadOnly="True" MinHeight="90" ItemsSource="{Binding History.Rows}">
+          <DataGrid.Columns>
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.MessageTime}" Header="Time" Binding="{Binding Message.Timestamp, StringFormat='{}{0:HH:mm:ss.fff}'}" Width="125" />
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.MessageTopic}" Header="Topic" Binding="{Binding Message.Topic}" Width="*" MinWidth="180" />
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.MessagePayload}" Header="Payload" Binding="{Binding Preview}" Width="*" MinWidth="180" />
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.MessageQualityOfService}" Header="QoS" Binding="{Binding QualityOfService}" Width="75" />
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.MessageRetain}" Header="Retain" Binding="{Binding RetainText}" Width="80" />
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.MessageSize}" Header="Bytes" Binding="{Binding Message.PayloadBytes, StringFormat='{}{0:N0}'}" Width="80" />
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.MessageOrigin}" Header="Seen by" Binding="{Binding Origin}" Width="100" />
+            <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.MessageClient}" Header="Publisher" Binding="{Binding Client}" Width="130" />
+          </DataGrid.Columns>
+        </DataGrid>
+        <TextBlock x:Name="HistoryEmptyTextBlock" Text="{Binding History.EmptyNote}" IsVisible="{Binding History.EmptyNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Classes="caption" TextWrapping="Wrap" MaxWidth="480" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
+      </Panel>
+      <GridSplitter Grid.Row="5" Height="6" Background="#343B46" ResizeDirection="Rows" />
+      <views:MessageDetailsView Grid.Row="6" MinHeight="90" />
+    </Grid>
+  </Border>
+</UserControl>

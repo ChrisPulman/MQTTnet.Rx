@@ -210,7 +210,7 @@ public sealed class OmronPlcBranchCoverageTests
     private static OmronCreate.OmronWriteObserver<T> CreateWriteObserver<T>(
         OmronPlcSimulator simulator,
         LogicalTagKey<T> tag,
-        Func<string, T> payloadFactory) => new(simulator, tag, payloadFactory);
+        Func<string, T> payloadFactory) => new(simulator, tag, payloadFactory, null);
 
     /// <summary>Returns null from the conversion contract without null-state suppression.</summary>
     public class NullConvertibleProxy : DispatchProxy
