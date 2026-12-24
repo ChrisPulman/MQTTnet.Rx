@@ -77,6 +77,27 @@ internal static class CreateObservable
                             }));
                 });
 
+    /// <summary>Prepares each value of an asynchronous sequence before it is emitted.</summary>
+    /// <typeparam name="T">The value type.</typeparam>
+    /// <param name="source">The sequence.</param>
+    /// <param name="prepareAsync">Prepares a value.</param>
+    /// <returns>The prepared values. A failed preparation is reported as an error, and later values are still prepared.</returns>
+    /// <remarks>
+    /// The Select operator of ReactiveUI.Primitives never releases its source when the subscription token is canceled before the
+    /// subscription is disposed. A client would then stay connected.
+    /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IObservableAsync<T> PrepareEach<T>(IObservableAsync<T> source, Func<T, CancellationToken, Task> prepareAsync) =>
+        SignalAsync.Create<T>((observer, cancellationToken) => source.SubscribeAsync(
+            async (value, token) =>
+            {
+                await prepareAsync(value, token).ConfigureAwait(false);
+                await observer.OnNextAsync(value, token).ConfigureAwait(false);
+            },
+            observer.OnErrorResumeAsync,
+            observer.OnCompletedAsync,
+            cancellationToken));
+
     /// <summary>Creates an observable sequence from an asynchronous event pattern.</summary>
     /// <typeparam name="T">The type of the event data provided to observers.</typeparam>
     /// <param name="addHandler">Attaches the asynchronous event handler.</param>

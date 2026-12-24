@@ -273,25 +273,33 @@ public static class ObservableBridgeCompatibilityExtensions
                 return;
             }
 
+            // The release starts first, because many asynchronous operators keep their source when the token is canceled before.
+            var release = ReleaseAsync(subscription);
             cancellation.Cancel();
-            _ = CleanupAsync(subscription, cancellation);
+            _ = CleanupAsync(release, cancellation);
         }
 
-        /// <summary>Disposes an asynchronous subscription after its cancellation source has been cancelled.</summary>
+        /// <summary>Disposes an asynchronous subscription as soon as it exists.</summary>
         /// <param name="subscription">The task that produces the asynchronous subscription.</param>
+        /// <returns>A task that completes when the subscription is disposed.</returns>
+        private static async Task ReleaseAsync(Task<IAsyncDisposable?> subscription)
+        {
+            var disposable = await subscription.ConfigureAwait(false);
+            if (disposable is not null)
+            {
+                await disposable.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>Waits for the release of an asynchronous subscription and reports its failure.</summary>
+        /// <param name="release">The task that releases the subscription.</param>
         /// <param name="cancellation">The source used to cancel the asynchronous subscription.</param>
         /// <returns>A task that completes when disposal has finished.</returns>
-        private static async Task CleanupAsync(
-            Task<IAsyncDisposable?> subscription,
-            CancellationTokenSource cancellation)
+        private static async Task CleanupAsync(Task release, CancellationTokenSource cancellation)
         {
             try
             {
-                var disposable = await subscription.ConfigureAwait(false);
-                if (disposable is not null)
-                {
-                    await disposable.DisposeAsync().ConfigureAwait(false);
-                }
+                await release.ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {

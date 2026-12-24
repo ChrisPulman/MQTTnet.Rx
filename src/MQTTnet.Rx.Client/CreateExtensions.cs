@@ -145,11 +145,12 @@ public static class CreateExtensions
             var options = Create.MqttFactory.CreateResilientClientOptionsBuilder();
             optionsBuilder(options);
 
-            return client.Select(
-                async (c, cancellationToken) => await ResilientClientStarter.EnsureStartedAsync(
+            return CreateObservable.PrepareEach(
+                client,
+                (c, cancellationToken) => ResilientClientStarter.EnsureStartedAsync(
                     c,
                     () => c.StartAsync(options.Build(), cancellationToken),
-                    cancellationToken).ConfigureAwait(false));
+                    cancellationToken));
         }
     }
 
@@ -219,14 +220,9 @@ public static class CreateExtensions
     private static IObservableAsync<IMqttClient> Connect(
         IObservableAsync<IMqttClient> clients,
         Func<MqttClientOptions> options) =>
-        clients.Select(
-            async (client, cancellationToken) =>
-            {
-                if (!client.IsConnected)
-                {
-                    await MqttClientConnector.EnsureConnectedAsync(client, options(), cancellationToken).ConfigureAwait(false);
-                }
-
-                return client;
-            });
+        CreateObservable.PrepareEach(
+            clients,
+            (client, cancellationToken) => client.IsConnected
+                ? Task.CompletedTask
+                : MqttClientConnector.EnsureConnectedAsync(client, options(), cancellationToken));
 }
