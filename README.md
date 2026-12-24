@@ -847,6 +847,8 @@ if (violations.Count == 0)
 
 A client that this library connected, for example with `WithClientOptions`, reports the limits of its current connection at once. A resilient client, and a client that you connect yourself, reports them from its next connection on, because MQTTnet does not keep the connect result. Subscribe before such a client connects. `ObserveServerCapabilities()` is the async-observable form.
 
+MQTTnet reports the keep alive that a broker demands, but it ignores the value and can lose the connection. Every client of this library uses it. `MqttClientOptions.KeepAlivePeriod` then holds the demanded value while the connection lasts, unless your own one is shorter. For a client that you create with MQTTnet itself, call `client.UseServerKeepAlive()` before it connects.
+
 ### Raw client event streams
 
 An emitted `IMqttClient` exposes synchronous and asynchronous bridges for all client events:
@@ -2978,32 +2980,69 @@ The matching `.Reactive` projects compile these same files with `REACTIVE_SHIM`;
 <!-- PUBLIC_API_START -->
 
 <details>
-<summary>Type index (86 exported types)</summary>
+<summary>Type index (177 exported types)</summary>
 
-- **MQTTnet.Rx.Client:** [`ApplicationMessageProcessedEventArgs`](#api-mqttnet-rx-client-applicationmessageprocessedeventargs), [`ApplicationMessageSkippedEventArgs`](#api-mqttnet-rx-client-applicationmessageskippedeventargs), [`ClientOptionsExtensions`](#api-mqttnet-rx-client-clientoptionsextensions), [`ConnectingFailedEventArgs`](#api-mqttnet-rx-client-connectingfailedeventargs), [`ConnectionExtensions`](#api-mqttnet-rx-client-connectionextensions), [`Create`](#api-mqttnet-rx-client-create), [`CreateExtensions`](#api-mqttnet-rx-client-createextensions), [`IResilientMqttClient`](#api-mqttnet-rx-client-iresilientmqttclient), [`IResilientMqttClientStorage`](#api-mqttnet-rx-client-iresilientmqttclientstorage), [`InterceptingPublishMessageEventArgs`](#api-mqttnet-rx-client-interceptingpublishmessageeventargs), [`LastWillExtensions`](#api-mqttnet-rx-client-lastwillextensions), [`Linq.IGroupedObservable`](#api-mqttnet-rx-client-linq-igroupedobservable), [`MemoryEfficient.BufferPool`](#api-mqttnet-rx-client-memoryefficient-bufferpool), [`MemoryEfficient.BufferScope`](#api-mqttnet-rx-client-memoryefficient-bufferscope), [`MemoryEfficient.LowAllocExtensions`](#api-mqttnet-rx-client-memoryefficient-lowallocextensions), [`MemoryEfficient.ObservableAsyncBridgeExtensions`](#api-mqttnet-rx-client-memoryefficient-observableasyncbridgeextensions), [`MqttClientAsyncAutoReconnectExtensions`](#api-mqttnet-rx-client-mqttclientasyncautoreconnectextensions), [`MqttClientExtensions`](#api-mqttnet-rx-client-mqttclientextensions), [`MqttClientOperationExtensions`](#api-mqttnet-rx-client-mqttclientoperationextensions), [`MqttClientProperties`](#api-mqttnet-rx-client-mqttclientproperties), [`MqttClientPropertyExtensions`](#api-mqttnet-rx-client-mqttclientpropertyextensions), [`MqttClientSequenceOperationExtensions`](#api-mqttnet-rx-client-mqttclientsequenceoperationextensions), [`MqttPendingMessagesOverflowStrategy`](#api-mqttnet-rx-client-mqttpendingmessagesoverflowstrategy), [`MqttdPublishExtensions`](#api-mqttnet-rx-client-mqttdpublishextensions), [`MqttdSubscribeExtensions`](#api-mqttnet-rx-client-mqttdsubscribeextensions), [`ObservableAsyncBridgeExtensions`](#api-mqttnet-rx-client-observableasyncbridgeextensions), [`ObservableBridgeCompatibilityExtensions`](#api-mqttnet-rx-client-observablebridgecompatibilityextensions), [`PayloadExtensions`](#api-mqttnet-rx-client-payloadextensions), [`ReactiveClientOperations`](#api-mqttnet-rx-client-reactiveclientoperations), [`ReactiveClientOperationsExtensions`](#api-mqttnet-rx-client-reactiveclientoperationsextensions), [`ReconnectionResult`](#api-mqttnet-rx-client-reconnectionresult), [`ResilientMqttApplicationMessage`](#api-mqttnet-rx-client-resilientmqttapplicationmessage), [`ResilientMqttClientFactory`](#api-mqttnet-rx-client-resilientmqttclientfactory), [`ResilientMqttClientOperationExtensions`](#api-mqttnet-rx-client-resilientmqttclientoperationextensions), [`ResilientMqttClientOptions`](#api-mqttnet-rx-client-resilientmqttclientoptions), [`ResilientMqttClientOptionsBuilder`](#api-mqttnet-rx-client-resilientmqttclientoptionsbuilder), [`ResilientMqttClientProperties`](#api-mqttnet-rx-client-resilientmqttclientproperties), [`ResilientMqttClientPropertyExtensions`](#api-mqttnet-rx-client-resilientmqttclientpropertyextensions), [`ResilientProcessFailedEventArgs`](#api-mqttnet-rx-client-resilientprocessfailedeventargs), [`SubscriptionsChangedEventArgs`](#api-mqttnet-rx-client-subscriptionschangedeventargs), [`TopicFilterExtensions`](#api-mqttnet-rx-client-topicfilterextensions), [`MemoryEfficient.SpanParser`](#api-mqttnet-rx-client-memoryefficient-spanparser)
-- **MQTTnet.Rx.Server:** [`Create`](#api-mqttnet-rx-server-create), [`IMqttRetainedMessageModel`](#api-mqttnet-rx-server-imqttretainedmessagemodel), [`MqttClientStatusExtensions`](#api-mqttnet-rx-server-mqttclientstatusextensions), [`MqttClientStatusProperties`](#api-mqttnet-rx-server-mqttclientstatusproperties), [`MqttRetainedMessageModel`](#api-mqttnet-rx-server-mqttretainedmessagemodel), [`MqttServerConfigurationExtensions`](#api-mqttnet-rx-server-mqttserverconfigurationextensions), [`MqttServerExtensions`](#api-mqttnet-rx-server-mqttserverextensions), [`MqttServerOperationExtensions`](#api-mqttnet-rx-server-mqttserveroperationextensions), [`MqttServerOptionsConfigurationExtensions`](#api-mqttnet-rx-server-mqttserveroptionsconfigurationextensions), [`MqttServerProperties`](#api-mqttnet-rx-server-mqttserverproperties), [`MqttServerPropertyExtensions`](#api-mqttnet-rx-server-mqttserverpropertyextensions), [`MqttServerSequenceConfigurationExtensions`](#api-mqttnet-rx-server-mqttserversequenceconfigurationextensions), [`MqttServerSession`](#api-mqttnet-rx-server-mqttserversession), [`MqttSessionEnqueueResult`](#api-mqttnet-rx-server-mqttsessionenqueueresult), [`MqttSessionStatusExtensions`](#api-mqttnet-rx-server-mqttsessionstatusextensions), [`MqttSessionStatusProperties`](#api-mqttnet-rx-server-mqttsessionstatusproperties), [`ValidatingConnectionOperationExtensions`](#api-mqttnet-rx-server-validatingconnectionoperationextensions)
-- **MQTTnet.Rx.AspNetCore:** [`MqttAspNetCoreHostingExtensions`](#api-mqttnet-rx-aspnetcore-mqttaspnetcorehostingextensions), [`MqttAspNetCoreServiceCollectionExtensions`](#api-mqttnet-rx-aspnetcore-mqttaspnetcoreservicecollectionextensions), [`MqttConnectionContextExtensions`](#api-mqttnet-rx-aspnetcore-mqttconnectioncontextextensions), [`MqttConnectionProperties`](#api-mqttnet-rx-aspnetcore-mqttconnectionproperties), [`MqttHostedServerExtensions`](#api-mqttnet-rx-aspnetcore-mqtthostedserverextensions)
-- **MQTTnet.Rx.ABPlc:** [`Create`](#api-mqttnet-rx-abplc-create), [`CreateExtensions`](#api-mqttnet-rx-abplc-createextensions), [`ObservableAsyncCreateExtensionMixins`](#api-mqttnet-rx-abplc-observableasynccreateextensionmixins), [`ObservableAsyncCreateExtensions`](#api-mqttnet-rx-abplc-observableasynccreateextensions)
-- **MQTTnet.Rx.Mitsubishi:** [`MitsubishiMqttExtensions`](#api-mqttnet-rx-mitsubishi-mitsubishimqttextensions), [`ObservableAsyncCreateExtensions`](#api-mqttnet-rx-mitsubishi-observableasynccreateextensions)
-- **MQTTnet.Rx.Modbus:** [`Create`](#api-mqttnet-rx-modbus-create), [`CreateExtensions`](#api-mqttnet-rx-modbus-createextensions), [`ObservableAsyncCreateExtensionMixins`](#api-mqttnet-rx-modbus-observableasynccreateextensionmixins), [`ObservableAsyncCreateExtensions`](#api-mqttnet-rx-modbus-observableasynccreateextensions), [`SerializationExtensions`](#api-mqttnet-rx-modbus-serializationextensions)
-- **MQTTnet.Rx.OmronPlc:** [`ObservableAsyncCreateExtensions`](#api-mqttnet-rx-omronplc-observableasynccreateextensions), [`OmronPlcCreateExtensions`](#api-mqttnet-rx-omronplc-omronplccreateextensions)
-- **MQTTnet.Rx.S7Plc:** [`Create`](#api-mqttnet-rx-s7plc-create), [`ObservableAsyncCreateExtensions`](#api-mqttnet-rx-s7plc-observableasynccreateextensions), [`S7PlcExtensions`](#api-mqttnet-rx-s7plc-s7plcextensions)
-- **MQTTnet.Rx.SerialPort:** [`Create`](#api-mqttnet-rx-serialport-create), [`ObservableAsyncCreateExtensions`](#api-mqttnet-rx-serialport-observableasynccreateextensions), [`SerialPortMqttExtensions`](#api-mqttnet-rx-serialport-serialportmqttextensions)
-- **MQTTnet.Rx.TwinCAT:** [`Create`](#api-mqttnet-rx-twincat-create), [`CreateExtensions`](#api-mqttnet-rx-twincat-createextensions), [`ObservableAsyncCreateExtensions`](#api-mqttnet-rx-twincat-observableasynccreateextensions)
+- **MQTTnet.Rx.Client:** [`AcknowledgementExtensions`](#api-mqttnet-rx-client-acknowledgementextensions), [`ApplicationMessageProcessedEventArgs`](#api-mqttnet-rx-client-applicationmessageprocessedeventargs), [`ApplicationMessageSkipReason`](#api-mqttnet-rx-client-applicationmessageskipreason), [`ApplicationMessageSkippedEventArgs`](#api-mqttnet-rx-client-applicationmessageskippedeventargs), [`ClientOptionsExtensions`](#api-mqttnet-rx-client-clientoptionsextensions), [`ConnectingFailedEventArgs`](#api-mqttnet-rx-client-connectingfailedeventargs), [`ConnectionExtensions`](#api-mqttnet-rx-client-connectionextensions), [`Create`](#api-mqttnet-rx-client-create), [`CreateExtensions`](#api-mqttnet-rx-client-createextensions), [`EnhancedAuthenticationExtensions`](#api-mqttnet-rx-client-enhancedauthenticationextensions), [`FileResilientMqttClientStorage`](#api-mqttnet-rx-client-fileresilientmqttclientstorage), [`IResilientMqttClient`](#api-mqttnet-rx-client-iresilientmqttclient), [`IResilientMqttClientStorage`](#api-mqttnet-rx-client-iresilientmqttclientstorage), [`InMemoryResilientMqttClientStorage`](#api-mqttnet-rx-client-inmemoryresilientmqttclientstorage), [`InterceptingPublishMessageEventArgs`](#api-mqttnet-rx-client-interceptingpublishmessageeventargs), [`LastWillExtensions`](#api-mqttnet-rx-client-lastwillextensions), [`IGroupedObservable`](#api-mqttnet-rx-client-linq-igroupedobservable), [`LowLevelMqttClientOperationExtensions`](#api-mqttnet-rx-client-lowlevelmqttclientoperationextensions), [`LowLevelMqttClientProperties`](#api-mqttnet-rx-client-lowlevelmqttclientproperties), [`BufferPool`](#api-mqttnet-rx-client-memoryefficient-bufferpool), [`BufferScope`](#api-mqttnet-rx-client-memoryefficient-bufferscope), [`LowAllocExtensions`](#api-mqttnet-rx-client-memoryefficient-lowallocextensions), [`ObservableAsyncBridgeExtensions`](#api-mqttnet-rx-client-memoryefficient-observableasyncbridgeextensions), [`SpanParser`](#api-mqttnet-rx-client-memoryefficient-spanparser), [`MqttAcknowledgeResult`](#api-mqttnet-rx-client-mqttacknowledgeresult), [`MqttApplicationMessagePublishingExtensions`](#api-mqttnet-rx-client-mqttapplicationmessagepublishingextensions), [`MqttCapabilityViolation`](#api-mqttnet-rx-client-mqttcapabilityviolation), [`MqttClientAsyncAutoReconnectExtensions`](#api-mqttnet-rx-client-mqttclientasyncautoreconnectextensions), [`MqttClientConnectRejectedException`](#api-mqttnet-rx-client-mqttclientconnectrejectedexception), [`MqttClientExtensions`](#api-mqttnet-rx-client-mqttclientextensions), [`MqttClientOperationExtensions`](#api-mqttnet-rx-client-mqttclientoperationextensions), [`MqttClientOptionsExtensions`](#api-mqttnet-rx-client-mqttclientoptionsextensions), [`MqttClientProperties`](#api-mqttnet-rx-client-mqttclientproperties), [`MqttClientPropertyExtensions`](#api-mqttnet-rx-client-mqttclientpropertyextensions), [`MqttClientSequenceOperationExtensions`](#api-mqttnet-rx-client-mqttclientsequenceoperationextensions), [`MqttNetLoggerExtensions`](#api-mqttnet-rx-client-mqttnetloggerextensions), [`MqttPacketTrace`](#api-mqttnet-rx-client-mqttpackettrace), [`MqttPacketTraceExtensions`](#api-mqttnet-rx-client-mqttpackettraceextensions), [`MqttPacketTraceOptions`](#api-mqttnet-rx-client-mqttpackettraceoptions), [`MqttPayloadEncoding`](#api-mqttnet-rx-client-mqttpayloadencoding), [`MqttPendingMessagesOverflowStrategy`](#api-mqttnet-rx-client-mqttpendingmessagesoverflowstrategy), [`MqttPublishRejectedException`](#api-mqttnet-rx-client-mqttpublishrejectedexception), [`MqttReconnectContext`](#api-mqttnet-rx-client-mqttreconnectcontext), [`MqttReconnectPolicy`](#api-mqttnet-rx-client-mqttreconnectpolicy), [`MqttRequestOptions`](#api-mqttnet-rx-client-mqttrequestoptions), [`MqttRequestResponseExtensions`](#api-mqttnet-rx-client-mqttrequestresponseextensions), [`MqttRespondResult`](#api-mqttnet-rx-client-mqttrespondresult), [`MqttServerCapabilities`](#api-mqttnet-rx-client-mqttservercapabilities), [`MqttServerCapabilitiesExtensions`](#api-mqttnet-rx-client-mqttservercapabilitiesextensions), [`MqttServerCapability`](#api-mqttnet-rx-client-mqttservercapability), [`MqttServerRedirect`](#api-mqttnet-rx-client-mqttserverredirect), [`MqttServerRedirectExtensions`](#api-mqttnet-rx-client-mqttserverredirectextensions), [`MqttSharedSubscription`](#api-mqttnet-rx-client-mqttsharedsubscription), [`MqttSubscriptionRejectedException`](#api-mqttnet-rx-client-mqttsubscriptionrejectedexception), [`MqttSubscriptionResultExtensions`](#api-mqttnet-rx-client-mqttsubscriptionresultextensions), [`MqttUserPropertyValue`](#api-mqttnet-rx-client-mqttuserpropertyvalue), [`MqttdPublishExtensions`](#api-mqttnet-rx-client-mqttdpublishextensions), [`MqttdSubscribeExtensions`](#api-mqttnet-rx-client-mqttdsubscribeextensions), [`ObservableAsyncBridgeExtensions`](#api-mqttnet-rx-client-observableasyncbridgeextensions), [`ObservableBridgeCompatibilityExtensions`](#api-mqttnet-rx-client-observablebridgecompatibilityextensions), [`PacketInspectionExtensions`](#api-mqttnet-rx-client-packetinspectionextensions), [`PayloadExtensions`](#api-mqttnet-rx-client-payloadextensions), [`PayloadFormat`](#api-mqttnet-rx-client-payloadformat), [`PayloadInspector`](#api-mqttnet-rx-client-payloadinspector), [`ReactiveClientOperations`](#api-mqttnet-rx-client-reactiveclientoperations), [`ReactiveClientOperationsExtensions`](#api-mqttnet-rx-client-reactiveclientoperationsextensions), [`ReceivedMqttMessage`](#api-mqttnet-rx-client-receivedmqttmessage), [`ReceivedMqttMessageExtensions`](#api-mqttnet-rx-client-receivedmqttmessageextensions), [`ReconnectionResult`](#api-mqttnet-rx-client-reconnectionresult), [`ResilientMqttApplicationMessage`](#api-mqttnet-rx-client-resilientmqttapplicationmessage), [`ResilientMqttClientFactory`](#api-mqttnet-rx-client-resilientmqttclientfactory), [`ResilientMqttClientOperationExtensions`](#api-mqttnet-rx-client-resilientmqttclientoperationextensions), [`ResilientMqttClientOptions`](#api-mqttnet-rx-client-resilientmqttclientoptions), [`ResilientMqttClientOptionsBuilder`](#api-mqttnet-rx-client-resilientmqttclientoptionsbuilder), [`ResilientMqttClientProperties`](#api-mqttnet-rx-client-resilientmqttclientproperties), [`ResilientMqttClientPropertyExtensions`](#api-mqttnet-rx-client-resilientmqttclientpropertyextensions), [`ResilientMqttClientTransportExtensions`](#api-mqttnet-rx-client-resilientmqttclienttransportextensions), [`ResilientMqttRequestResponseExtensions`](#api-mqttnet-rx-client-resilientmqttrequestresponseextensions), [`ResilientProcessFailedEventArgs`](#api-mqttnet-rx-client-resilientprocessfailedeventargs), [`RetainedMessageExtensions`](#api-mqttnet-rx-client-retainedmessageextensions), [`SubscriptionIdentifierExtensions`](#api-mqttnet-rx-client-subscriptionidentifierextensions), [`SubscriptionsChangedEventArgs`](#api-mqttnet-rx-client-subscriptionschangedeventargs), [`TopicAliasExtensions`](#api-mqttnet-rx-client-topicaliasextensions), [`TopicDiagnostics`](#api-mqttnet-rx-client-topicdiagnostics), [`TopicDiagnosticsOptions`](#api-mqttnet-rx-client-topicdiagnosticsoptions), [`TopicFilterExtensions`](#api-mqttnet-rx-client-topicfilterextensions), [`TopicIssue`](#api-mqttnet-rx-client-topicissue), [`TopicIssueKind`](#api-mqttnet-rx-client-topicissuekind)
+- **MQTTnet.Rx.Server:** [`Create`](#api-mqttnet-rx-server-create), [`FileMqttRetainedMessageStore`](#api-mqttnet-rx-server-filemqttretainedmessagestore), [`IMqttRetainedMessageModel`](#api-mqttnet-rx-server-imqttretainedmessagemodel), [`IMqttRetainedMessageStore`](#api-mqttnet-rx-server-imqttretainedmessagestore), [`MqttAdvertisedCapabilities`](#api-mqttnet-rx-server-mqttadvertisedcapabilities), [`MqttClientStatusExtensions`](#api-mqttnet-rx-server-mqttclientstatusextensions), [`MqttClientStatusProperties`](#api-mqttnet-rx-server-mqttclientstatusproperties), [`MqttExpiryEvent`](#api-mqttnet-rx-server-mqttexpiryevent), [`MqttExpiryKind`](#api-mqttnet-rx-server-mqttexpirykind), [`MqttRejectionExtensions`](#api-mqttnet-rx-server-mqttrejectionextensions), [`MqttRetainedMessageModel`](#api-mqttnet-rx-server-mqttretainedmessagemodel), [`MqttServerCapabilityExtensions`](#api-mqttnet-rx-server-mqttservercapabilityextensions), [`MqttServerCertificateProvider`](#api-mqttnet-rx-server-mqttservercertificateprovider), [`MqttServerConfigurationExtensions`](#api-mqttnet-rx-server-mqttserverconfigurationextensions), [`MqttServerEndpointExtensions`](#api-mqttnet-rx-server-mqttserverendpointextensions), [`MqttServerExpiryExtensions`](#api-mqttnet-rx-server-mqttserverexpiryextensions), [`MqttServerExtensions`](#api-mqttnet-rx-server-mqttserverextensions), [`MqttServerInjectionExtensions`](#api-mqttnet-rx-server-mqttserverinjectionextensions), [`MqttServerLifetimeOptions`](#api-mqttnet-rx-server-mqttserverlifetimeoptions), [`MqttServerMonitoringExtensions`](#api-mqttnet-rx-server-mqttservermonitoringextensions), [`MqttServerOperationExtensions`](#api-mqttnet-rx-server-mqttserveroperationextensions), [`MqttServerOptionsConfigurationExtensions`](#api-mqttnet-rx-server-mqttserveroptionsconfigurationextensions), [`MqttServerProperties`](#api-mqttnet-rx-server-mqttserverproperties), [`MqttServerPropertyExtensions`](#api-mqttnet-rx-server-mqttserverpropertyextensions), [`MqttServerSequenceConfigurationExtensions`](#api-mqttnet-rx-server-mqttserversequenceconfigurationextensions), [`MqttServerSession`](#api-mqttnet-rx-server-mqttserversession), [`MqttServerStatistics`](#api-mqttnet-rx-server-mqttserverstatistics), [`MqttServerTransportOptionsExtensions`](#api-mqttnet-rx-server-mqttservertransportoptionsextensions), [`MqttSessionEnqueueResult`](#api-mqttnet-rx-server-mqttsessionenqueueresult), [`MqttSessionStatusExtensions`](#api-mqttnet-rx-server-mqttsessionstatusextensions), [`MqttSessionStatusProperties`](#api-mqttnet-rx-server-mqttsessionstatusproperties), [`MqttUserPropertiesJsonConverter`](#api-mqttnet-rx-server-mqttuserpropertiesjsonconverter), [`ValidatingConnectionOperationExtensions`](#api-mqttnet-rx-server-validatingconnectionoperationextensions)
+- **MQTTnet.Rx.AspNetCore:** [`MqttAspNetCoreHostingExtensions`](#api-mqttnet-rx-aspnetcore-mqttaspnetcorehostingextensions), [`MqttAspNetCoreServiceCollectionExtensions`](#api-mqttnet-rx-aspnetcore-mqttaspnetcoreservicecollectionextensions), [`MqttConnectionContextExtensions`](#api-mqttnet-rx-aspnetcore-mqttconnectioncontextextensions), [`MqttConnectionProperties`](#api-mqttnet-rx-aspnetcore-mqttconnectionproperties), [`MqttHostedServerExtensions`](#api-mqttnet-rx-aspnetcore-mqtthostedserverextensions), [`MqttKestrelExtensions`](#api-mqttnet-rx-aspnetcore-mqttkestrelextensions), [`MqttWebSocketServerAdapterExtensions`](#api-mqttnet-rx-aspnetcore-mqttwebsocketserveradapterextensions)
+- **MQTTnet.Rx.Extensions.Rpc:** [`MqttRpcHandledRequest`](#api-mqttnet-rx-extensions-rpc-mqttrpchandledrequest), [`MqttRpcReactiveExtensions`](#api-mqttnet-rx-extensions-rpc-mqttrpcreactiveextensions), [`MqttRpcRequest`](#api-mqttnet-rx-extensions-rpc-mqttrpcrequest), [`MqttRpcResponderExtensions`](#api-mqttnet-rx-extensions-rpc-mqttrpcresponderextensions), [`MqttRpcSequenceExtensions`](#api-mqttnet-rx-extensions-rpc-mqttrpcsequenceextensions), [`MqttRpcTimeoutExtensions`](#api-mqttnet-rx-extensions-rpc-mqttrpctimeoutextensions)
+- **MQTTnet.Rx.Extensions.TopicTemplate:** [`MqttTopicTemplateMessage`](#api-mqttnet-rx-extensions-topictemplate-mqtttopictemplatemessage), [`MqttTopicTemplateMessageExtensions`](#api-mqttnet-rx-extensions-topictemplate-mqtttopictemplatemessageextensions), [`MqttTopicTemplateReactiveExtensions`](#api-mqttnet-rx-extensions-topictemplate-mqtttopictemplatereactiveextensions), [`MqttTopicTemplateSequenceExtensions`](#api-mqttnet-rx-extensions-topictemplate-mqtttopictemplatesequenceextensions), [`MqttTopicTemplateSubscriptionExtensions`](#api-mqttnet-rx-extensions-topictemplate-mqtttopictemplatesubscriptionextensions)
+- **MQTTnet.Rx.ABPlc:** [`ABPlcBulkMqttExtensions`](#api-mqttnet-rx-abplc-abplcbulkmqttextensions), [`ApplicationMessageBridgeExtensions`](#api-mqttnet-rx-abplc-applicationmessagebridgeextensions), [`Create`](#api-mqttnet-rx-abplc-create), [`CreateExtensions`](#api-mqttnet-rx-abplc-createextensions), [`ObservableAsyncCreateExtensionMixins`](#api-mqttnet-rx-abplc-observableasynccreateextensionmixins), [`ObservableAsyncCreateExtensions`](#api-mqttnet-rx-abplc-observableasynccreateextensions)
+- **MQTTnet.Rx.Mitsubishi:** [`ApplicationMessageBridgeExtensions`](#api-mqttnet-rx-mitsubishi-applicationmessagebridgeextensions), [`MitsubishiBulkMqttExtensions`](#api-mqttnet-rx-mitsubishi-mitsubishibulkmqttextensions), [`MitsubishiMqttExtensions`](#api-mqttnet-rx-mitsubishi-mitsubishimqttextensions), [`ObservableAsyncCreateExtensions`](#api-mqttnet-rx-mitsubishi-observableasynccreateextensions)
+- **MQTTnet.Rx.Modbus:** [`Create`](#api-mqttnet-rx-modbus-create), [`CreateExtensions`](#api-mqttnet-rx-modbus-createextensions), [`ModbusPollingExtensions`](#api-mqttnet-rx-modbus-modbuspollingextensions), [`ObservableAsyncCreateExtensionMixins`](#api-mqttnet-rx-modbus-observableasynccreateextensionmixins), [`ObservableAsyncCreateExtensions`](#api-mqttnet-rx-modbus-observableasynccreateextensions), [`SerializationExtensions`](#api-mqttnet-rx-modbus-serializationextensions)
+- **MQTTnet.Rx.OmronPlc:** [`ApplicationMessageBridgeExtensions`](#api-mqttnet-rx-omronplc-applicationmessagebridgeextensions), [`ObservableAsyncCreateExtensions`](#api-mqttnet-rx-omronplc-observableasynccreateextensions), [`OmronOrderedWriteExtensions`](#api-mqttnet-rx-omronplc-omronorderedwriteextensions), [`OmronPlcBulkMqttExtensions`](#api-mqttnet-rx-omronplc-omronplcbulkmqttextensions), [`OmronPlcCreateExtensions`](#api-mqttnet-rx-omronplc-omronplccreateextensions)
+- **MQTTnet.Rx.S7Plc:** [`ApplicationMessageBridgeExtensions`](#api-mqttnet-rx-s7plc-applicationmessagebridgeextensions), [`Create`](#api-mqttnet-rx-s7plc-create), [`ObservableAsyncCreateExtensions`](#api-mqttnet-rx-s7plc-observableasynccreateextensions), [`S7PlcBulkMqttExtensions`](#api-mqttnet-rx-s7plc-s7plcbulkmqttextensions), [`S7PlcExtensions`](#api-mqttnet-rx-s7plc-s7plcextensions)
+- **MQTTnet.Rx.SerialPort:** [`Create`](#api-mqttnet-rx-serialport-create), [`ObservableAsyncCreateExtensions`](#api-mqttnet-rx-serialport-observableasynccreateextensions), [`SerialPortApplicationMessageExtensions`](#api-mqttnet-rx-serialport-serialportapplicationmessageextensions), [`SerialPortBinaryMqttExtensions`](#api-mqttnet-rx-serialport-serialportbinarymqttextensions), [`SerialPortMqttExtensions`](#api-mqttnet-rx-serialport-serialportmqttextensions)
+- **MQTTnet.Rx.TwinCAT:** [`ApplicationMessageBridgeExtensions`](#api-mqttnet-rx-twincat-applicationmessagebridgeextensions), [`Create`](#api-mqttnet-rx-twincat-create), [`CreateExtensions`](#api-mqttnet-rx-twincat-createextensions), [`ObservableAsyncCreateExtensions`](#api-mqttnet-rx-twincat-observableasynccreateextensions), [`TwinCatStructureBridgeExtensions`](#api-mqttnet-rx-twincat-twincatstructurebridgeextensions), [`TwinCatStructureOptions`](#api-mqttnet-rx-twincat-twincatstructureoptions), [`TwinCatStructureValue`](#api-mqttnet-rx-twincat-twincatstructurevalue)
 
 </details>
 
 <a id="mqttnetrxclient-api"></a>
 ### `MQTTnet.Rx.Client`
 
+<a id="api-mqttnet-rx-client-acknowledgementextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.AcknowledgementExtensions</code></summary>
+
+```text
+public static class AcknowledgementExtensions
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WithManualAcknowledge(); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttAcknowledgeResult> AcknowledgeAfter(Func<MqttApplicationMessageReceivedEventArgs, CancellationToken, Task> process); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttAcknowledgeResult> AcknowledgeAfter(Func<MqttApplicationMessageReceivedEventArgs, CancellationToken, Task> process, MqttApplicationMessageReceivedReasonCode failureReasonCode); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WithManualAcknowledge(); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttAcknowledgeResult> AcknowledgeAfter(Func<MqttApplicationMessageReceivedEventArgs, CancellationToken, Task> process); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttAcknowledgeResult> AcknowledgeAfter(Func<MqttApplicationMessageReceivedEventArgs, CancellationToken, Task> process, MqttApplicationMessageReceivedReasonCode failureReasonCode); }
+extension(MqttApplicationMessageReceivedEventArgs args) { public IObservable<RxUnit> Acknowledge(); }
+extension(MqttApplicationMessageReceivedEventArgs args) { public IObservableAsync<RxUnit> ObserveAcknowledge(); }
+extension(MqttApplicationMessageReceivedEventArgs args) { public IObservable<RxUnit> Reject(MqttApplicationMessageReceivedReasonCode reasonCode, string? reason); }
+extension(MqttApplicationMessageReceivedEventArgs args) { public IObservableAsync<RxUnit> ObserveReject(MqttApplicationMessageReceivedReasonCode reasonCode, string? reason); }
+```
+</details>
+
 <a id="api-mqttnet-rx-client-applicationmessageprocessedeventargs"></a>
 <details>
 <summary><code>MQTTnet.Rx.Client.ApplicationMessageProcessedEventArgs</code></summary>
 
 ```text
-public sealed class ApplicationMessageProcessedEventArgs( ResilientMqttApplicationMessage applicationMessage, Exception? exception) : EventArgs
-public ResilientMqttApplicationMessage ApplicationMessage { get; } = applicationMessage ?? throw new ArgumentNullException(nameof(applicationMessage));
-public Exception? Exception { get; } = exception;
+public sealed class ApplicationMessageProcessedEventArgs(ResilientMqttApplicationMessage applicationMessage, Exception? exception, MqttClientPublishResult? publishResult) : EventArgs
+public ApplicationMessageProcessedEventArgs(ResilientMqttApplicationMessage applicationMessage, Exception? exception);
+public ResilientMqttApplicationMessage ApplicationMessage { get; }
+public Exception? Exception { get; }
+public MqttClientPublishResult? PublishResult { get; }
+public bool IsSuccess { get; }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-applicationmessageskipreason"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.ApplicationMessageSkipReason</code></summary>
+
+```text
+public enum ApplicationMessageSkipReason
+QueueFull = 0
+Vetoed = 1
+Expired = 2
+Undeliverable = 3
 ```
 </details>
 
@@ -3012,8 +3051,10 @@ public Exception? Exception { get; } = exception;
 <summary><code>MQTTnet.Rx.Client.ApplicationMessageSkippedEventArgs</code></summary>
 
 ```text
-public sealed class ApplicationMessageSkippedEventArgs( ResilientMqttApplicationMessage applicationMessage) : EventArgs
-public ResilientMqttApplicationMessage ApplicationMessage { get; } = applicationMessage ?? throw new ArgumentNullException(nameof(applicationMessage));
+public sealed class ApplicationMessageSkippedEventArgs(ResilientMqttApplicationMessage applicationMessage, ApplicationMessageSkipReason reason) : EventArgs
+public ApplicationMessageSkippedEventArgs(ResilientMqttApplicationMessage applicationMessage);
+public ResilientMqttApplicationMessage ApplicationMessage { get; }
+public ApplicationMessageSkipReason Reason { get; }
 ```
 </details>
 
@@ -3023,13 +3064,26 @@ public ResilientMqttApplicationMessage ApplicationMessage { get; } = application
 
 ```text
 public static class ClientOptionsExtensions
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithTls(Action<MqttClientTlsOptionsBuilder> configure); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithTlsTargetHost(string targetHost); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithTlsTrustChain(X509Certificate2Collection certificates); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithTlsRevocationMode(X509RevocationMode revocationMode); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithTlsApplicationProtocols(params SslApplicationProtocol[] protocols); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithTlsCertificateSelection(Func<MqttClientCertificateSelectionEventArgs, X509Certificate> certificateSelectionHandler); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithTlsClientCertificatesProvider(Func<X509CertificateCollection> certificatesProvider); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithWebSocketUri(string uri, Action<MqttClientWebSocketOptionsBuilder> configure); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithUserCredentials(Func<MqttClientOptions, (string UserName, byte[]? Password)> provider); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder ForAzureIotHub(string iotHubHostname, string deviceId, Func<string> sasTokenFactory); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder ForAwsIotCore(string endpoint, string clientId, X509Certificate2 certificate, bool useAlpn443); }
 extension(IObservable<IMqttClient> client) { public IObservable<IMqttClient> WithAutoReconnect(); }
 extension(IObservable<IMqttClient> client) { public IObservable<IMqttClient> WithAutoReconnect(TimeSpan? reconnectDelay); }
-extension(IObservable<IMqttClient> client) { public IObservable<IMqttClient> WithAutoReconnect( TimeSpan? reconnectDelay, int maxReconnectAttempts); }
+extension(IObservable<IMqttClient> client) { public IObservable<IMqttClient> WithAutoReconnect(TimeSpan? reconnectDelay, int maxReconnectAttempts); }
+extension(IObservable<IMqttClient> client) { public IObservable<IMqttClient> WithAutoReconnect(MqttReconnectPolicy policy); }
+extension(IObservable<IMqttClient> client) { public IObservable<IMqttClient> WithAutoReconnect(MqttReconnectPolicy policy, TimeProvider timeProvider); }
 extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithTlsEnabled(); }
 extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithTlsClientCertificate(X509Certificate2 certificate); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithTlsClientCertificates( X509Certificate2Collection certificates); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithTlsCertificateValidation( Func<MqttClientCertificateValidationEventArgs, bool> certificateValidationHandler); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithTlsClientCertificates(X509Certificate2Collection certificates); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithTlsCertificateValidation(Func<MqttClientCertificateValidationEventArgs, bool> certificateValidationHandler); }
 extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithTlsProtocols(SslProtocols sslProtocols); }
 extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithTlsTrustAllCertificates(); }
 extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithWebSocketUri(string uri); }
@@ -3037,12 +3091,12 @@ extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder Wi
 extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithUserCredentials(string username, byte[] password); }
 extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithSessionOptions(); }
 extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithSessionOptions(bool cleanStart); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithSessionOptions( bool cleanStart, uint sessionExpiryInterval); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithSessionOptions(bool cleanStart, uint sessionExpiryInterval); }
 extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithConnectionSettings(); }
 extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithConnectionSettings(TimeSpan? keepAlivePeriod); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithConnectionSettings( TimeSpan? keepAlivePeriod, TimeSpan? timeout); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder ForAzureIotHub( string iotHubHostname, string deviceId, string sasToken); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder ForAzureEventGrid( string hostname, string clientId, string authenticationName, X509Certificate2 certificate); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithConnectionSettings(TimeSpan? keepAlivePeriod, TimeSpan? timeout); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder ForAzureIotHub(string iotHubHostname, string deviceId, string sasToken); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder ForAzureEventGrid(string hostname, string clientId, string authenticationName, X509Certificate2 certificate); }
 ```
 </details>
 
@@ -3051,9 +3105,12 @@ extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder Fo
 <summary><code>MQTTnet.Rx.Client.ConnectingFailedEventArgs</code></summary>
 
 ```text
-public sealed class ConnectingFailedEventArgs( MqttClientConnectResult? connectResult, Exception exception) : EventArgs
-public MqttClientConnectResult? ConnectResult { get; } = connectResult;
-public Exception Exception { get; } = exception;
+public sealed class ConnectingFailedEventArgs(MqttClientConnectResult? connectResult, Exception exception, int attempt, TimeSpan? retryDelay) : EventArgs
+public ConnectingFailedEventArgs(MqttClientConnectResult? connectResult, Exception exception);
+public MqttClientConnectResult? ConnectResult { get; }
+public Exception Exception { get; }
+public int Attempt { get; }
+public TimeSpan? RetryDelay { get; }
 ```
 </details>
 
@@ -3072,6 +3129,7 @@ extension(IResilientMqttClient client) { public IObservableAsync<MqttClientConne
 extension(IResilientMqttClient client) { public IObservableAsync<ConnectingFailedEventArgs> ObserveConnectingFailed(); }
 extension(IResilientMqttClient client) { public IObservableAsync<EventArgs> ObserveConnectionStateChanged(); }
 extension(IResilientMqttClient client) { public IObservableAsync<MqttClientDisconnectedEventArgs> ObserveDisconnected(); }
+extension(IResilientMqttClient client) { public IObservableAsync<InterceptingPublishMessageEventArgs> ObserveInterceptingPublishMessage(); }
 extension(IResilientMqttClient client) { public IObservableAsync<ResilientProcessFailedEventArgs> ObserveSynchronizingSubscriptionsFailed(); }
 extension(IResilientMqttClient client) { public IObservableAsync<SubscriptionsChangedEventArgs> ObserveSubscriptionsChanged(); }
 ```
@@ -3084,17 +3142,35 @@ extension(IResilientMqttClient client) { public IObservableAsync<SubscriptionsCh
 ```text
 public static class Create
 public static MqttClientFactory MqttFactory { get; }
-public static void NewMqttFactory(MqttClientFactory mqttFactory)
-public static IObservable<IMqttClient> MqttClient()
-public static IObservableAsync<IMqttClient> MqttClientSignal()
-public static IObservable<IResilientMqttClient> ResilientMqttClient()
-public static IObservableAsync<IResilientMqttClient> ResilientMqttClientSignal()
-public static IObservable<IMqttClient> WithClientOptions( IObservable<IMqttClient> client, Action<MqttClientOptionsBuilder> optionsBuilder)
-public static IObservableAsync<IMqttClient> WithClientOptions( IObservableAsync<IMqttClient> client, Action<MqttClientOptionsBuilder> optionsBuilder)
-public static ResilientMqttClientOptionsBuilder WithClientOptions( ResilientMqttClientOptionsBuilder builder, Action<MqttClientOptionsBuilder> clientBuilder)
-public static IObservable<IResilientMqttClient> WithResilientClientOptions( IObservable<IResilientMqttClient> client, Action<ResilientMqttClientOptionsBuilder> optionsBuilder)
-public static IObservableAsync<IResilientMqttClient> WithResilientClientOptions( IObservableAsync<IResilientMqttClient> client, Action<ResilientMqttClientOptionsBuilder> optionsBuilder)
-public static ResilientMqttClientOptionsBuilder CreateResilientClientOptionsBuilder( MqttClientFactory factory)
+public static void NewMqttFactory(MqttClientFactory mqttFactory);
+public static IObservable<IMqttClient> MqttClient();
+public static IObservable<IMqttClient> MqttClient(IMqttNetLogger logger);
+public static IObservable<IMqttClient> MqttClient(IMqttClientAdapterFactory clientAdapterFactory);
+public static IObservable<IMqttClient> MqttClient(IMqttNetLogger logger, IMqttClientAdapterFactory clientAdapterFactory);
+public static IObservableAsync<IMqttClient> MqttClientSignal();
+public static IObservableAsync<IMqttClient> MqttClientSignal(IMqttNetLogger logger);
+public static IObservableAsync<IMqttClient> MqttClientSignal(IMqttClientAdapterFactory clientAdapterFactory);
+public static IObservableAsync<IMqttClient> MqttClientSignal(IMqttNetLogger logger, IMqttClientAdapterFactory clientAdapterFactory);
+public static IObservable<ILowLevelMqttClient> LowLevelMqttClient();
+public static IObservable<ILowLevelMqttClient> LowLevelMqttClient(IMqttNetLogger logger);
+public static IObservable<ILowLevelMqttClient> LowLevelMqttClient(IMqttClientAdapterFactory clientAdapterFactory);
+public static IObservable<ILowLevelMqttClient> LowLevelMqttClient(IMqttNetLogger logger, IMqttClientAdapterFactory clientAdapterFactory);
+public static IObservableAsync<ILowLevelMqttClient> LowLevelMqttClientSignal();
+public static IObservableAsync<ILowLevelMqttClient> LowLevelMqttClientSignal(IMqttNetLogger logger);
+public static IObservableAsync<ILowLevelMqttClient> LowLevelMqttClientSignal(IMqttClientAdapterFactory clientAdapterFactory);
+public static IObservableAsync<ILowLevelMqttClient> LowLevelMqttClientSignal(IMqttNetLogger logger, IMqttClientAdapterFactory clientAdapterFactory);
+public static IObservable<IResilientMqttClient> ResilientMqttClient();
+public static IObservable<IResilientMqttClient> ResilientMqttClient(IMqttNetLogger logger);
+public static IObservableAsync<IResilientMqttClient> ResilientMqttClientSignal();
+public static IObservableAsync<IResilientMqttClient> ResilientMqttClientSignal(IMqttNetLogger logger);
+public static IObservable<IMqttClient> WithClientOptions(IObservable<IMqttClient> client, Action<MqttClientOptionsBuilder> optionsBuilder);
+public static IObservableAsync<IMqttClient> WithClientOptions(IObservableAsync<IMqttClient> client, Action<MqttClientOptionsBuilder> optionsBuilder);
+public static IObservable<IMqttClient> WithClientOptions(IObservable<IMqttClient> client, MqttClientOptions options);
+public static IObservableAsync<IMqttClient> WithClientOptions(IObservableAsync<IMqttClient> client, MqttClientOptions options);
+public static ResilientMqttClientOptionsBuilder WithClientOptions(ResilientMqttClientOptionsBuilder builder, Action<MqttClientOptionsBuilder> clientBuilder);
+public static IObservable<IResilientMqttClient> WithResilientClientOptions(IObservable<IResilientMqttClient> client, Action<ResilientMqttClientOptionsBuilder> optionsBuilder);
+public static IObservableAsync<IResilientMqttClient> WithResilientClientOptions(IObservableAsync<IResilientMqttClient> client, Action<ResilientMqttClientOptionsBuilder> optionsBuilder);
+public static ResilientMqttClientOptionsBuilder CreateResilientClientOptionsBuilder(MqttClientFactory factory);
 ```
 </details>
 
@@ -3104,12 +3180,51 @@ public static ResilientMqttClientOptionsBuilder CreateResilientClientOptionsBuil
 
 ```text
 public static class CreateExtensions
-extension(IObservable<IMqttClient> client) { public IObservable<IMqttClient> WithClientOptions( Action<MqttClientOptionsBuilder> optionsBuilder); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<IResilientMqttClient> WithResilientClientOptions( Action<ResilientMqttClientOptionsBuilder> optionsBuilder); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<IMqttClient> WithClientOptions( Action<MqttClientOptionsBuilder> optionsBuilder); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<IResilientMqttClient> WithResilientClientOptions( Action<ResilientMqttClientOptionsBuilder> optionsBuilder); }
+extension(IObservable<IMqttClient> client) { public IObservable<IMqttClient> WithClientOptions(Action<MqttClientOptionsBuilder> optionsBuilder); }
+extension(IObservable<IMqttClient> client) { public IObservable<IMqttClient> WithClientOptions(MqttClientOptions options); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<IResilientMqttClient> WithResilientClientOptions(Action<ResilientMqttClientOptionsBuilder> optionsBuilder); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<IMqttClient> WithClientOptions(Action<MqttClientOptionsBuilder> optionsBuilder); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<IMqttClient> WithClientOptions(MqttClientOptions options); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<IResilientMqttClient> WithResilientClientOptions(Action<ResilientMqttClientOptionsBuilder> optionsBuilder); }
 extension(MqttClientFactory factory) { public ResilientMqttClientOptionsBuilder CreateResilientClientOptionsBuilder(); }
-extension(ResilientMqttClientOptionsBuilder builder) { public ResilientMqttClientOptionsBuilder WithClientOptions( Action<MqttClientOptionsBuilder> clientBuilder); }
+extension(ResilientMqttClientOptionsBuilder builder) { public ResilientMqttClientOptionsBuilder WithClientOptions(Action<MqttClientOptionsBuilder> clientBuilder); }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-enhancedauthenticationextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.EnhancedAuthenticationExtensions</code></summary>
+
+```text
+public static class EnhancedAuthenticationExtensions
+extension(IMqttClient client) { public IObservable<RxUnit> Reauthenticate(byte[]? data); }
+extension(IMqttClient client) { public IObservable<RxUnit> Reauthenticate(byte[]? data, string? reason); }
+extension(IMqttClient client) { public IObservableAsync<RxUnit> ObserveReauthenticate(byte[]? data); }
+extension(IMqttClient client) { public IObservableAsync<RxUnit> ObserveReauthenticate(byte[]? data, string? reason); }
+extension(IObservable<IMqttClient> clients) { public IObservable<RxUnit> Reauthenticate(byte[]? data, string? reason); }
+extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<RxUnit> Reauthenticate(byte[]? data, string? reason); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithEnhancedAuthenticationHandler(Func<MqttEnhancedAuthenticationEventArgs, CancellationToken, Task> handler); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithEnhancedAuthentication(string method, byte[]? initialData, Func<MqttEnhancedAuthenticationEventArgs, CancellationToken, Task> handler); }
+extension(MqttEnhancedAuthenticationEventArgs args) { public IObservable<RxUnit> Send(byte[] data); }
+extension(MqttEnhancedAuthenticationEventArgs args) { public IObservable<RxUnit> Send(SendMqttEnhancedAuthenticationDataOptions options); }
+extension(MqttEnhancedAuthenticationEventArgs args) { public IObservable<ReceiveMqttEnhancedAuthenticationDataResult> Receive(); }
+extension(MqttEnhancedAuthenticationEventArgs args) { public IObservableAsync<RxUnit> ObserveSend(byte[] data); }
+extension(MqttEnhancedAuthenticationEventArgs args) { public IObservableAsync<RxUnit> ObserveSend(SendMqttEnhancedAuthenticationDataOptions options); }
+extension(MqttEnhancedAuthenticationEventArgs args) { public IObservableAsync<ReceiveMqttEnhancedAuthenticationDataResult> ObserveReceive(); }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-fileresilientmqttclientstorage"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.FileResilientMqttClientStorage</code></summary>
+
+```text
+public sealed class FileResilientMqttClientStorage : IResilientMqttClientStorage
+public FileResilientMqttClientStorage(string filePath);
+public string FilePath { get; }
+public string? UnreadableFilePath { get; }
+public Task<IList<ResilientMqttApplicationMessage>> LoadQueuedMessagesAsync();
+public Task SaveQueuedMessagesAsync(IList<ResilientMqttApplicationMessage> messages);
 ```
 </details>
 
@@ -3128,6 +3243,8 @@ event EventHandler<EventArgs>? ConnectionStateChangedEvent;
 event EventHandler<MqttClientDisconnectedEventArgs>? DisconnectedEvent;
 event EventHandler<ResilientProcessFailedEventArgs>? SynchronizingSubscriptionsFailedEvent;
 event EventHandler<SubscriptionsChangedEventArgs>? SubscriptionsChangedEvent;
+event EventHandler<InterceptingPublishMessageEventArgs>? InterceptingPublishMessageEvent;
+event EventHandler<EventArgs>? PendingApplicationMessagesCountChangedEvent;
 IObservable<ApplicationMessageProcessedEventArgs> ApplicationMessageProcessed { get; }
 IObservableAsync<ApplicationMessageProcessedEventArgs> ApplicationMessageProcessedAsyncObservable { get; }
 IObservable<MqttClientConnectedEventArgs> Connected { get; }
@@ -3144,29 +3261,44 @@ IObservable<ApplicationMessageSkippedEventArgs> ApplicationMessageSkipped { get;
 IObservableAsync<ApplicationMessageSkippedEventArgs> ApplicationMessageSkippedAsyncObservable { get; }
 IObservable<MqttApplicationMessageReceivedEventArgs> ApplicationMessageReceived { get; }
 IObservableAsync<MqttApplicationMessageReceivedEventArgs> ApplicationMessageReceivedAsyncObservable { get; }
+IObservable<InterceptingPublishMessageEventArgs> InterceptingPublishMessage { get; }
+IObservableAsync<InterceptingPublishMessageEventArgs> InterceptingPublishMessageAsyncObservable { get; }
 IMqttClient InternalClient { get; }
 bool IsConnected { get; }
 bool IsStarted { get; }
 ResilientMqttClientOptions? Options { get; }
 int PendingApplicationMessagesCount { get; }
-IDisposable RegisterApplicationMessageProcessedHandler( Func<ApplicationMessageProcessedEventArgs, CancellationToken, ValueTask> handler);
-IDisposable RegisterApplicationMessageReceivedHandler( Func<MqttApplicationMessageReceivedEventArgs, CancellationToken, ValueTask> handler);
-IDisposable RegisterApplicationMessageSkippedHandler( Func<ApplicationMessageSkippedEventArgs, CancellationToken, ValueTask> handler);
-IDisposable RegisterConnectedHandler( Func<MqttClientConnectedEventArgs, CancellationToken, ValueTask> handler);
-IDisposable RegisterConnectingFailedHandler( Func<ConnectingFailedEventArgs, CancellationToken, ValueTask> handler);
-IDisposable RegisterConnectionStateChangedHandler( Func<EventArgs, CancellationToken, ValueTask> handler);
-IDisposable RegisterDisconnectedHandler( Func<MqttClientDisconnectedEventArgs, CancellationToken, ValueTask> handler);
-IDisposable RegisterSynchronizingSubscriptionsFailedHandler( Func<ResilientProcessFailedEventArgs, CancellationToken, ValueTask> handler);
-IDisposable RegisterSubscriptionsChangedHandler( Func<SubscriptionsChangedEventArgs, CancellationToken, ValueTask> handler);
+IDisposable RegisterApplicationMessageProcessedHandler(Func<ApplicationMessageProcessedEventArgs, CancellationToken, ValueTask> handler);
+IDisposable RegisterApplicationMessageReceivedHandler(Func<MqttApplicationMessageReceivedEventArgs, CancellationToken, ValueTask> handler);
+IDisposable RegisterApplicationMessageSkippedHandler(Func<ApplicationMessageSkippedEventArgs, CancellationToken, ValueTask> handler);
+IDisposable RegisterConnectedHandler(Func<MqttClientConnectedEventArgs, CancellationToken, ValueTask> handler);
+IDisposable RegisterConnectingFailedHandler(Func<ConnectingFailedEventArgs, CancellationToken, ValueTask> handler);
+IDisposable RegisterConnectionStateChangedHandler(Func<EventArgs, CancellationToken, ValueTask> handler);
+IDisposable RegisterDisconnectedHandler(Func<MqttClientDisconnectedEventArgs, CancellationToken, ValueTask> handler);
+IDisposable RegisterSynchronizingSubscriptionsFailedHandler(Func<ResilientProcessFailedEventArgs, CancellationToken, ValueTask> handler);
+IDisposable RegisterSubscriptionsChangedHandler(Func<SubscriptionsChangedEventArgs, CancellationToken, ValueTask> handler);
 Task EnqueueAsync(MqttApplicationMessage applicationMessage);
 Task EnqueueAsync(ResilientMqttApplicationMessage applicationMessage);
-Task PingAsync()
+Task EnqueueAsync(MqttApplicationMessage applicationMessage, CancellationToken cancellationToken);
+Task EnqueueAsync(ResilientMqttApplicationMessage applicationMessage, CancellationToken cancellationToken);
+Task PingAsync();
 Task PingAsync(CancellationToken cancellationToken);
 Task StartAsync(ResilientMqttClientOptions options);
-Task StopAsync()
+Task StartAsync(ResilientMqttClientOptions options, CancellationToken cancellationToken);
+Task StopAsync();
 Task StopAsync(bool cleanDisconnect);
+Task StopAsync(bool cleanDisconnect, CancellationToken cancellationToken);
+Task StopAsync(MqttClientDisconnectOptions options);
+Task StopAsync(MqttClientDisconnectOptions options, CancellationToken cancellationToken);
 Task SubscribeAsync(IEnumerable<MqttTopicFilter> topicFilters);
+Task SubscribeAsync(IEnumerable<MqttTopicFilter> topicFilters, CancellationToken cancellationToken);
+Task SubscribeAsync(MqttClientSubscribeOptions options);
+Task SubscribeAsync(MqttClientSubscribeOptions options, CancellationToken cancellationToken);
 Task UnsubscribeAsync(IEnumerable<string> topics);
+Task UnsubscribeAsync(IEnumerable<string> topics, CancellationToken cancellationToken);
+Task UnsubscribeAsync(MqttClientUnsubscribeOptions options);
+Task UnsubscribeAsync(MqttClientUnsubscribeOptions options, CancellationToken cancellationToken);
+IDisposable RegisterInterceptingPublishMessageHandler(Func<InterceptingPublishMessageEventArgs, CancellationToken, ValueTask> handler);
 ```
 </details>
 
@@ -3181,13 +3313,25 @@ Task<IList<ResilientMqttApplicationMessage>> LoadQueuedMessagesAsync();
 ```
 </details>
 
+<a id="api-mqttnet-rx-client-inmemoryresilientmqttclientstorage"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.InMemoryResilientMqttClientStorage</code></summary>
+
+```text
+public sealed class InMemoryResilientMqttClientStorage : IResilientMqttClientStorage
+public int Count { get; }
+public Task<IList<ResilientMqttApplicationMessage>> LoadQueuedMessagesAsync();
+public Task SaveQueuedMessagesAsync(IList<ResilientMqttApplicationMessage> messages);
+```
+</details>
+
 <a id="api-mqttnet-rx-client-interceptingpublishmessageeventargs"></a>
 <details>
 <summary><code>MQTTnet.Rx.Client.InterceptingPublishMessageEventArgs</code></summary>
 
 ```text
-public sealed class InterceptingPublishMessageEventArgs( ResilientMqttApplicationMessage applicationMessage) : EventArgs
-public ResilientMqttApplicationMessage ApplicationMessage { get; } = applicationMessage ?? throw new ArgumentNullException(nameof(applicationMessage));
+public sealed class InterceptingPublishMessageEventArgs(ResilientMqttApplicationMessage applicationMessage) : EventArgs
+public ResilientMqttApplicationMessage ApplicationMessage { get; }
 public bool AcceptPublish { get; set; } = true;
 ```
 </details>
@@ -3199,37 +3343,44 @@ public bool AcceptPublish { get; set; } = true;
 ```text
 public static class LastWillExtensions
 extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWill(string topic, string payload); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWill( string topic, string payload, MqttQualityOfServiceLevel qos); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWill(string topic, string payload, MqttQualityOfServiceLevel qos); }
 extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWill(string topic, byte[] payload); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWill( string topic, byte[] payload, MqttQualityOfServiceLevel qos); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillJson<T>(string topic, T payload); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillJson<T>( string topic, T payload, MqttQualityOfServiceLevel qos); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillJson<T>( string topic, T payload, MqttQualityOfServiceLevel qos, bool retain); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWill(string topic, byte[] payload, MqttQualityOfServiceLevel qos); }
+extension(MqttClientOptionsBuilder builder) { [RequiresUnreferencedCode] [RequiresDynamicCode] public MqttClientOptionsBuilder WithLastWillJson<T>(string topic, T payload); }
+extension(MqttClientOptionsBuilder builder) { [RequiresUnreferencedCode] [RequiresDynamicCode] public MqttClientOptionsBuilder WithLastWillJson<T>(string topic, T payload, MqttQualityOfServiceLevel qos); }
+extension(MqttClientOptionsBuilder builder) { [RequiresUnreferencedCode] [RequiresDynamicCode] public MqttClientOptionsBuilder WithLastWillJson<T>(string topic, T payload, MqttQualityOfServiceLevel qos, bool retain); }
 extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithPresenceLastWill(string statusTopic); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithPresenceLastWill( string statusTopic, string offlineMessage); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithPresenceLastWillJson( string statusTopic, string clientId); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithPresenceLastWillJson( string statusTopic, string clientId, MqttQualityOfServiceLevel qos); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithDelayedLastWill( string topic, string payload, in TimeSpan delay); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithDelayedLastWill( string topic, string payload, in TimeSpan delay, MqttQualityOfServiceLevel qos); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillMetadata( string topic, string payload, string contentType); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillMetadata( string topic, string payload, string contentType, byte[]? correlationData); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillMetadata( string topic, string payload, string contentType, byte[]? correlationData, MqttQualityOfServiceLevel qos); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillUserProperties( string topic, string payload, IDictionary<string, string> userProperties); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillUserProperties( string topic, string payload, IDictionary<string, string> userProperties, MqttQualityOfServiceLevel qos); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillUserProperties( string topic, string payload, IDictionary<string, ArraySegment<byte>> userProperties); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillUserProperties( string topic, string payload, IDictionary<string, ArraySegment<byte>> userProperties, MqttQualityOfServiceLevel qos); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillUserProperties( string topic, string payload, IDictionary<string, ReadOnlyMemory<byte>> userProperties); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillUserProperties( string topic, string payload, IDictionary<string, ReadOnlyMemory<byte>> userProperties, MqttQualityOfServiceLevel qos); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWill( string topic, string payload, MqttQualityOfServiceLevel qos, bool retain); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWill( string topic, byte[] payload, MqttQualityOfServiceLevel qos, bool retain); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillJson<T>( string topic, T payload, MqttQualityOfServiceLevel qos, bool retain, JsonSerializerOptions? options); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithPresenceLastWill( string statusTopic, string offlineMessage, MqttQualityOfServiceLevel qos); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithPresenceLastWillJson( string statusTopic, string clientId, MqttQualityOfServiceLevel qos, TimeProvider timeProvider); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithDelayedLastWill( string topic, string payload, in TimeSpan delay, MqttQualityOfServiceLevel qos, bool retain); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillMetadata( string topic, string payload, string contentType, byte[]? correlationData, MqttQualityOfServiceLevel qos, bool retain); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillUserProperties( string topic, string payload, IDictionary<string, string> userProperties, MqttQualityOfServiceLevel qos, bool retain); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillUserProperties( string topic, string payload, IDictionary<string, ArraySegment<byte>> userProperties, MqttQualityOfServiceLevel qos, bool retain); }
-extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillUserProperties( string topic, string payload, IDictionary<string, ReadOnlyMemory<byte>> userProperties, MqttQualityOfServiceLevel qos, bool retain); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithPresenceLastWill(string statusTopic, string offlineMessage); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithPresenceLastWillJson(string statusTopic, string clientId); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithPresenceLastWillJson(string statusTopic, string clientId, MqttQualityOfServiceLevel qos); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithDelayedLastWill(string topic, string payload, in TimeSpan delay); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithDelayedLastWill(string topic, string payload, in TimeSpan delay, MqttQualityOfServiceLevel qos); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillMetadata(string topic, string payload, string contentType); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillMetadata(string topic, string payload, string contentType, byte[]? correlationData); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillMetadata(string topic, string payload, string contentType, byte[]? correlationData, MqttQualityOfServiceLevel qos); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillUserProperties(string topic, string payload, IDictionary<string, string> userProperties); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillUserProperties(string topic, string payload, IDictionary<string, string> userProperties, MqttQualityOfServiceLevel qos); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillUserProperties(string topic, string payload, IDictionary<string, ArraySegment<byte>> userProperties); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillUserProperties(string topic, string payload, IDictionary<string, ArraySegment<byte>> userProperties, MqttQualityOfServiceLevel qos); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillUserProperties(string topic, string payload, IDictionary<string, ReadOnlyMemory<byte>> userProperties); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillUserProperties(string topic, string payload, IDictionary<string, ReadOnlyMemory<byte>> userProperties, MqttQualityOfServiceLevel qos); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWill(string topic, string payload, MqttQualityOfServiceLevel qos, bool retain); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWill(string topic, byte[] payload, MqttQualityOfServiceLevel qos, bool retain); }
+extension(MqttClientOptionsBuilder builder) { [RequiresUnreferencedCode] [RequiresDynamicCode] public MqttClientOptionsBuilder WithLastWillJson<T>(string topic, T payload, MqttQualityOfServiceLevel qos, bool retain, JsonSerializerOptions? options); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithPresenceLastWill(string statusTopic, string offlineMessage, MqttQualityOfServiceLevel qos); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithPresenceLastWillJson(string statusTopic, string clientId, MqttQualityOfServiceLevel qos, TimeProvider timeProvider); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithDelayedLastWill(string topic, string payload, in TimeSpan delay, MqttQualityOfServiceLevel qos, bool retain); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillMetadata(string topic, string payload, string contentType, byte[]? correlationData, MqttQualityOfServiceLevel qos, bool retain); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillUserProperties(string topic, string payload, IDictionary<string, string> userProperties, MqttQualityOfServiceLevel qos, bool retain); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillUserProperties(string topic, string payload, IDictionary<string, ArraySegment<byte>> userProperties, MqttQualityOfServiceLevel qos, bool retain); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillUserProperties(string topic, string payload, IDictionary<string, ReadOnlyMemory<byte>> userProperties, MqttQualityOfServiceLevel qos, bool retain); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWill(MqttApplicationMessage message); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWill(MqttApplicationMessage message, in TimeSpan delay); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillExpiry(in TimeSpan expiry); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillResponseTopic(string responseTopic); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillPayloadFormat(MqttPayloadFormatIndicator payloadFormat); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillJson<T>(string topic, T payload, JsonTypeInfo<T> jsonTypeInfo); }
+extension(MqttClientOptionsBuilder builder) { public MqttClientOptionsBuilder WithLastWillJson<T>(string topic, T payload, JsonTypeInfo<T> jsonTypeInfo, MqttQualityOfServiceLevel qos, bool retain); }
 ```
 </details>
 
@@ -3243,6 +3394,41 @@ TKey Key { get; }
 ```
 </details>
 
+<a id="api-mqttnet-rx-client-lowlevelmqttclientoperationextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.LowLevelMqttClientOperationExtensions</code></summary>
+
+```text
+public static class LowLevelMqttClientOperationExtensions
+extension(ILowLevelMqttClient client) { public LowLevelMqttClientProperties Properties(); }
+extension(ILowLevelMqttClient client) { public IObservable<T> Property<T>(Func<ILowLevelMqttClient, T> selector); }
+extension(ILowLevelMqttClient client) { public IObservableAsync<T> ObserveProperty<T>(Func<ILowLevelMqttClient, T> selector); }
+extension(ILowLevelMqttClient client) { public IObservable<LowLevelMqttClientProperties> PropertySnapshots(); }
+extension(ILowLevelMqttClient client) { public IObservableAsync<LowLevelMqttClientProperties> ObservePropertySnapshots(); }
+extension(ILowLevelMqttClient client) { public IObservable<bool> IsConnectedValue(); }
+extension(ILowLevelMqttClient client) { public IObservableAsync<bool> ObserveIsConnected(); }
+extension(ILowLevelMqttClient client) { public IObservable<InspectMqttPacketEventArgs> InspectPacket(); }
+extension(ILowLevelMqttClient client) { public IObservableAsync<InspectMqttPacketEventArgs> ObserveInspectPacket(); }
+extension(ILowLevelMqttClient client) { public IObservable<RxVoid> Connect(MqttClientOptions options); }
+extension(ILowLevelMqttClient client) { public IObservableAsync<RxVoid> ObserveConnect(MqttClientOptions options); }
+extension(ILowLevelMqttClient client) { public IObservable<RxVoid> Disconnect(); }
+extension(ILowLevelMqttClient client) { public IObservableAsync<RxVoid> ObserveDisconnect(); }
+extension(ILowLevelMqttClient client) { public IObservable<MqttPacket> Receive(); }
+extension(ILowLevelMqttClient client) { public IObservableAsync<MqttPacket> ObserveReceive(); }
+extension(ILowLevelMqttClient client) { public IObservable<RxVoid> Send(MqttPacket packet); }
+extension(ILowLevelMqttClient client) { public IObservableAsync<RxVoid> ObserveSend(MqttPacket packet); }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-lowlevelmqttclientproperties"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.LowLevelMqttClientProperties</code></summary>
+
+```text
+public sealed record LowLevelMqttClientProperties(bool IsConnected)
+```
+</details>
+
 <a id="api-mqttnet-rx-client-memoryefficient-bufferpool"></a>
 <details>
 <summary><code>MQTTnet.Rx.Client.MemoryEfficient.BufferPool</code></summary>
@@ -3250,14 +3436,14 @@ TKey Key { get; }
 ```text
 public static class BufferPool
 public static int DefaultBufferSize { get; }
-public static byte[] Rent()
-public static byte[] Rent(int minimumLength)
-public static void Return(byte[]? array)
-public static void Return(byte[]? array, bool clearArray)
-public static BufferScope RentScope()
-public static BufferScope RentScope(int minimumLength)
-public static byte[] ToArray(in ReadOnlySequence<byte> sequence)
-public static byte[] CopyToRented(in ReadOnlySequence<byte> sequence, out int bytesWritten)
+public static byte[] Rent();
+public static byte[] Rent(int minimumLength);
+public static void Return(byte[]? array);
+public static void Return(byte[]? array, bool clearArray);
+public static BufferScope RentScope();
+public static BufferScope RentScope(int minimumLength);
+public static byte[] ToArray(in ReadOnlySequence<byte> sequence);
+public static byte[] CopyToRented(in ReadOnlySequence<byte> sequence, out int bytesWritten);
 ```
 </details>
 
@@ -3267,12 +3453,12 @@ public static byte[] CopyToRented(in ReadOnlySequence<byte> sequence, out int by
 
 ```text
 public readonly record struct BufferScope : IDisposable
-public BufferScope()
-public BufferScope(int minimumLength)
+public BufferScope();
+public BufferScope(int minimumLength);
 public byte[] Buffer { get; }
 public Span<byte> Span { get; }
 public Memory<byte> Memory { get; }
-public void Dispose()
+public void Dispose();
 ```
 </details>
 
@@ -3287,22 +3473,22 @@ extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public 
 extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<byte[]> ToPayloadArray(); }
 extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<string> ToUtf8StringLowAlloc(); }
 extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<string> ToUtf8StringLowAlloc(int maxStackSize); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<TResult> BatchProcess<TResult>( TimeSpan timeSpan, Func<IList<MqttApplicationMessageReceivedEventArgs>, TResult> batchProcessor); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<TResult> BatchProcess<TResult>( TimeSpan timeSpan, Func<IList<MqttApplicationMessageReceivedEventArgs>, TResult> batchProcessor, IScheduler? scheduler); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<TResult> BatchProcess<TResult>( int count, Func<IList<MqttApplicationMessageReceivedEventArgs>, TResult> batchProcessor); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> ThrottleMessages( TimeSpan dueTime); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> ThrottleMessages( TimeSpan dueTime, IScheduler? scheduler); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> SampleMessages( TimeSpan interval); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> SampleMessages( TimeSpan interval, IScheduler? scheduler); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<RxLinq.IGroupedObservable< string, MqttApplicationMessageReceivedEventArgs >> GroupByTopic(); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WhereTopicStartsWith( string topicPrefix); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WhereTopicEndsWith( string topicSuffix); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<TResult> BatchProcess<TResult>(TimeSpan timeSpan, Func<IList<MqttApplicationMessageReceivedEventArgs>, TResult> batchProcessor); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<TResult> BatchProcess<TResult>(TimeSpan timeSpan, Func<IList<MqttApplicationMessageReceivedEventArgs>, TResult> batchProcessor, IScheduler? scheduler); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<TResult> BatchProcess<TResult>(int count, Func<IList<MqttApplicationMessageReceivedEventArgs>, TResult> batchProcessor); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> ThrottleMessages(TimeSpan dueTime); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> ThrottleMessages(TimeSpan dueTime, IScheduler? scheduler); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> SampleMessages(TimeSpan interval); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> SampleMessages(TimeSpan interval, IScheduler? scheduler); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<RxLinq.IGroupedObservable<string, MqttApplicationMessageReceivedEventArgs>> GroupByTopic(); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WhereTopicStartsWith(string topicPrefix); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WhereTopicEndsWith(string topicSuffix); }
 extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> ObserveOnThreadPool(); }
 extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WithBackPressureDrop(); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WithBackPressureDrop( Action<MqttApplicationMessageReceivedEventArgs>? onDrop); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WithBackPressureDrop(Action<MqttApplicationMessageReceivedEventArgs>? onDrop); }
 extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WithBackPressureQueue(); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WithBackPressureQueue( int maxQueueSize); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WithBackPressureQueue( int maxQueueSize, Action<MqttApplicationMessageReceivedEventArgs>? onOverflow); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WithBackPressureQueue(int maxQueueSize); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WithBackPressureQueue(int maxQueueSize, Action<MqttApplicationMessageReceivedEventArgs>? onOverflow); }
 ```
 </details>
 
@@ -3317,23 +3503,63 @@ extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { pu
 extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<byte[]> ToPayloadArray(); }
 extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<string> ToUtf8StringLowAlloc(); }
 extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<string> ToUtf8StringLowAlloc(int maxStackSize); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<TResult> BatchProcess<TResult>( TimeSpan timeSpan, Func<IList<MqttApplicationMessageReceivedEventArgs>, TResult> batchProcessor); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<TResult> BatchProcess<TResult>( TimeSpan timeSpan, Func<IList<MqttApplicationMessageReceivedEventArgs>, TResult> batchProcessor, IScheduler? scheduler); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<TResult> BatchProcess<TResult>( int count, Func<IList<MqttApplicationMessageReceivedEventArgs>, TResult> batchProcessor); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> ThrottleMessages( TimeSpan dueTime); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> ThrottleMessages( TimeSpan dueTime, IScheduler? scheduler); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SampleMessages( TimeSpan interval); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SampleMessages( TimeSpan interval, IScheduler? scheduler); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<RxLinq.IGroupedObservable< string, MqttApplicationMessageReceivedEventArgs >> GroupByTopic(); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WhereTopicStartsWith( string topicPrefix); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WhereTopicEndsWith( string topicSuffix); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<TResult> BatchProcess<TResult>(TimeSpan timeSpan, Func<IList<MqttApplicationMessageReceivedEventArgs>, TResult> batchProcessor); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<TResult> BatchProcess<TResult>(TimeSpan timeSpan, Func<IList<MqttApplicationMessageReceivedEventArgs>, TResult> batchProcessor, IScheduler? scheduler); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<TResult> BatchProcess<TResult>(int count, Func<IList<MqttApplicationMessageReceivedEventArgs>, TResult> batchProcessor); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> ThrottleMessages(TimeSpan dueTime); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> ThrottleMessages(TimeSpan dueTime, IScheduler? scheduler); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SampleMessages(TimeSpan interval); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SampleMessages(TimeSpan interval, IScheduler? scheduler); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<RxLinq.IGroupedObservable<string, MqttApplicationMessageReceivedEventArgs>> GroupByTopic(); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WhereTopicStartsWith(string topicPrefix); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WhereTopicEndsWith(string topicSuffix); }
 extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> ObserveOnThreadPool(); }
 extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WithBackPressureDrop(); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WithBackPressureDrop( Action<MqttApplicationMessageReceivedEventArgs>? onDrop); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WithBackPressureDrop(Action<MqttApplicationMessageReceivedEventArgs>? onDrop); }
 extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WithBackPressureQueue(); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WithBackPressureQueue( int maxQueueSize); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WithBackPressureQueue( Action<MqttApplicationMessageReceivedEventArgs>? onOverflow); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WithBackPressureQueue( int maxQueueSize, Action<MqttApplicationMessageReceivedEventArgs>? onOverflow); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WithBackPressureQueue(int maxQueueSize); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WithBackPressureQueue(Action<MqttApplicationMessageReceivedEventArgs>? onOverflow); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WithBackPressureQueue(int maxQueueSize, Action<MqttApplicationMessageReceivedEventArgs>? onOverflow); }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-memoryefficient-spanparser"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MemoryEfficient.SpanParser</code></summary>
+
+```text
+public delegate T SpanParser<out T>(ReadOnlySpan<byte> data);
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttacknowledgeresult"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttAcknowledgeResult</code></summary>
+
+```text
+public sealed record MqttAcknowledgeResult(MqttApplicationMessageReceivedEventArgs Message, bool IsAcknowledged, Exception? Error)
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttapplicationmessagepublishingextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttApplicationMessagePublishingExtensions</code></summary>
+
+```text
+public static class MqttApplicationMessagePublishingExtensions
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage(IObservable<MqttApplicationMessage> messages); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage(IObservable<MqttApplicationMessage> messages); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage(IObservableAsync<MqttApplicationMessage> messages); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage(IObservableAsync<MqttApplicationMessage> messages); }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttcapabilityviolation"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttCapabilityViolation</code></summary>
+
+```text
+public sealed record MqttCapabilityViolation(MqttServerCapability Capability, string Detail)
 ```
 </details>
 
@@ -3346,6 +3572,22 @@ public static class MqttClientAsyncAutoReconnectExtensions
 extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<IMqttClient> WithAutoReconnect(); }
 extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<IMqttClient> WithAutoReconnect(TimeSpan? reconnectDelay); }
 extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<IMqttClient> WithAutoReconnect(TimeSpan? reconnectDelay, int maxReconnectAttempts); }
+extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<IMqttClient> WithAutoReconnect(MqttReconnectPolicy policy); }
+extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<IMqttClient> WithAutoReconnect(MqttReconnectPolicy policy, TimeProvider timeProvider); }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttclientconnectrejectedexception"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttClientConnectRejectedException</code></summary>
+
+```text
+public sealed class MqttClientConnectRejectedException : MqttCommunicationException
+public MqttClientConnectRejectedException();
+public MqttClientConnectRejectedException(string message);
+public MqttClientConnectRejectedException(string message, Exception innerException);
+public MqttClientConnectRejectedException(MqttClientConnectResult connectResult);
+public MqttClientConnectResult? ConnectResult { get; }
 ```
 </details>
 
@@ -3415,14 +3657,23 @@ extension(IMqttClient client) { public IObservableAsync<MqttClientUnsubscribeRes
 ```
 </details>
 
+<a id="api-mqttnet-rx-client-mqttclientoptionsextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttClientOptionsExtensions</code></summary>
+
+```text
+public static class MqttClientOptionsExtensions
+extension(MqttClientOptions options) { public MqttClientOptions WithFeatureValidation(bool isEnabled); }
+extension(MqttClientOptions options) { public MqttClientOptions WithWriterBuffer(int initialSize, int maximumSize); }
+```
+</details>
+
 <a id="api-mqttnet-rx-client-mqttclientproperties"></a>
 <details>
 <summary><code>MQTTnet.Rx.Client.MqttClientProperties</code></summary>
 
 ```text
 public sealed record MqttClientProperties(bool IsConnected, MqttClientOptions? Options)
-public bool IsConnected { get; init; }
-public MqttClientOptions? Options { get; init; }
 ```
 </details>
 
@@ -3473,14 +3724,307 @@ extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<MqttC
 ```
 </details>
 
+<a id="api-mqttnet-rx-client-mqttnetloggerextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttNetLoggerExtensions</code></summary>
+
+```text
+public static class MqttNetLoggerExtensions
+extension(MqttNetEventLogger logger) { public IObservable<MqttNetLogMessage> LogMessages(); }
+extension(MqttNetEventLogger logger) { public IObservable<MqttNetLogMessage> LogMessages(MqttNetLogLevel minimumLevel); }
+extension(MqttNetEventLogger logger) { public IObservableAsync<MqttNetLogMessage> ObserveLogMessages(); }
+extension(MqttNetEventLogger logger) { public IObservableAsync<MqttNetLogMessage> ObserveLogMessages(MqttNetLogLevel minimumLevel); }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttpackettrace"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttPacketTrace</code></summary>
+
+```text
+public sealed record MqttPacketTrace(DateTimeOffset Timestamp, MqttPacketFlowDirection Direction, MqttControlPacketType PacketType, string Name, ushort? PacketIdentifier, int Length, MqttPacket? Packet, ReadOnlyMemory<byte> Raw, Exception? DecodeError)
+public string Describe();
+public string Describe(bool includeCredentials);
+public override string ToString();
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttpackettraceextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttPacketTraceExtensions</code></summary>
+
+```text
+public static class MqttPacketTraceExtensions
+extension(IMqttClient client) { public IObservable<MqttPacketTrace> TracePackets(); }
+extension(IMqttClient client) { public IObservable<MqttPacketTrace> TracePackets(MqttPacketTraceOptions options); }
+extension(IMqttClient client) { public IObservableAsync<MqttPacketTrace> ObserveTracePackets(); }
+extension(IMqttClient client) { public IObservableAsync<MqttPacketTrace> ObserveTracePackets(MqttPacketTraceOptions options); }
+extension(IObservable<InspectMqttPacketEventArgs> source) { public IObservable<MqttPacketTrace> DecodePackets(); }
+extension(IObservable<InspectMqttPacketEventArgs> source) { public IObservable<MqttPacketTrace> DecodePackets(MqttProtocolVersion protocolVersion); }
+extension(IObservable<InspectMqttPacketEventArgs> source) { public IObservable<MqttPacketTrace> DecodePackets(MqttPacketTraceOptions options); }
+extension(IObservable<MqttPacketTrace> source) { public IObservable<MqttPacketTrace> WherePacketType(params MqttControlPacketType[] packetTypes); }
+extension(IObservableAsync<InspectMqttPacketEventArgs> source) { public IObservableAsync<MqttPacketTrace> DecodePackets(); }
+extension(IObservableAsync<InspectMqttPacketEventArgs> source) { public IObservableAsync<MqttPacketTrace> DecodePackets(MqttProtocolVersion protocolVersion); }
+extension(IObservableAsync<InspectMqttPacketEventArgs> source) { public IObservableAsync<MqttPacketTrace> DecodePackets(MqttPacketTraceOptions options); }
+extension(IObservableAsync<MqttPacketTrace> source) { public IObservableAsync<MqttPacketTrace> WherePacketType(params MqttControlPacketType[] packetTypes); }
+extension(InspectMqttPacketEventArgs args) { public MqttPacketTrace ToPacketTrace(); }
+extension(InspectMqttPacketEventArgs args) { public MqttPacketTrace ToPacketTrace(MqttPacketTraceOptions options); }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttpackettraceoptions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttPacketTraceOptions</code></summary>
+
+```text
+public sealed record MqttPacketTraceOptions
+public static MqttPacketTraceOptions Default { get; }
+public MqttProtocolVersion ProtocolVersion { get; init; } = MqttProtocolVersion.V500;
+public bool RedactCredentials { get; init; }
+public TimeProvider TimeProvider { get; init; } = TimeProvider.System;
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttpayloadencoding"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttPayloadEncoding</code></summary>
+
+```text
+public static class MqttPayloadEncoding
+public static byte[] BuildBytes(string value, PayloadFormat format);
+```
+</details>
+
 <a id="api-mqttnet-rx-client-mqttpendingmessagesoverflowstrategy"></a>
 <details>
 <summary><code>MQTTnet.Rx.Client.MqttPendingMessagesOverflowStrategy</code></summary>
 
 ```text
 public enum MqttPendingMessagesOverflowStrategy
-DropOldestQueuedMessage
-DropNewMessage
+DropOldestQueuedMessage = 0
+DropNewMessage = 1
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttpublishrejectedexception"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttPublishRejectedException</code></summary>
+
+```text
+public sealed class MqttPublishRejectedException : MqttCommunicationException
+public MqttPublishRejectedException();
+public MqttPublishRejectedException(string message);
+public MqttPublishRejectedException(string message, Exception innerException);
+public MqttPublishRejectedException(MqttClientPublishResult publishResult);
+public MqttClientPublishResult? PublishResult { get; }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttreconnectcontext"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttReconnectContext</code></summary>
+
+```text
+public sealed record MqttReconnectContext(int Attempt, Exception? Exception, MqttClientConnectResultCode? ResultCode)
+public bool IsPermanentFailure { get; }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttreconnectpolicy"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttReconnectPolicy</code></summary>
+
+```text
+public sealed record MqttReconnectPolicy(TimeSpan InitialDelay, TimeSpan MaximumDelay, double Multiplier, double JitterFactor, int MaxAttempts)
+public Func<MqttReconnectContext, bool>? ShouldRetry { get; init; }
+public static MqttReconnectPolicy Fixed(TimeSpan delay, int maxAttempts);
+public static MqttReconnectPolicy Exponential(TimeSpan initialDelay, TimeSpan maximumDelay, int maxAttempts);
+public TimeSpan GetDelay(int attempt);
+public bool AllowsRetry(MqttReconnectContext context);
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttrequestoptions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttRequestOptions</code></summary>
+
+```text
+public sealed record MqttRequestOptions
+public static MqttRequestOptions Default { get; }
+public string? ResponseTopic { get; init; }
+public string ResponseTopicPrefix { get; init; } = "mqttnet-rx/response";
+public TimeSpan Timeout { get; init; }
+public MqttQualityOfServiceLevel ResponseQualityOfServiceLevel { get; init; } = MqttQualityOfServiceLevel.AtLeastOnce;
+public TimeProvider TimeProvider { get; init; } = TimeProvider.System;
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttrequestresponseextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttRequestResponseExtensions</code></summary>
+
+```text
+public static class MqttRequestResponseExtensions
+extension(IMqttClient client) { public IObservable<MqttApplicationMessage> Request(MqttApplicationMessage request); }
+extension(IMqttClient client) { public IObservable<MqttApplicationMessage> Request(MqttApplicationMessage request, MqttRequestOptions options); }
+extension(IMqttClient client) { public IObservable<MqttRespondResult> Respond(string topicFilter, Func<MqttApplicationMessage, CancellationToken, Task<MqttApplicationMessage>> handler); }
+extension(IMqttClient client) { public IObservable<MqttRespondResult> Respond(string topicFilter, Func<MqttApplicationMessage, CancellationToken, Task<MqttApplicationMessage>> handler, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IMqttClient client) { public IObservableAsync<MqttApplicationMessage> ObserveRequest(MqttApplicationMessage request); }
+extension(IMqttClient client) { public IObservableAsync<MqttApplicationMessage> ObserveRequest(MqttApplicationMessage request, MqttRequestOptions options); }
+extension(IMqttClient client) { public IObservableAsync<MqttRespondResult> ObserveRespond(string topicFilter, Func<MqttApplicationMessage, CancellationToken, Task<MqttApplicationMessage>> handler); }
+extension(IMqttClient client) { public IObservableAsync<MqttRespondResult> ObserveRespond(string topicFilter, Func<MqttApplicationMessage, CancellationToken, Task<MqttApplicationMessage>> handler, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IObservable<IMqttClient> clients) { public IObservable<MqttApplicationMessage> Request(MqttApplicationMessage request); }
+extension(IObservable<IMqttClient> clients) { public IObservable<MqttApplicationMessage> Request(MqttApplicationMessage request, MqttRequestOptions options); }
+extension(IObservable<IMqttClient> clients) { public IObservable<MqttRespondResult> Respond(string topicFilter, Func<MqttApplicationMessage, CancellationToken, Task<MqttApplicationMessage>> handler); }
+extension(IObservable<IMqttClient> clients) { public IObservable<MqttRespondResult> Respond(string topicFilter, Func<MqttApplicationMessage, CancellationToken, Task<MqttApplicationMessage>> handler, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<MqttApplicationMessage> Request(MqttApplicationMessage request); }
+extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<MqttApplicationMessage> Request(MqttApplicationMessage request, MqttRequestOptions options); }
+extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<MqttRespondResult> Respond(string topicFilter, Func<MqttApplicationMessage, CancellationToken, Task<MqttApplicationMessage>> handler); }
+extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<MqttRespondResult> Respond(string topicFilter, Func<MqttApplicationMessage, CancellationToken, Task<MqttApplicationMessage>> handler, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttrespondresult"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttRespondResult</code></summary>
+
+```text
+public sealed record MqttRespondResult(MqttApplicationMessage Request, MqttApplicationMessage? Response, MqttClientPublishResult? PublishResult, Exception? Error)
+public bool IsSuccess { get; }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttservercapabilities"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttServerCapabilities</code></summary>
+
+```text
+public sealed record MqttServerCapabilities
+public bool IsMqtt5 { get; init; }
+public bool IsSessionPresent { get; init; }
+public MqttQualityOfServiceLevel MaximumQoS { get; init; } = MqttQualityOfServiceLevel.ExactlyOnce;
+public bool RetainAvailable { get; init; } = true;
+public bool WildcardSubscriptionAvailable { get; init; } = true;
+public bool SharedSubscriptionAvailable { get; init; } = true;
+public bool SubscriptionIdentifiersAvailable { get; init; }
+public uint? MaximumPacketSize { get; init; }
+public ushort ReceiveMaximum { get; init; } = ushort.MaxValue;
+public ushort TopicAliasMaximum { get; init; }
+public TimeSpan? ServerKeepAlive { get; init; }
+public uint? SessionExpiryInterval { get; init; }
+public string? AssignedClientIdentifier { get; init; }
+public string? ResponseInformation { get; init; }
+public string? ServerReference { get; init; }
+public static MqttServerCapabilities From(MqttClientConnectResult result);
+public IReadOnlyList<MqttCapabilityViolation> Validate(MqttApplicationMessage message);
+public IReadOnlyList<MqttCapabilityViolation> Validate(MqttClientSubscribeOptions options);
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttservercapabilitiesextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttServerCapabilitiesExtensions</code></summary>
+
+```text
+public static class MqttServerCapabilitiesExtensions
+extension(IMqttClient client) { public IObservable<MqttServerCapabilities> ServerCapabilities(); }
+extension(IMqttClient client) { public IObservableAsync<MqttServerCapabilities> ObserveServerCapabilities(); }
+extension(IMqttClient client) { public IMqttClient UseServerKeepAlive(); }
+extension(IObservable<IMqttClient> clients) { public IObservable<MqttServerCapabilities> ServerCapabilities(); }
+extension(IObservable<IResilientMqttClient> clients) { public IObservable<MqttServerCapabilities> ServerCapabilities(); }
+extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<MqttServerCapabilities> ServerCapabilities(); }
+extension(IObservableAsync<IResilientMqttClient> clients) { public IObservableAsync<MqttServerCapabilities> ServerCapabilities(); }
+extension(IResilientMqttClient client) { public IObservable<MqttServerCapabilities> ServerCapabilities(); }
+extension(IResilientMqttClient client) { public IObservableAsync<MqttServerCapabilities> ObserveServerCapabilities(); }
+extension(MqttClientConnectResult result) { public MqttServerCapabilities ToServerCapabilities(); }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttservercapability"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttServerCapability</code></summary>
+
+```text
+public enum MqttServerCapability
+MaximumQoS = 0
+Retain = 1
+TopicAlias = 2
+MaximumPacketSize = 3
+WildcardSubscription = 4
+SharedSubscription = 5
+SubscriptionIdentifier = 6
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttserverredirect"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttServerRedirect</code></summary>
+
+```text
+public sealed record MqttServerRedirect(string? ServerReference, bool IsPermanent)
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttserverredirectextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttServerRedirectExtensions</code></summary>
+
+```text
+public static class MqttServerRedirectExtensions
+extension(IMqttClient client) { public IObservable<MqttServerRedirect> ServerRedirects(); }
+extension(IMqttClient client) { public IObservableAsync<MqttServerRedirect> ObserveServerRedirects(); }
+extension(IResilientMqttClient client) { public IObservable<MqttServerRedirect> ServerRedirects(); }
+extension(IResilientMqttClient client) { public IObservableAsync<MqttServerRedirect> ObserveServerRedirects(); }
+extension(MqttClientConnectResult connectResult) { public bool TryGetServerRedirect([NotNullWhen(true)] out MqttServerRedirect? redirect); }
+extension(MqttClientDisconnectedEventArgs args) { public bool TryGetServerRedirect([NotNullWhen(true)] out MqttServerRedirect? redirect); }
+extension(MqttClientUnexpectedDisconnectReceivedException exception) { public bool TryGetServerRedirect([NotNullWhen(true)] out MqttServerRedirect? redirect); }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttsharedsubscription"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttSharedSubscription</code></summary>
+
+```text
+public static class MqttSharedSubscription
+public static string Create(string group, string topicFilter);
+public static bool TryParse(string filter, out string group, out string topicFilter);
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttsubscriptionrejectedexception"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttSubscriptionRejectedException</code></summary>
+
+```text
+public sealed class MqttSubscriptionRejectedException : MqttCommunicationException
+public MqttSubscriptionRejectedException();
+public MqttSubscriptionRejectedException(string message);
+public MqttSubscriptionRejectedException(string message, Exception innerException);
+public MqttSubscriptionRejectedException(MqttClientSubscribeResult subscribeResult);
+public MqttClientSubscribeResult? SubscribeResult { get; }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttsubscriptionresultextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttSubscriptionResultExtensions</code></summary>
+
+```text
+public static class MqttSubscriptionResultExtensions
+extension(MqttClientSubscribeResult result) { public bool IsSuccess { get; } }
+extension(MqttClientSubscribeResult result) { public IReadOnlyList<MqttClientSubscribeResultItem> FailedItems { get; } }
+extension(MqttClientUnsubscribeResult result) { public bool IsSuccess { get; } }
+extension(MqttClientUnsubscribeResult result) { public IReadOnlyList<MqttClientUnsubscribeResultItem> FailedItems { get; } }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-mqttuserpropertyvalue"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.MqttUserPropertyValue</code></summary>
+
+```text
+public sealed record MqttUserPropertyValue(string Name, string Value)
 ```
 </details>
 
@@ -3490,24 +4034,24 @@ DropNewMessage
 
 ```text
 public static class MqttdPublishExtensions
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage( IObservable<(string Topic, string Payload)> message); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage( IObservable<(string Topic, string Payload)> message, MqttQualityOfServiceLevel qos); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage( IObservable<(string Topic, string Payload)> message, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage( IObservable<(string Topic, string Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage( IObservable<(string Topic, string Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder, MqttQualityOfServiceLevel qos); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage( IObservable<(string Topic, string Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage( IObservable<(string Topic, byte[] Payload)> message); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage( IObservable<(string Topic, byte[] Payload)> message, MqttQualityOfServiceLevel qos); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage( IObservable<(string Topic, byte[] Payload)> message, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage( IObservable<(string Topic, byte[] Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage( IObservable<(string Topic, byte[] Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder, MqttQualityOfServiceLevel qos); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage( IObservable<(string Topic, byte[] Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage( IObservable<(string Topic, string Payload)> message); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage( IObservable<(string Topic, string Payload)> message, MqttQualityOfServiceLevel qos); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage( IObservable<(string Topic, string Payload)> message, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage( IObservable<(string Topic, byte[] Payload)> message); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage( IObservable<(string Topic, byte[] Payload)> message, MqttQualityOfServiceLevel qos); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage( IObservable<(string Topic, byte[] Payload)> message, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage(IObservable<(string Topic, string Payload)> message); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage(IObservable<(string Topic, string Payload)> message, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage(IObservable<(string Topic, string Payload)> message, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage(IObservable<(string Topic, string Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage(IObservable<(string Topic, string Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage(IObservable<(string Topic, string Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage(IObservable<(string Topic, byte[] Payload)> message); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage(IObservable<(string Topic, byte[] Payload)> message, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage(IObservable<(string Topic, byte[] Payload)> message, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage(IObservable<(string Topic, byte[] Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage(IObservable<(string Topic, byte[] Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMessage(IObservable<(string Topic, byte[] Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage(IObservable<(string Topic, string Payload)> message); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage(IObservable<(string Topic, string Payload)> message, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage(IObservable<(string Topic, string Payload)> message, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage(IObservable<(string Topic, byte[] Payload)> message); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage(IObservable<(string Topic, byte[] Payload)> message, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishMessage(IObservable<(string Topic, byte[] Payload)> message, MqttQualityOfServiceLevel qos, bool retain); }
 ```
 </details>
 
@@ -3516,22 +4060,44 @@ extension(IObservable<IResilientMqttClient> client) { public IObservable<Applica
 <summary><code>MQTTnet.Rx.Client.MqttdSubscribeExtensions</code></summary>
 
 ```text
-public static partial class MqttdSubscribeExtensions
+public static class MqttdSubscribeExtensions
+extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic, bool retryOnError); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic, bool retryOnError); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(MqttTopicFilter topicFilter); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(MqttTopicFilter topicFilter, bool retryOnError); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(Action<MqttTopicFilterBuilder> configure); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(MqttQualityOfServiceLevel qos, params string[] topics); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(IReadOnlyList<MqttTopicFilter> topicFilters); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(IReadOnlyList<MqttTopicFilter> topicFilters, bool retryOnError); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(MqttClientSubscribeOptions options); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(MqttClientSubscribeOptions options, bool retryOnError); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToSharedTopic(string group, string topicFilter, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IMqttClient> client) { public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(IReadOnlyList<string> topicFilters, TimeSpan? topicExpiry, TimeProvider timeProvider); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(MqttTopicFilter topicFilter); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(MqttTopicFilter topicFilter, bool retryOnError); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(Action<MqttTopicFilterBuilder> configure); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(MqttQualityOfServiceLevel qos, params string[] topics); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(IReadOnlyList<MqttTopicFilter> topicFilters); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(IReadOnlyList<MqttTopicFilter> topicFilters, bool retryOnError); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToSharedTopic(string group, string topicFilter, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(IReadOnlyList<string> topicFilters, TimeSpan? topicExpiry, TimeProvider timeProvider); }
 extension(IObservable<Dictionary<string, object>> dictionary) { public IObservable<object?> Observe(string key); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics( params string[] topics); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic( string topic); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(params string[] topics); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic); }
 extension(IObservable<IMqttClient> client) { public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(); }
-extension(IObservable<IMqttClient> client) { public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics( TimeSpan? topicExpiry); }
-extension(IObservable<IMqttClient> client) { public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics( TimeSpan? topicExpiry, TimeProvider timeProvider); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics( params string[] topics); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic( string topic); }
+extension(IObservable<IMqttClient> client) { public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(TimeSpan? topicExpiry); }
+extension(IObservable<IMqttClient> client) { public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(TimeSpan? topicExpiry, TimeProvider timeProvider); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(params string[] topics); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic); }
 extension(IObservable<IResilientMqttClient> client) { public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics( TimeSpan? topicExpiry); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics( TimeSpan? topicExpiry, TimeProvider timeProvider); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(TimeSpan? topicExpiry); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(TimeSpan? topicExpiry, TimeProvider timeProvider); }
 extension(IObservable<MqttApplicationMessageReceivedEventArgs> message) { public IObservable<Dictionary<string, object?>?> ToDictionary(); }
 extension(IObservable<MqttApplicationMessageReceivedEventArgs> message) { public IObservable<T?> ToObject<T>(JsonTypeInfo<T> jsonTypeInfo); }
 extension(IObservable<MqttApplicationMessageReceivedEventArgs> message) { public IObservable<T?> ToObject<T>(Func<string, T?> deserialize); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> message) { public IObservable<MqttApplicationMessageReceivedEventArgs> WhereTopicIsMatch( string topic); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> message) { public IObservable<MqttApplicationMessageReceivedEventArgs> WhereTopicIsMatch(string topic); }
 extension(IObservable<object?> observable) { public IObservable<bool> ToBool(); }
 extension(IObservable<object?> observable) { public IObservable<byte> ToByte(); }
 extension(IObservable<object?> observable) { public IObservable<short> ToInt16(); }
@@ -3548,16 +4114,66 @@ extension(IObservable<object?> observable) { public IObservable<string?> ToStrin
 <summary><code>MQTTnet.Rx.Client.ObservableAsyncBridgeExtensions</code></summary>
 
 ```text
-public static partial class ObservableAsyncBridgeExtensions
+public static class ObservableAsyncBridgeExtensions
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic, bool retryOnError); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic, bool retryOnError); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage(IObservableAsync<(string Topic, string Payload)> message); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage(IObservableAsync<(string Topic, string Payload)> message, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage(IObservableAsync<(string Topic, string Payload)> message, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage(IObservableAsync<(string Topic, byte[] Payload)> message); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage(IObservableAsync<(string Topic, byte[] Payload)> message, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage(IObservableAsync<(string Topic, byte[] Payload)> message, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage(IObservableAsync<(string Topic, string Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage(IObservableAsync<(string Topic, string Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage(IObservableAsync<(string Topic, string Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage(IObservableAsync<(string Topic, byte[] Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage(IObservableAsync<(string Topic, byte[] Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage(IObservableAsync<(string Topic, byte[] Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(params string[] topics); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(TimeSpan? topicExpiry); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(TimeSpan? topicExpiry, TimeProvider timeProvider); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage(IObservableAsync<(string Topic, string Payload)> message); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage(IObservableAsync<(string Topic, string Payload)> message, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage(IObservableAsync<(string Topic, string Payload)> message, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage(IObservableAsync<(string Topic, byte[] Payload)> message); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage(IObservableAsync<(string Topic, byte[] Payload)> message, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage(IObservableAsync<(string Topic, byte[] Payload)> message, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(params string[] topics); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(TimeSpan? topicExpiry); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(TimeSpan? topicExpiry, TimeProvider timeProvider); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(MqttTopicFilter topicFilter); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(MqttTopicFilter topicFilter, bool retryOnError); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(Action<MqttTopicFilterBuilder> configure); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(MqttQualityOfServiceLevel qos, params string[] topics); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(IReadOnlyList<MqttTopicFilter> topicFilters); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(IReadOnlyList<MqttTopicFilter> topicFilters, bool retryOnError); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(MqttClientSubscribeOptions options); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(MqttClientSubscribeOptions options, bool retryOnError); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToSharedTopic(string group, string topicFilter, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(IReadOnlyList<string> topicFilters, TimeSpan? topicExpiry, TimeProvider timeProvider); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(string topic, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(MqttTopicFilter topicFilter); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(MqttTopicFilter topicFilter, bool retryOnError); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic(Action<MqttTopicFilterBuilder> configure); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(MqttQualityOfServiceLevel qos, params string[] topics); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(IReadOnlyList<MqttTopicFilter> topicFilters); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics(IReadOnlyList<MqttTopicFilter> topicFilters, bool retryOnError); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToSharedTopic(string group, string topicFilter, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(IReadOnlyList<string> topicFilters, TimeSpan? topicExpiry, TimeProvider timeProvider); }
 extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<string> ToUtf8String(); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WhereTopicIsMatch( string topic); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WhereTopicMatchesAny( params string[] topicFilters); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WhereTopicIsNotMatch( string topicFilter); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<( MqttApplicationMessageReceivedEventArgs Message, Dictionary<string, string> Values)> ExtractTopicValues(string topicPattern); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WhereTopicLevelCount( int levelCount); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WhereTopicIsMatch(string topic); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WhereTopicMatchesAny(params string[] topicFilters); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WhereTopicIsNotMatch(string topicFilter); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<(MqttApplicationMessageReceivedEventArgs Message, Dictionary<string, string> Values)> ExtractTopicValues(string topicPattern); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WhereTopicLevelCount(int levelCount); }
 extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<string> SelectTopicLevel(int levelIndex); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<RxLinq.IGroupedObservable< string, MqttApplicationMessageReceivedEventArgs >> GroupByTopic(); }
-extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<RxLinq.IGroupedObservable< string, MqttApplicationMessageReceivedEventArgs >> GroupByTopicLevel(int levelIndex); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<RxLinq.IGroupedObservable<string, MqttApplicationMessageReceivedEventArgs>> GroupByTopic(); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<RxLinq.IGroupedObservable<string, MqttApplicationMessageReceivedEventArgs>> GroupByTopicLevel(int levelIndex); }
 extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<Dictionary<string, object?>?> ToDictionary(); }
 extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<T?> ToObject<T>(JsonTypeInfo<T> jsonTypeInfo); }
 extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<T?> ToObject<T>(Func<string, T?> deserialize); }
@@ -3570,34 +4186,6 @@ extension(IObservableAsync<object?> observable) { public IObservableAsync<long> 
 extension(IObservableAsync<object?> observable) { public IObservableAsync<float> ToSingle(); }
 extension(IObservableAsync<object?> observable) { public IObservableAsync<double> ToDouble(); }
 extension(IObservableAsync<object?> observable) { public IObservableAsync<string?> ToString(); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage( IObservableAsync<(string Topic, string Payload)> message); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage( IObservableAsync<(string Topic, string Payload)> message, MqttQualityOfServiceLevel qos); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage( IObservableAsync<(string Topic, string Payload)> message, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage( IObservableAsync<(string Topic, byte[] Payload)> message); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage( IObservableAsync<(string Topic, byte[] Payload)> message, MqttQualityOfServiceLevel qos); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage( IObservableAsync<(string Topic, byte[] Payload)> message, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage( IObservableAsync<(string Topic, string Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage( IObservableAsync<(string Topic, string Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder, MqttQualityOfServiceLevel qos); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage( IObservableAsync<(string Topic, string Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage( IObservableAsync<(string Topic, byte[] Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage( IObservableAsync<(string Topic, byte[] Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder, MqttQualityOfServiceLevel qos); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMessage( IObservableAsync<(string Topic, byte[] Payload)> message, Action<MqttApplicationMessageBuilder> messageBuilder, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics( params string[] topics); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic( string topic); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics( TimeSpan? topicExpiry); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics( TimeSpan? topicExpiry, TimeProvider timeProvider); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage( IObservableAsync<(string Topic, string Payload)> message); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage( IObservableAsync<(string Topic, string Payload)> message, MqttQualityOfServiceLevel qos); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage( IObservableAsync<(string Topic, string Payload)> message, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage( IObservableAsync<(string Topic, byte[] Payload)> message); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage( IObservableAsync<(string Topic, byte[] Payload)> message, MqttQualityOfServiceLevel qos); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMessage( IObservableAsync<(string Topic, byte[] Payload)> message, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopics( params string[] topics); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> SubscribeToTopic( string topic); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics(); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics( TimeSpan? topicExpiry); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<IEnumerable<(string Topic, DateTime LastSeen)>> DiscoverTopics( TimeSpan? topicExpiry, TimeProvider timeProvider); }
 ```
 </details>
 
@@ -3609,6 +4197,23 @@ extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsy
 public static class ObservableBridgeCompatibilityExtensions
 extension<T>(IObservable<T> source) { public IObservableAsync<T> ToSignal(); }
 extension<T>(IObservableAsync<T> source) { public IObservable<T> ToObservable(); }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-packetinspectionextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.PacketInspectionExtensions</code></summary>
+
+```text
+public static class PacketInspectionExtensions
+extension(IObservable<IMqttClient> clients) { public IObservable<IMqttClient> WithPacketInspection(IObserver<InspectMqttPacketEventArgs> observer); }
+extension(IObservable<IMqttClient> clients) { public IObservable<IMqttClient> WithPacketInspection(Action<InspectMqttPacketEventArgs> onPacket); }
+extension(IObservable<IResilientMqttClient> clients) { public IObservable<IResilientMqttClient> WithPacketInspection(IObserver<InspectMqttPacketEventArgs> observer); }
+extension(IObservable<IResilientMqttClient> clients) { public IObservable<IResilientMqttClient> WithPacketInspection(Action<InspectMqttPacketEventArgs> onPacket); }
+extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<IMqttClient> WithPacketInspection(IObserver<InspectMqttPacketEventArgs> observer); }
+extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<IMqttClient> WithPacketInspection(Action<InspectMqttPacketEventArgs> onPacket); }
+extension(IObservableAsync<IResilientMqttClient> clients) { public IObservableAsync<IResilientMqttClient> WithPacketInspection(IObserver<InspectMqttPacketEventArgs> observer); }
+extension(IObservableAsync<IResilientMqttClient> clients) { public IObservableAsync<IResilientMqttClient> WithPacketInspection(Action<InspectMqttPacketEventArgs> onPacket); }
 ```
 </details>
 
@@ -3624,58 +4229,90 @@ extension(MqttApplicationMessageReceivedEventArgs e) { public string PayloadUtf8
 ```
 </details>
 
+<a id="api-mqttnet-rx-client-payloadformat"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.PayloadFormat</code></summary>
+
+```text
+public enum PayloadFormat
+Utf8Text = 0
+Json = 1
+Boolean = 2
+Number = 3
+Hex = 4
+Base64 = 5
+Empty = 6
+```
+</details>
+
+<a id="api-mqttnet-rx-client-payloadinspector"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.PayloadInspector</code></summary>
+
+```text
+public static class PayloadInspector
+public static PayloadFormat Detect(string text, byte[] payload);
+public static string Decode(byte[] payload);
+public static bool IsValidJsonPayload(byte[] payload);
+public static bool IsStrictUtf8(byte[] payload);
+public static bool TryParseFiniteNumber(string text, out double value);
+```
+</details>
+
 <a id="api-mqttnet-rx-client-reactiveclientoperations"></a>
 <details>
 <summary><code>MQTTnet.Rx.Client.ReactiveClientOperations</code></summary>
 
 ```text
 public static class ReactiveClientOperations
-public static IObservable<RxUnit> Ping(IObservable<IMqttClient> client)
-public static IObservableAsync<RxUnit> Ping(IObservableAsync<IMqttClient> client)
-public static IObservable<RxUnit> PingPeriodically(IObservable<IMqttClient> client)
-public static IObservable<RxUnit> PingPeriodically( IObservable<IMqttClient> client, TimeSpan? interval)
-public static IObservableAsync<RxUnit> PingPeriodically(IObservableAsync<IMqttClient> client)
-public static IObservableAsync<RxUnit> PingPeriodically( IObservableAsync<IMqttClient> client, TimeSpan? interval)
-public static IObservable<MqttClientSubscribeResult> Subscribe( IObservable<IMqttClient> client, string[] topics)
-public static IObservable<MqttClientSubscribeResult> Subscribe( IObservable<IMqttClient> client, string[] topics, MqttQualityOfServiceLevel qualityOfServiceLevel)
-public static IObservable<MqttClientSubscribeResult> Subscribe( IObservable<IMqttClient> client, Action<MqttTopicFilterBuilder> topicFilterBuilder)
-public static IObservable<MqttClientSubscribeResult> Subscribe( IObservable<IMqttClient> client, params MqttTopicFilter[] topicFilters)
-public static IObservableAsync<MqttClientSubscribeResult> Subscribe( IObservableAsync<IMqttClient> client, string[] topics)
-public static IObservableAsync<MqttClientSubscribeResult> Subscribe( IObservableAsync<IMqttClient> client, string[] topics, MqttQualityOfServiceLevel qualityOfServiceLevel)
-public static IObservableAsync<MqttClientSubscribeResult> Subscribe( IObservableAsync<IMqttClient> client, Action<MqttTopicFilterBuilder> topicFilterBuilder)
-public static IObservableAsync<MqttClientSubscribeResult> Subscribe( IObservableAsync<IMqttClient> client, params MqttTopicFilter[] topicFilters)
-public static IObservable<MqttClientUnsubscribeResult> Unsubscribe( IObservable<IMqttClient> client, params string[] topics)
-public static IObservableAsync<MqttClientUnsubscribeResult> Unsubscribe( IObservableAsync<IMqttClient> client, params string[] topics)
-public static IObservable<RxUnit> Disconnect(IObservable<IMqttClient> client)
-public static IObservable<RxUnit> Disconnect( IObservable<IMqttClient> client, MqttClientDisconnectOptionsReason reason)
-public static IObservableAsync<RxUnit> Disconnect(IObservableAsync<IMqttClient> client)
-public static IObservableAsync<RxUnit> Disconnect( IObservableAsync<IMqttClient> client, MqttClientDisconnectOptionsReason reason)
-public static IObservable<RxUnit> Reconnect(IObservable<IMqttClient> client)
-public static IObservableAsync<RxUnit> Reconnect(IObservableAsync<IMqttClient> client)
-public static IObservable<bool> ConnectionStatus(IObservable<IMqttClient> client)
-public static IObservableAsync<bool> ConnectionStatus(IObservableAsync<IMqttClient> client)
-public static IObservable<IMqttClient> WaitForConnection(IObservable<IMqttClient> client)
-public static IObservable<IMqttClient> WaitForConnection( IObservable<IMqttClient> client, TimeSpan? timeout)
-public static IObservableAsync<IMqttClient> WaitForConnection( IObservableAsync<IMqttClient> client)
-public static IObservableAsync<IMqttClient> WaitForConnection( IObservableAsync<IMqttClient> client, TimeSpan? timeout)
-public static IObservable<MqttClientPublishResult> Publish( IObservable<IMqttClient> client, string topic, string payload)
-public static IObservable<MqttClientPublishResult> Publish( IObservable<IMqttClient> client, string topic, string payload, MqttQualityOfServiceLevel qos)
-public static IObservable<MqttClientPublishResult> Publish( IObservable<IMqttClient> client, string topic, string payload, MqttQualityOfServiceLevel qos, bool retain)
-public static IObservable<MqttClientPublishResult> Publish( IObservable<IMqttClient> client, string topic, byte[] payload)
-public static IObservable<MqttClientPublishResult> Publish( IObservable<IMqttClient> client, string topic, byte[] payload, MqttQualityOfServiceLevel qos)
-public static IObservable<MqttClientPublishResult> Publish( IObservable<IMqttClient> client, string topic, byte[] payload, MqttQualityOfServiceLevel qos, bool retain)
-public static IObservable<MqttClientPublishResult> Publish( IObservable<IMqttClient> client, Action<MqttApplicationMessageBuilder> messageBuilder)
-public static IObservableAsync<MqttClientPublishResult> Publish( IObservableAsync<IMqttClient> client, string topic, string payload)
-public static IObservableAsync<MqttClientPublishResult> Publish( IObservableAsync<IMqttClient> client, string topic, string payload, MqttQualityOfServiceLevel qos)
-public static IObservableAsync<MqttClientPublishResult> Publish( IObservableAsync<IMqttClient> client, string topic, string payload, MqttQualityOfServiceLevel qos, bool retain)
-public static IObservableAsync<MqttClientPublishResult> Publish( IObservableAsync<IMqttClient> client, string topic, byte[] payload)
-public static IObservableAsync<MqttClientPublishResult> Publish( IObservableAsync<IMqttClient> client, string topic, byte[] payload, MqttQualityOfServiceLevel qos)
-public static IObservableAsync<MqttClientPublishResult> Publish( IObservableAsync<IMqttClient> client, string topic, byte[] payload, MqttQualityOfServiceLevel qos, bool retain)
-public static IObservableAsync<MqttClientPublishResult> Publish( IObservableAsync<IMqttClient> client, Action<MqttApplicationMessageBuilder> messageBuilder)
-public static IObservable<MqttClientPublishResult> PublishMany( IObservable<IMqttClient> client, IObservable<MqttApplicationMessage> messages)
-public static IObservableAsync<MqttClientPublishResult> PublishMany( IObservableAsync<IMqttClient> client, IObservableAsync<MqttApplicationMessage> messages)
-public static IObservable<MqttClientOptions?> GetOptions(IObservable<IMqttClient> client)
-public static IObservableAsync<MqttClientOptions?> GetOptions( IObservableAsync<IMqttClient> client)
+public static IObservable<RxUnit> Ping(IObservable<IMqttClient> client);
+public static IObservableAsync<RxUnit> Ping(IObservableAsync<IMqttClient> client);
+public static IObservable<RxUnit> PingPeriodically(IObservable<IMqttClient> client);
+public static IObservable<RxUnit> PingPeriodically(IObservable<IMqttClient> client, TimeSpan? interval);
+public static IObservableAsync<RxUnit> PingPeriodically(IObservableAsync<IMqttClient> client);
+public static IObservableAsync<RxUnit> PingPeriodically(IObservableAsync<IMqttClient> client, TimeSpan? interval);
+public static IObservable<MqttClientSubscribeResult> Subscribe(IObservable<IMqttClient> client, string[] topics);
+public static IObservable<MqttClientSubscribeResult> Subscribe(IObservable<IMqttClient> client, string[] topics, MqttQualityOfServiceLevel qualityOfServiceLevel);
+public static IObservable<MqttClientSubscribeResult> Subscribe(IObservable<IMqttClient> client, Action<MqttTopicFilterBuilder> topicFilterBuilder);
+public static IObservable<MqttClientSubscribeResult> Subscribe(IObservable<IMqttClient> client, params MqttTopicFilter[] topicFilters);
+public static IObservableAsync<MqttClientSubscribeResult> Subscribe(IObservableAsync<IMqttClient> client, string[] topics);
+public static IObservableAsync<MqttClientSubscribeResult> Subscribe(IObservableAsync<IMqttClient> client, string[] topics, MqttQualityOfServiceLevel qualityOfServiceLevel);
+public static IObservableAsync<MqttClientSubscribeResult> Subscribe(IObservableAsync<IMqttClient> client, Action<MqttTopicFilterBuilder> topicFilterBuilder);
+public static IObservableAsync<MqttClientSubscribeResult> Subscribe(IObservableAsync<IMqttClient> client, params MqttTopicFilter[] topicFilters);
+public static IObservable<MqttClientUnsubscribeResult> Unsubscribe(IObservable<IMqttClient> client, params string[] topics);
+public static IObservableAsync<MqttClientUnsubscribeResult> Unsubscribe(IObservableAsync<IMqttClient> client, params string[] topics);
+public static IObservable<RxUnit> Disconnect(IObservable<IMqttClient> client);
+public static IObservable<RxUnit> Disconnect(IObservable<IMqttClient> client, MqttClientDisconnectOptionsReason reason);
+public static IObservableAsync<RxUnit> Disconnect(IObservableAsync<IMqttClient> client);
+public static IObservableAsync<RxUnit> Disconnect(IObservableAsync<IMqttClient> client, MqttClientDisconnectOptionsReason reason);
+public static IObservable<RxUnit> Reconnect(IObservable<IMqttClient> client);
+public static IObservableAsync<RxUnit> Reconnect(IObservableAsync<IMqttClient> client);
+public static IObservable<bool> ConnectionStatus(IObservable<IMqttClient> client);
+public static IObservableAsync<bool> ConnectionStatus(IObservableAsync<IMqttClient> client);
+public static IObservable<IMqttClient> WaitForConnection(IObservable<IMqttClient> client);
+public static IObservable<IMqttClient> WaitForConnection(IObservable<IMqttClient> client, TimeSpan? timeout);
+public static IObservableAsync<IMqttClient> WaitForConnection(IObservableAsync<IMqttClient> client);
+public static IObservableAsync<IMqttClient> WaitForConnection(IObservableAsync<IMqttClient> client, TimeSpan? timeout);
+public static IObservable<MqttClientPublishResult> Publish(IObservable<IMqttClient> client, string topic, string payload);
+public static IObservable<MqttClientPublishResult> Publish(IObservable<IMqttClient> client, string topic, string payload, MqttQualityOfServiceLevel qos);
+public static IObservable<MqttClientPublishResult> Publish(IObservable<IMqttClient> client, string topic, string payload, MqttQualityOfServiceLevel qos, bool retain);
+public static IObservable<MqttClientPublishResult> Publish(IObservable<IMqttClient> client, string topic, byte[] payload);
+public static IObservable<MqttClientPublishResult> Publish(IObservable<IMqttClient> client, string topic, byte[] payload, MqttQualityOfServiceLevel qos);
+public static IObservable<MqttClientPublishResult> Publish(IObservable<IMqttClient> client, string topic, byte[] payload, MqttQualityOfServiceLevel qos, bool retain);
+public static IObservable<MqttClientPublishResult> Publish(IObservable<IMqttClient> client, Action<MqttApplicationMessageBuilder> messageBuilder);
+public static IObservableAsync<MqttClientPublishResult> Publish(IObservableAsync<IMqttClient> client, string topic, string payload);
+public static IObservableAsync<MqttClientPublishResult> Publish(IObservableAsync<IMqttClient> client, string topic, string payload, MqttQualityOfServiceLevel qos);
+public static IObservableAsync<MqttClientPublishResult> Publish(IObservableAsync<IMqttClient> client, string topic, string payload, MqttQualityOfServiceLevel qos, bool retain);
+public static IObservableAsync<MqttClientPublishResult> Publish(IObservableAsync<IMqttClient> client, string topic, byte[] payload);
+public static IObservableAsync<MqttClientPublishResult> Publish(IObservableAsync<IMqttClient> client, string topic, byte[] payload, MqttQualityOfServiceLevel qos);
+public static IObservableAsync<MqttClientPublishResult> Publish(IObservableAsync<IMqttClient> client, string topic, byte[] payload, MqttQualityOfServiceLevel qos, bool retain);
+public static IObservableAsync<MqttClientPublishResult> Publish(IObservableAsync<IMqttClient> client, Action<MqttApplicationMessageBuilder> messageBuilder);
+public static IObservable<MqttClientPublishResult> PublishMany(IObservable<IMqttClient> client, IObservable<MqttApplicationMessage> messages);
+public static IObservableAsync<MqttClientPublishResult> PublishMany(IObservableAsync<IMqttClient> client, IObservableAsync<MqttApplicationMessage> messages);
+public static IObservable<MqttClientPublishResult> PublishMany(IObservable<IMqttClient> client, IObservable<MqttApplicationMessage> messages, int maxInFlight);
+public static IObservableAsync<MqttClientPublishResult> PublishMany(IObservableAsync<IMqttClient> client, IObservableAsync<MqttApplicationMessage> messages, int maxInFlight);
+public static IObservable<MqttClientOptions?> GetOptions(IObservable<IMqttClient> client);
+public static IObservableAsync<MqttClientOptions?> GetOptions(IObservableAsync<IMqttClient> client);
 ```
 </details>
 
@@ -3689,9 +4326,9 @@ extension(IObservable<IMqttClient> client) { public IObservable<RxUnit> Ping(); 
 extension(IObservable<IMqttClient> client) { public IObservable<RxUnit> PingPeriodically(); }
 extension(IObservable<IMqttClient> client) { public IObservable<RxUnit> PingPeriodically(TimeSpan? interval); }
 extension(IObservable<IMqttClient> client) { public IObservable<MqttClientSubscribeResult> Subscribe(string[] topics); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientSubscribeResult> Subscribe( string[] topics, MqttQualityOfServiceLevel qualityOfServiceLevel); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientSubscribeResult> Subscribe( Action<MqttTopicFilterBuilder> topicFilterBuilder); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientSubscribeResult> Subscribe( params MqttTopicFilter[] topicFilters); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientSubscribeResult> Subscribe(string[] topics, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientSubscribeResult> Subscribe(Action<MqttTopicFilterBuilder> topicFilterBuilder); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientSubscribeResult> Subscribe(params MqttTopicFilter[] topicFilters); }
 extension(IObservable<IMqttClient> client) { public IObservable<MqttClientUnsubscribeResult> Unsubscribe(params string[] topics); }
 extension(IObservable<IMqttClient> client) { public IObservable<RxUnit> Disconnect(); }
 extension(IObservable<IMqttClient> client) { public IObservable<RxUnit> Disconnect(MqttClientDisconnectOptionsReason reason); }
@@ -3700,21 +4337,22 @@ extension(IObservable<IMqttClient> client) { public IObservable<bool> Connection
 extension(IObservable<IMqttClient> client) { public IObservable<IMqttClient> WaitForConnection(); }
 extension(IObservable<IMqttClient> client) { public IObservable<IMqttClient> WaitForConnection(TimeSpan? timeout); }
 extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> Publish(string topic, string payload); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> Publish( string topic, string payload, MqttQualityOfServiceLevel qos); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> Publish( string topic, string payload, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> Publish(string topic, string payload, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> Publish(string topic, string payload, MqttQualityOfServiceLevel qos, bool retain); }
 extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> Publish(string topic, byte[] payload); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> Publish( string topic, byte[] payload, MqttQualityOfServiceLevel qos); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> Publish( string topic, byte[] payload, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> Publish( Action<MqttApplicationMessageBuilder> messageBuilder); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMany( IObservable<MqttApplicationMessage> messages); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> Publish(string topic, byte[] payload, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> Publish(string topic, byte[] payload, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> Publish(Action<MqttApplicationMessageBuilder> messageBuilder); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMany(IObservable<MqttApplicationMessage> messages); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMany(IObservable<MqttApplicationMessage> messages, int maxInFlight); }
 extension(IObservable<IMqttClient> client) { public IObservable<MqttClientOptions?> GetOptions(); }
 extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<RxUnit> Ping(); }
 extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<RxUnit> PingPeriodically(); }
 extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<RxUnit> PingPeriodically(TimeSpan? interval); }
 extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientSubscribeResult> Subscribe(string[] topics); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientSubscribeResult> Subscribe( string[] topics, MqttQualityOfServiceLevel qualityOfServiceLevel); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientSubscribeResult> Subscribe( Action<MqttTopicFilterBuilder> topicFilterBuilder); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientSubscribeResult> Subscribe( params MqttTopicFilter[] topicFilters); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientSubscribeResult> Subscribe(string[] topics, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientSubscribeResult> Subscribe(Action<MqttTopicFilterBuilder> topicFilterBuilder); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientSubscribeResult> Subscribe(params MqttTopicFilter[] topicFilters); }
 extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientUnsubscribeResult> Unsubscribe(params string[] topics); }
 extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<RxUnit> Disconnect(); }
 extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<RxUnit> Disconnect(MqttClientDisconnectOptionsReason reason); }
@@ -3723,14 +4361,42 @@ extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<bool> 
 extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<IMqttClient> WaitForConnection(); }
 extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<IMqttClient> WaitForConnection(TimeSpan? timeout); }
 extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> Publish(string topic, string payload); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> Publish( string topic, string payload, MqttQualityOfServiceLevel qos); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> Publish( string topic, string payload, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> Publish(string topic, string payload, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> Publish(string topic, string payload, MqttQualityOfServiceLevel qos, bool retain); }
 extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> Publish(string topic, byte[] payload); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> Publish( string topic, byte[] payload, MqttQualityOfServiceLevel qos); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> Publish( string topic, byte[] payload, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> Publish( Action<MqttApplicationMessageBuilder> messageBuilder); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMany( IObservableAsync<MqttApplicationMessage> messages); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> Publish(string topic, byte[] payload, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> Publish(string topic, byte[] payload, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> Publish(Action<MqttApplicationMessageBuilder> messageBuilder); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMany(IObservableAsync<MqttApplicationMessage> messages); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMany(IObservableAsync<MqttApplicationMessage> messages, int maxInFlight); }
 extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientOptions?> GetOptions(); }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-receivedmqttmessage"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.ReceivedMqttMessage</code></summary>
+
+```text
+public sealed record ReceivedMqttMessage(DateTimeOffset Timestamp, string Source, string Topic, string Payload, PayloadFormat DetectedFormat, MqttQualityOfServiceLevel QualityOfService, bool Retain, long PayloadBytes, byte[] RawPayload, string? ContentType, MqttPayloadFormatIndicator PayloadFormatIndicator, string? ResponseTopic, byte[]? CorrelationData, uint MessageExpiryInterval, IReadOnlyList<uint> SubscriptionIdentifiers, ushort TopicAlias, bool Dup, IReadOnlyList<MqttUserPropertyValue> UserProperties)
+public string CorrelationDataHex { get; }
+public string RawPayloadBase64 { get; }
+public string RawPayloadHex { get; }
+public string SubscriptionIdentifiersText { get; }
+public string UserPropertiesText { get; }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-receivedmqttmessageextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.ReceivedMqttMessageExtensions</code></summary>
+
+```text
+public static class ReceivedMqttMessageExtensions
+extension(MqttApplicationMessage message) { public ReceivedMqttMessage ToReceivedMqttMessage(string source, TimeProvider timeProvider); }
+extension(MqttApplicationMessage message) { public ReceivedMqttMessage ToReceivedMqttMessage(); }
+extension(MqttApplicationMessageReceivedEventArgs args) { public ReceivedMqttMessage ToReceivedMqttMessage(string source, TimeProvider timeProvider); }
+extension(MqttApplicationMessageReceivedEventArgs args) { public ReceivedMqttMessage ToReceivedMqttMessage(); }
 ```
 </details>
 
@@ -3740,10 +4406,10 @@ extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttCl
 
 ```text
 public enum ReconnectionResult
-StillConnected
-Reconnected
-Recovered
-NotConnected
+StillConnected = 0
+Reconnected = 1
+Recovered = 2
+NotConnected = 3
 ```
 </details>
 
@@ -3753,8 +4419,9 @@ NotConnected
 
 ```text
 public class ResilientMqttApplicationMessage
-public Guid Id { get; set; } = Guid.NewGuid();
+public Guid Id { get; set; }
 public MqttApplicationMessage? ApplicationMessage { get; set; }
+public DateTimeOffset? EnqueuedAt { get; set; }
 ```
 </details>
 
@@ -3764,7 +4431,7 @@ public MqttApplicationMessage? ApplicationMessage { get; set; }
 
 ```text
 public static class ResilientMqttClientFactory
-public static IResilientMqttClient Create(IMqttClient mqttClient, IMqttNetLogger logger)
+public static IResilientMqttClient Create(IMqttClient mqttClient, IMqttNetLogger logger);
 ```
 </details>
 
@@ -3786,12 +4453,24 @@ extension(IResilientMqttClient client) { public IObservableAsync<RxUnit> Observe
 extension(IResilientMqttClient client) { public IObservableAsync<RxUnit> ObserveStart(Action<ResilientMqttClientOptionsBuilder> configure); }
 extension(IResilientMqttClient client) { public IObservable<RxUnit> Stop(); }
 extension(IResilientMqttClient client) { public IObservable<RxUnit> Stop(bool cleanDisconnect); }
+extension(IResilientMqttClient client) { public IObservable<RxUnit> Stop(MqttClientDisconnectOptions options); }
+extension(IResilientMqttClient client) { public IObservable<RxUnit> Stop(Action<MqttClientDisconnectOptionsBuilder> configure); }
 extension(IResilientMqttClient client) { public IObservableAsync<RxUnit> ObserveStop(); }
 extension(IResilientMqttClient client) { public IObservableAsync<RxUnit> ObserveStop(bool cleanDisconnect); }
+extension(IResilientMqttClient client) { public IObservableAsync<RxUnit> ObserveStop(MqttClientDisconnectOptions options); }
+extension(IResilientMqttClient client) { public IObservableAsync<RxUnit> ObserveStop(Action<MqttClientDisconnectOptionsBuilder> configure); }
 extension(IResilientMqttClient client) { public IObservable<RxUnit> Subscribe(IEnumerable<MqttTopicFilter> topicFilters); }
+extension(IResilientMqttClient client) { public IObservable<RxUnit> Subscribe(MqttClientSubscribeOptions options); }
+extension(IResilientMqttClient client) { public IObservable<RxUnit> Subscribe(Action<MqttClientSubscribeOptionsBuilder> configure); }
 extension(IResilientMqttClient client) { public IObservableAsync<RxUnit> ObserveSubscribe(IEnumerable<MqttTopicFilter> topicFilters); }
+extension(IResilientMqttClient client) { public IObservableAsync<RxUnit> ObserveSubscribe(MqttClientSubscribeOptions options); }
+extension(IResilientMqttClient client) { public IObservableAsync<RxUnit> ObserveSubscribe(Action<MqttClientSubscribeOptionsBuilder> configure); }
 extension(IResilientMqttClient client) { public IObservable<RxUnit> Unsubscribe(IEnumerable<string> topics); }
+extension(IResilientMqttClient client) { public IObservable<RxUnit> Unsubscribe(MqttClientUnsubscribeOptions options); }
+extension(IResilientMqttClient client) { public IObservable<RxUnit> Unsubscribe(Action<MqttClientUnsubscribeOptionsBuilder> configure); }
 extension(IResilientMqttClient client) { public IObservableAsync<RxUnit> ObserveUnsubscribe(IEnumerable<string> topics); }
+extension(IResilientMqttClient client) { public IObservableAsync<RxUnit> ObserveUnsubscribe(MqttClientUnsubscribeOptions options); }
+extension(IResilientMqttClient client) { public IObservableAsync<RxUnit> ObserveUnsubscribe(Action<MqttClientUnsubscribeOptionsBuilder> configure); }
 ```
 </details>
 
@@ -3802,12 +4481,18 @@ extension(IResilientMqttClient client) { public IObservableAsync<RxUnit> Observe
 ```text
 public sealed class ResilientMqttClientOptions
 public MqttClientOptions? ClientOptions { get; set; }
-public TimeSpan AutoReconnectDelay { get; set; } = DefaultAutoReconnectDelay;
-public TimeSpan ConnectionCheckInterval { get; set; } = TimeSpan.FromSeconds(1);
+public TimeSpan AutoReconnectDelay { get; set; }
+public MqttReconnectPolicy? ReconnectPolicy { get; set; }
+public TimeSpan ConnectionCheckInterval { get; set; }
 public IResilientMqttClientStorage? Storage { get; set; }
 public int MaxPendingMessages { get; set; } = int.MaxValue;
 public MqttPendingMessagesOverflowStrategy PendingMessagesOverflowStrategy { get; set; } = MqttPendingMessagesOverflowStrategy.DropNewMessage;
 public int MaxTopicFiltersInSubscribeUnsubscribePackets { get; set; } = int.MaxValue;
+public TimeSpan PublishRetryDelay { get; set; }
+public int MaxPublishAttempts { get; set; }
+public Func<MqttClientPublishResult, bool>? ShouldRetryPublish { get; set; }
+public Func<MqttServerRedirect, MqttClientOptions, MqttClientOptions?>? ServerRedirectHandler { get; set; }
+public TimeProvider TimeProvider { get; set; } = TimeProvider.System;
 ```
 </details>
 
@@ -3817,15 +4502,23 @@ public int MaxTopicFiltersInSubscribeUnsubscribePackets { get; set; } = int.MaxV
 
 ```text
 public class ResilientMqttClientOptionsBuilder
-public ResilientMqttClientOptionsBuilder WithMaxPendingMessages(int value)
-public ResilientMqttClientOptionsBuilder WithPendingMessagesOverflowStrategy( MqttPendingMessagesOverflowStrategy value)
-public ResilientMqttClientOptionsBuilder WithAutoReconnectDelay(in TimeSpan value)
-public ResilientMqttClientOptionsBuilder WithStorage(IResilientMqttClientStorage value)
-public ResilientMqttClientOptionsBuilder WithClientOptions(MqttClientOptions value)
-public ResilientMqttClientOptionsBuilder WithClientOptions(MqttClientOptionsBuilder builder)
-public ResilientMqttClientOptionsBuilder WithClientOptions( Action<MqttClientOptionsBuilder> options)
-public ResilientMqttClientOptionsBuilder WithMaxTopicFiltersInSubscribeUnsubscribePackets( int value)
-public ResilientMqttClientOptions Build()
+public ResilientMqttClientOptionsBuilder WithMaxPendingMessages(int value);
+public ResilientMqttClientOptionsBuilder WithPendingMessagesOverflowStrategy(MqttPendingMessagesOverflowStrategy value);
+public ResilientMqttClientOptionsBuilder WithAutoReconnectDelay(in TimeSpan value);
+public ResilientMqttClientOptionsBuilder WithStorage(IResilientMqttClientStorage value);
+public ResilientMqttClientOptionsBuilder WithClientOptions(MqttClientOptions value);
+public ResilientMqttClientOptionsBuilder WithClientOptions(MqttClientOptionsBuilder builder);
+public ResilientMqttClientOptionsBuilder WithClientOptions(Action<MqttClientOptionsBuilder> options);
+public ResilientMqttClientOptionsBuilder WithMaxTopicFiltersInSubscribeUnsubscribePackets(int value);
+public ResilientMqttClientOptionsBuilder WithConnectionCheckInterval(in TimeSpan value);
+public ResilientMqttClientOptionsBuilder WithReconnectPolicy(MqttReconnectPolicy value);
+public ResilientMqttClientOptionsBuilder WithPublishRetryDelay(in TimeSpan value);
+public ResilientMqttClientOptionsBuilder WithMaxPublishAttempts(int value);
+public ResilientMqttClientOptionsBuilder WithPublishRetryPolicy(Func<MqttClientPublishResult, bool> value);
+public ResilientMqttClientOptionsBuilder WithTimeProvider(TimeProvider value);
+public ResilientMqttClientOptionsBuilder WithServerRedirect(Func<MqttServerRedirect, MqttClientOptions, MqttClientOptions?> value);
+public ResilientMqttClientOptionsBuilder WithFileStorage(string filePath);
+public ResilientMqttClientOptions Build();
 ```
 </details>
 
@@ -3835,11 +4528,6 @@ public ResilientMqttClientOptions Build()
 
 ```text
 public sealed record ResilientMqttClientProperties(IMqttClient InternalClient, bool IsConnected, bool IsStarted, ResilientMqttClientOptions? Options, int PendingApplicationMessagesCount)
-public IMqttClient InternalClient { get; init; }
-public bool IsConnected { get; init; }
-public bool IsStarted { get; init; }
-public ResilientMqttClientOptions? Options { get; init; }
-public int PendingApplicationMessagesCount { get; init; }
 ```
 </details>
 
@@ -3855,6 +4543,52 @@ extension(IResilientMqttClient client) { public IObservableAsync<T> ObservePrope
 extension(IResilientMqttClient client) { public IObservable<ResilientMqttClientProperties> PropertySnapshots(); }
 extension(IResilientMqttClient client) { public IObservableAsync<ResilientMqttClientProperties> ObservePropertySnapshots(); }
 extension(IResilientMqttClient client) { public IObservable<SubscriptionsChangedEventArgs> SubscriptionsChanged(); }
+extension(IResilientMqttClient client) { public IObservable<int> PendingApplicationMessagesCountChanges(); }
+extension(IResilientMqttClient client) { public IObservableAsync<int> ObservePendingApplicationMessagesCount(); }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-resilientmqttclienttransportextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.ResilientMqttClientTransportExtensions</code></summary>
+
+```text
+public static class ResilientMqttClientTransportExtensions
+extension(IResilientMqttClient client) { public IObservable<MqttClientConnectingEventArgs> Connecting(); }
+extension(IResilientMqttClient client) { public IObservableAsync<MqttClientConnectingEventArgs> ObserveConnecting(); }
+extension(IResilientMqttClient client) { public IObservable<InspectMqttPacketEventArgs> InspectPacket(); }
+extension(IResilientMqttClient client) { public IObservableAsync<InspectMqttPacketEventArgs> ObserveInspectPacket(); }
+extension(IResilientMqttClient client) { public IObservable<MqttClientPublishResult> Publish(MqttApplicationMessage message); }
+extension(IResilientMqttClient client) { public IObservable<MqttClientPublishResult> Publish(Action<MqttApplicationMessageBuilder> configure); }
+extension(IResilientMqttClient client) { public IObservableAsync<MqttClientPublishResult> ObservePublish(MqttApplicationMessage message); }
+extension(IResilientMqttClient client) { public IObservableAsync<MqttClientPublishResult> ObservePublish(Action<MqttApplicationMessageBuilder> configure); }
+extension(IResilientMqttClient client) { public IObservable<RxUnit> SendEnhancedAuthenticationExchangeData(MqttEnhancedAuthenticationExchangeData data); }
+extension(IResilientMqttClient client) { public IObservableAsync<RxUnit> ObserveSendEnhancedAuthenticationExchangeData(MqttEnhancedAuthenticationExchangeData data); }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-resilientmqttrequestresponseextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.ResilientMqttRequestResponseExtensions</code></summary>
+
+```text
+public static class ResilientMqttRequestResponseExtensions
+extension(IObservable<IResilientMqttClient> clients) { public IObservable<MqttApplicationMessage> Request(MqttApplicationMessage request); }
+extension(IObservable<IResilientMqttClient> clients) { public IObservable<MqttApplicationMessage> Request(MqttApplicationMessage request, MqttRequestOptions options); }
+extension(IObservable<IResilientMqttClient> clients) { public IObservable<MqttRespondResult> Respond(string topicFilter, Func<MqttApplicationMessage, CancellationToken, Task<MqttApplicationMessage>> handler); }
+extension(IObservable<IResilientMqttClient> clients) { public IObservable<MqttRespondResult> Respond(string topicFilter, Func<MqttApplicationMessage, CancellationToken, Task<MqttApplicationMessage>> handler, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IObservableAsync<IResilientMqttClient> clients) { public IObservableAsync<MqttApplicationMessage> Request(MqttApplicationMessage request); }
+extension(IObservableAsync<IResilientMqttClient> clients) { public IObservableAsync<MqttApplicationMessage> Request(MqttApplicationMessage request, MqttRequestOptions options); }
+extension(IObservableAsync<IResilientMqttClient> clients) { public IObservableAsync<MqttRespondResult> Respond(string topicFilter, Func<MqttApplicationMessage, CancellationToken, Task<MqttApplicationMessage>> handler); }
+extension(IObservableAsync<IResilientMqttClient> clients) { public IObservableAsync<MqttRespondResult> Respond(string topicFilter, Func<MqttApplicationMessage, CancellationToken, Task<MqttApplicationMessage>> handler, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IResilientMqttClient client) { public IObservable<MqttApplicationMessage> Request(MqttApplicationMessage request); }
+extension(IResilientMqttClient client) { public IObservable<MqttApplicationMessage> Request(MqttApplicationMessage request, MqttRequestOptions options); }
+extension(IResilientMqttClient client) { public IObservable<MqttRespondResult> Respond(string topicFilter, Func<MqttApplicationMessage, CancellationToken, Task<MqttApplicationMessage>> handler); }
+extension(IResilientMqttClient client) { public IObservable<MqttRespondResult> Respond(string topicFilter, Func<MqttApplicationMessage, CancellationToken, Task<MqttApplicationMessage>> handler, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IResilientMqttClient client) { public IObservableAsync<MqttApplicationMessage> ObserveRequest(MqttApplicationMessage request); }
+extension(IResilientMqttClient client) { public IObservableAsync<MqttApplicationMessage> ObserveRequest(MqttApplicationMessage request, MqttRequestOptions options); }
+extension(IResilientMqttClient client) { public IObservableAsync<MqttRespondResult> ObserveRespond(string topicFilter, Func<MqttApplicationMessage, CancellationToken, Task<MqttApplicationMessage>> handler); }
+extension(IResilientMqttClient client) { public IObservableAsync<MqttRespondResult> ObserveRespond(string topicFilter, Func<MqttApplicationMessage, CancellationToken, Task<MqttApplicationMessage>> handler, MqttQualityOfServiceLevel qualityOfServiceLevel); }
 ```
 </details>
 
@@ -3864,10 +4598,40 @@ extension(IResilientMqttClient client) { public IObservable<SubscriptionsChanged
 
 ```text
 public class ResilientProcessFailedEventArgs : EventArgs
-public ResilientProcessFailedEventArgs( Exception exception, List<MqttTopicFilter>? addedSubscriptions, List<string>? removedSubscriptions)
+public ResilientProcessFailedEventArgs(Exception exception, List<MqttTopicFilter>? addedSubscriptions, List<string>? removedSubscriptions);
 public Exception Exception { get; }
 public List<string> AddedSubscriptions { get; }
 public List<string> RemovedSubscriptions { get; }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-retainedmessageextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.RetainedMessageExtensions</code></summary>
+
+```text
+public static class RetainedMessageExtensions
+extension(IMqttClient client) { public IObservable<MqttClientPublishResult> ClearRetainedMessage(string topic); }
+extension(IMqttClient client) { public IObservableAsync<MqttClientPublishResult> ObserveClearRetainedMessage(string topic); }
+extension(IMqttClient client) { public IObservable<IReadOnlyList<MqttApplicationMessage>> GetRetainedMessages(string topicFilter, in TimeSpan quietPeriod); }
+extension(IMqttClient client) { public IObservable<IReadOnlyList<MqttApplicationMessage>> GetRetainedMessages(string topicFilter, in TimeSpan quietPeriod, TimeProvider timeProvider); }
+extension(IMqttClient client) { public IObservableAsync<IReadOnlyList<MqttApplicationMessage>> ObserveGetRetainedMessages(string topicFilter, in TimeSpan quietPeriod); }
+extension(IMqttClient client) { public IObservableAsync<IReadOnlyList<MqttApplicationMessage>> ObserveGetRetainedMessages(string topicFilter, in TimeSpan quietPeriod, TimeProvider timeProvider); }
+extension(IObservable<IMqttClient> clients) { public IObservable<MqttClientPublishResult> ClearRetainedMessage(string topic); }
+extension(IObservable<IMqttClient> clients) { public IObservable<IReadOnlyList<MqttApplicationMessage>> GetRetainedMessages(string topicFilter, TimeSpan quietPeriod); }
+extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<MqttClientPublishResult> ClearRetainedMessage(string topic); }
+extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<IReadOnlyList<MqttApplicationMessage>> GetRetainedMessages(string topicFilter, TimeSpan quietPeriod); }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-subscriptionidentifierextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.SubscriptionIdentifierExtensions</code></summary>
+
+```text
+public static class SubscriptionIdentifierExtensions
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> messages) { public IObservable<MqttApplicationMessageReceivedEventArgs> WhereSubscriptionIdentifier(uint subscriptionIdentifier); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> messages) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WhereSubscriptionIdentifier(uint subscriptionIdentifier); }
 ```
 </details>
 
@@ -3876,9 +4640,44 @@ public List<string> RemovedSubscriptions { get; }
 <summary><code>MQTTnet.Rx.Client.SubscriptionsChangedEventArgs</code></summary>
 
 ```text
-public sealed class SubscriptionsChangedEventArgs( List<MqttClientSubscribeResult> subscribeResult, List<MqttClientUnsubscribeResult> unsubscribeResult) : EventArgs
-public List<MqttClientSubscribeResult> SubscribeResult { get; } = subscribeResult ?? throw new ArgumentNullException(nameof(subscribeResult));
-public List<MqttClientUnsubscribeResult> UnsubscribeResult { get; } = unsubscribeResult ?? throw new ArgumentNullException(nameof(unsubscribeResult));
+public sealed class SubscriptionsChangedEventArgs(List<MqttClientSubscribeResult> subscribeResult, List<MqttClientUnsubscribeResult> unsubscribeResult) : EventArgs
+public List<MqttClientSubscribeResult> SubscribeResult { get; }
+public List<MqttClientUnsubscribeResult> UnsubscribeResult { get; }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-topicaliasextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.TopicAliasExtensions</code></summary>
+
+```text
+public static class TopicAliasExtensions
+extension(IMqttClient client) { public IObservable<MqttClientPublishResult> PublishWithTopicAliases(IObservable<MqttApplicationMessage> messages, ushort topicAliasMaximum); }
+extension(IMqttClient client) { public IObservableAsync<MqttClientPublishResult> ObservePublishWithTopicAliases(IObservableAsync<MqttApplicationMessage> messages, ushort topicAliasMaximum); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> ResolveTopicAliases(); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> ResolveTopicAliases(); }
+```
+</details>
+
+<a id="api-mqttnet-rx-client-topicdiagnostics"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.TopicDiagnostics</code></summary>
+
+```text
+public static class TopicDiagnostics
+public static IReadOnlyList<TopicIssue> Find(ReceivedMqttMessage message);
+public static IReadOnlyList<TopicIssue> Find(ReceivedMqttMessage message, TopicDiagnosticsOptions options);
+```
+</details>
+
+<a id="api-mqttnet-rx-client-topicdiagnosticsoptions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.TopicDiagnosticsOptions</code></summary>
+
+```text
+public sealed record TopicDiagnosticsOptions
+public static TopicDiagnosticsOptions Default { get; }
+public bool IncludeConventions { get; init; }
 ```
 </details>
 
@@ -3888,22 +4687,37 @@ public List<MqttClientUnsubscribeResult> UnsubscribeResult { get; } = unsubscrib
 
 ```text
 public static class TopicFilterExtensions
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WhereTopicMatchesAny( params string[] topicFilters); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WhereTopicIsNotMatch( string topicFilter); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<( MqttApplicationMessageReceivedEventArgs Message, Dictionary<string, string> Values)> ExtractTopicValues(string topicPattern); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WhereTopicLevelCount( int levelCount); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WhereTopicMatchesAny(params string[] topicFilters); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WhereTopicIsNotMatch(string topicFilter); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<(MqttApplicationMessageReceivedEventArgs Message, Dictionary<string, string> Values)> ExtractTopicValues(string topicPattern); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WhereTopicLevelCount(int levelCount); }
 extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<string> SelectTopicLevel(int levelIndex); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<RxLinq.IGroupedObservable< string, MqttApplicationMessageReceivedEventArgs >> GroupByTopic(); }
-extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<RxLinq.IGroupedObservable< string, MqttApplicationMessageReceivedEventArgs >> GroupByTopicLevel(int levelIndex); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<RxLinq.IGroupedObservable<string, MqttApplicationMessageReceivedEventArgs>> GroupByTopic(); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<RxLinq.IGroupedObservable<string, MqttApplicationMessageReceivedEventArgs>> GroupByTopicLevel(int levelIndex); }
 ```
 </details>
 
-<a id="api-mqttnet-rx-client-memoryefficient-spanparser"></a>
+<a id="api-mqttnet-rx-client-topicissue"></a>
 <details>
-<summary><code>MQTTnet.Rx.Client.MemoryEfficient.SpanParser</code></summary>
+<summary><code>MQTTnet.Rx.Client.TopicIssue</code></summary>
 
 ```text
-public delegate T SpanParser<out T>(ReadOnlySpan<byte> data);
+public sealed record TopicIssue(DateTimeOffset Timestamp, string Topic, TopicIssueKind Kind, string Detail)
+```
+</details>
+
+<a id="api-mqttnet-rx-client-topicissuekind"></a>
+<details>
+<summary><code>MQTTnet.Rx.Client.TopicIssueKind</code></summary>
+
+```text
+public enum TopicIssueKind
+EmptyTopic = 0
+ContainsWildcard = 1
+ContainsWhitespace = 2
+LeadingSlash = 3
+ConsecutiveSlash = 4
+InvalidPayload = 5
 ```
 </details>
 
@@ -3916,14 +4730,47 @@ public delegate T SpanParser<out T>(ReadOnlySpan<byte> data);
 
 ```text
 public static class Create
-public static MqttServerFactory MqttFactory { get; private set; } = new();
-public static void NewMqttFactory(MqttServerFactory mqttFactory)
-public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServer( Func<MqttServerOptionsBuilder, MqttServerOptions> builder)
-public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> MqttServerSignal( Func<MqttServerOptionsBuilder, MqttServerOptions> builder)
-public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages( Func<MqttServerOptionsBuilder, MqttServerOptions> builder)
-public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages( Func<MqttServerOptionsBuilder, MqttServerOptions> builder, string? retainedMessageDirectory)
-public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessagesSignal( Func<MqttServerOptionsBuilder, MqttServerOptions> builder)
-public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessagesSignal( Func<MqttServerOptionsBuilder, MqttServerOptions> builder, string? retainedMessageDirectory)
+public static MqttServerFactory MqttFactory { get; }
+public static void NewMqttFactory(MqttServerFactory mqttFactory);
+public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServer(Func<MqttServerOptionsBuilder, MqttServerOptions> builder);
+public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServer(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, IMqttNetLogger logger);
+public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServer(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, IEnumerable<IMqttServerAdapter> serverAdapters);
+public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServer(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, IEnumerable<IMqttServerAdapter> serverAdapters, IMqttNetLogger logger);
+public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServer(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, MqttServerLifetimeOptions options);
+public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> MqttServerSignal(Func<MqttServerOptionsBuilder, MqttServerOptions> builder);
+public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> MqttServerSignal(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, IMqttNetLogger logger);
+public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> MqttServerSignal(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, IEnumerable<IMqttServerAdapter> serverAdapters);
+public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> MqttServerSignal(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, IEnumerable<IMqttServerAdapter> serverAdapters, IMqttNetLogger logger);
+public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> MqttServerSignal(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, MqttServerLifetimeOptions options);
+public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(Func<MqttServerOptionsBuilder, MqttServerOptions> builder);
+public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, string? retainedMessageDirectory);
+public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, IMqttNetLogger logger);
+public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, IMqttNetLogger logger, string? retainedMessageDirectory);
+public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, IEnumerable<IMqttServerAdapter> serverAdapters);
+public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, IEnumerable<IMqttServerAdapter> serverAdapters, string? retainedMessageDirectory);
+public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, IEnumerable<IMqttServerAdapter> serverAdapters, IMqttNetLogger logger);
+public static IObservable<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessages(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, IEnumerable<IMqttServerAdapter> serverAdapters, IMqttNetLogger logger, string? retainedMessageDirectory);
+public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessagesSignal(Func<MqttServerOptionsBuilder, MqttServerOptions> builder);
+public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessagesSignal(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, string? retainedMessageDirectory);
+public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessagesSignal(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, IMqttNetLogger logger);
+public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessagesSignal(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, IMqttNetLogger logger, string? retainedMessageDirectory);
+public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessagesSignal(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, IEnumerable<IMqttServerAdapter> serverAdapters);
+public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessagesSignal(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, IEnumerable<IMqttServerAdapter> serverAdapters, string? retainedMessageDirectory);
+public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessagesSignal(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, IEnumerable<IMqttServerAdapter> serverAdapters, IMqttNetLogger logger);
+public static IObservableAsync<(MqttServer Server, MqttServerSession Disposable)> MqttServerWithRetainedMessagesSignal(Func<MqttServerOptionsBuilder, MqttServerOptions> builder, IEnumerable<IMqttServerAdapter> serverAdapters, IMqttNetLogger logger, string? retainedMessageDirectory);
+```
+</details>
+
+<a id="api-mqttnet-rx-server-filemqttretainedmessagestore"></a>
+<details>
+<summary><code>MQTTnet.Rx.Server.FileMqttRetainedMessageStore</code></summary>
+
+```text
+public sealed class FileMqttRetainedMessageStore : IMqttRetainedMessageStore
+public FileMqttRetainedMessageStore(string path);
+public string FilePath { get; }
+public ValueTask<IReadOnlyList<MqttApplicationMessage>> LoadAsync(CancellationToken cancellationToken);
+public ValueTask SaveAsync(IReadOnlyList<MqttApplicationMessage> messages, CancellationToken cancellationToken);
 ```
 </details>
 
@@ -3946,6 +4793,33 @@ MqttApplicationMessage ToApplicationMessage();
 ```
 </details>
 
+<a id="api-mqttnet-rx-server-imqttretainedmessagestore"></a>
+<details>
+<summary><code>MQTTnet.Rx.Server.IMqttRetainedMessageStore</code></summary>
+
+```text
+public interface IMqttRetainedMessageStore
+ValueTask<IReadOnlyList<MqttApplicationMessage>> LoadAsync(CancellationToken cancellationToken);
+ValueTask SaveAsync(IReadOnlyList<MqttApplicationMessage> messages, CancellationToken cancellationToken);
+```
+</details>
+
+<a id="api-mqttnet-rx-server-mqttadvertisedcapabilities"></a>
+<details>
+<summary><code>MQTTnet.Rx.Server.MqttAdvertisedCapabilities</code></summary>
+
+```text
+public sealed record MqttAdvertisedCapabilities
+public ushort? ServerKeepAlive { get; init; }
+public ushort? ReceiveMaximum { get; init; }
+public uint? MaximumPacketSize { get; init; }
+public MqttQualityOfServiceLevel? MaximumQualityOfServiceLevel { get; init; }
+public ushort? TopicAliasMaximum { get; init; }
+public bool? RetainAvailable { get; init; }
+public string? ResponseInformation { get; init; }
+```
+</details>
+
 <a id="api-mqttnet-rx-server-mqttclientstatusextensions"></a>
 <details>
 <summary><code>MQTTnet.Rx.Server.MqttClientStatusExtensions</code></summary>
@@ -3957,6 +4831,8 @@ extension(MqttClientStatus client) { public IObservable<T> Property<T>(Func<Mqtt
 extension(MqttClientStatus client) { public IObservableAsync<T> ObserveProperty<T>(Func<MqttClientStatus, T> selector); }
 extension(MqttClientStatus client) { public IObservable<MqttClientStatusProperties> PropertySnapshots(); }
 extension(MqttClientStatus client) { public IObservableAsync<MqttClientStatusProperties> ObservePropertySnapshots(); }
+extension(MqttClientStatus client) { public IObservable<RxVoid> Disconnect(); }
+extension(MqttClientStatus client) { public IObservableAsync<RxVoid> ObserveDisconnect(); }
 extension(MqttClientStatus client) { public IObservable<RxVoid> Disconnect(MqttServerClientDisconnectOptions options); }
 extension(MqttClientStatus client) { public IObservable<RxVoid> Disconnect(Action<MqttServerClientDisconnectOptionsBuilder> configure); }
 extension(MqttClientStatus client) { public IObservableAsync<RxVoid> ObserveDisconnect(MqttServerClientDisconnectOptions options); }
@@ -3976,6 +4852,43 @@ public sealed record MqttClientStatusProperties(long BytesReceived, long BytesSe
 ```
 </details>
 
+<a id="api-mqttnet-rx-server-mqttexpiryevent"></a>
+<details>
+<summary><code>MQTTnet.Rx.Server.MqttExpiryEvent</code></summary>
+
+```text
+public sealed record MqttExpiryEvent(MqttExpiryKind Kind, string Name)
+```
+</details>
+
+<a id="api-mqttnet-rx-server-mqttexpirykind"></a>
+<details>
+<summary><code>MQTTnet.Rx.Server.MqttExpiryKind</code></summary>
+
+```text
+public enum MqttExpiryKind
+Session = 0
+RetainedMessage = 1
+```
+</details>
+
+<a id="api-mqttnet-rx-server-mqttrejectionextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Server.MqttRejectionExtensions</code></summary>
+
+```text
+public static class MqttRejectionExtensions
+extension(InterceptingPublishEventArgs eventArgs) { public void Reject(MqttPubAckReasonCode reasonCode); }
+extension(InterceptingPublishEventArgs eventArgs) { public void Reject(MqttPubAckReasonCode reasonCode, string? reasonString, bool closeConnection); }
+extension(InterceptingSubscriptionEventArgs eventArgs) { public void Reject(MqttSubscribeReasonCode reasonCode); }
+extension(InterceptingSubscriptionEventArgs eventArgs) { public void Reject(MqttSubscribeReasonCode reasonCode, string? reasonString, bool closeConnection); }
+extension(InterceptingUnsubscriptionEventArgs eventArgs) { public void Reject(MqttUnsubscribeReasonCode reasonCode); }
+extension(InterceptingUnsubscriptionEventArgs eventArgs) { public void Reject(MqttUnsubscribeReasonCode reasonCode, string? reasonString, bool closeConnection); }
+extension(ValidatingConnectionEventArgs eventArgs) { public void Reject(MqttConnectReasonCode reasonCode); }
+extension(ValidatingConnectionEventArgs eventArgs) { public void Reject(MqttConnectReasonCode reasonCode, string? reasonString); }
+```
+</details>
+
 <a id="api-mqttnet-rx-server-mqttretainedmessagemodel"></a>
 <details>
 <summary><code>MQTTnet.Rx.Server.MqttRetainedMessageModel</code></summary>
@@ -3984,14 +4897,39 @@ public sealed record MqttClientStatusProperties(long BytesReceived, long BytesSe
 public sealed class MqttRetainedMessageModel : IMqttRetainedMessageModel
 public string? ContentType { get; set; }
 public byte[]? CorrelationData { get; init; }
+public uint MessageExpiryInterval { get; set; }
 public byte[]? Payload { get; init; }
 public MqttPayloadFormatIndicator PayloadFormatIndicator { get; set; }
 public MqttQualityOfServiceLevel QualityOfServiceLevel { get; set; }
 public string? ResponseTopic { get; set; }
 public string? Topic { get; set; }
 public List<MqttUserProperty>? UserProperties { get; init; }
-public static MqttRetainedMessageModel Create(MqttApplicationMessage message)
-public MqttApplicationMessage ToApplicationMessage()
+public static MqttRetainedMessageModel Create(MqttApplicationMessage message);
+public MqttApplicationMessage ToApplicationMessage();
+```
+</details>
+
+<a id="api-mqttnet-rx-server-mqttservercapabilityextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Server.MqttServerCapabilityExtensions</code></summary>
+
+```text
+public static class MqttServerCapabilityExtensions
+extension(MqttServer server) { public IDisposable AdvertiseCapabilities(MqttAdvertisedCapabilities capabilities); }
+extension(MqttServer server) { public IObservable<InterceptingPacketEventArgs> ConnAckPackets(); }
+extension(MqttServer server) { public IObservableAsync<InterceptingPacketEventArgs> ObserveConnAckPackets(); }
+```
+</details>
+
+<a id="api-mqttnet-rx-server-mqttservercertificateprovider"></a>
+<details>
+<summary><code>MQTTnet.Rx.Server.MqttServerCertificateProvider</code></summary>
+
+```text
+public sealed class MqttServerCertificateProvider : ICertificateProvider
+public MqttServerCertificateProvider(X509Certificate2 certificate);
+public X509Certificate2 GetCertificate();
+public void Update(X509Certificate2 certificate);
 ```
 </details>
 
@@ -4006,6 +4944,29 @@ extension(MqttServer server) { public MqttServer WithServerSessionItem(object ke
 extension(MqttServer server) { public MqttServer WithoutServerSessionItem(object key); }
 extension(MqttServer server) { public MqttServer ClearServerSessionItems(); }
 extension(MqttServer server) { public MqttServer ConfigureServer(Action<MqttServer> configure); }
+```
+</details>
+
+<a id="api-mqttnet-rx-server-mqttserverendpointextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Server.MqttServerEndpointExtensions</code></summary>
+
+```text
+public static class MqttServerEndpointExtensions
+extension(MqttServerOptionsBuilder builder) { public MqttServerOptionsBuilder WithLoopbackEndpoint(int port); }
+```
+</details>
+
+<a id="api-mqttnet-rx-server-mqttserverexpiryextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Server.MqttServerExpiryExtensions</code></summary>
+
+```text
+public static class MqttServerExpiryExtensions
+extension(MqttServer server) { public IObservable<MqttExpiryEvent> EnforceExpiry(TimeSpan scanInterval); }
+extension(MqttServer server) { public IObservable<MqttExpiryEvent> EnforceExpiry(TimeSpan scanInterval, TimeProvider timeProvider); }
+extension(MqttServer server) { public IObservableAsync<MqttExpiryEvent> ObserveEnforceExpiry(TimeSpan scanInterval); }
+extension(MqttServer server) { public IObservableAsync<MqttExpiryEvent> ObserveEnforceExpiry(TimeSpan scanInterval, TimeProvider timeProvider); }
 ```
 </details>
 
@@ -4062,6 +5023,54 @@ extension(MqttServer server) { public IObservableAsync<ValidatingConnectionEvent
 ```
 </details>
 
+<a id="api-mqttnet-rx-server-mqttserverinjectionextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Server.MqttServerInjectionExtensions</code></summary>
+
+```text
+public static class MqttServerInjectionExtensions
+extension(MqttServer server) { public IObservable<RxVoid> InjectApplicationMessageOperation(string topic, string? payload); }
+extension(MqttServer server) { public IObservable<RxVoid> InjectApplicationMessageOperation(string topic, string? payload, MqttQualityOfServiceLevel qualityOfServiceLevel, bool retain); }
+extension(MqttServer server) { public IObservableAsync<RxVoid> ObserveInjectApplicationMessage(string topic, string? payload); }
+extension(MqttServer server) { public IObservableAsync<RxVoid> ObserveInjectApplicationMessage(string topic, string? payload, MqttQualityOfServiceLevel qualityOfServiceLevel, bool retain); }
+extension(MqttServer server) { public IObservable<RxVoid> InjectApplicationMessages(IObservable<MqttApplicationMessage> messages); }
+extension(MqttServer server) { public IObservable<RxVoid> InjectApplicationMessages(IObservable<InjectedMqttApplicationMessage> messages); }
+extension(MqttServer server) { public IObservableAsync<RxVoid> ObserveInjectApplicationMessages(IObservableAsync<MqttApplicationMessage> messages); }
+extension(MqttServer server) { public IObservableAsync<RxVoid> ObserveInjectApplicationMessages(IObservableAsync<InjectedMqttApplicationMessage> messages); }
+```
+</details>
+
+<a id="api-mqttnet-rx-server-mqttserverlifetimeoptions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Server.MqttServerLifetimeOptions</code></summary>
+
+```text
+public sealed record MqttServerLifetimeOptions
+public Func<MqttServer, IDisposable>? ConfigureBeforeStart { get; init; }
+public MqttServerStopOptions? StopOptions { get; init; }
+public IMqttRetainedMessageStore? RetainedMessageStore { get; init; }
+public IMqttNetLogger? Logger { get; init; }
+public IEnumerable<IMqttServerAdapter>? Adapters { get; init; }
+```
+</details>
+
+<a id="api-mqttnet-rx-server-mqttservermonitoringextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Server.MqttServerMonitoringExtensions</code></summary>
+
+```text
+public static class MqttServerMonitoringExtensions
+extension(MqttServer server) { public IObservable<IReadOnlyList<MqttClientStatusProperties>> ClientsChanges(); }
+extension(MqttServer server) { public IObservableAsync<IReadOnlyList<MqttClientStatusProperties>> ObserveClientsChanges(); }
+extension(MqttServer server) { public IObservable<IReadOnlyDictionary<string, IReadOnlyList<MqttTopicFilter>>> SubscriptionsChanges(); }
+extension(MqttServer server) { public IObservableAsync<IReadOnlyDictionary<string, IReadOnlyList<MqttTopicFilter>>> ObserveSubscriptionsChanges(); }
+extension(MqttServer server) { public IObservable<MqttServerStatistics> Statistics(TimeSpan interval); }
+extension(MqttServer server) { public IObservable<MqttServerStatistics> Statistics(TimeSpan interval, TimeProvider timeProvider); }
+extension(MqttServer server) { public IObservableAsync<MqttServerStatistics> ObserveStatistics(TimeSpan interval); }
+extension(MqttServer server) { public IObservableAsync<MqttServerStatistics> ObserveStatistics(TimeSpan interval, TimeProvider timeProvider); }
+```
+</details>
+
 <a id="api-mqttnet-rx-server-mqttserveroperationextensions"></a>
 <details>
 <summary><code>MQTTnet.Rx.Server.MqttServerOperationExtensions</code></summary>
@@ -4070,6 +5079,10 @@ extension(MqttServer server) { public IObservableAsync<ValidatingConnectionEvent
 public static class MqttServerOperationExtensions
 extension(MqttServer server) { public IObservable<RxVoid> DeleteRetainedMessages(); }
 extension(MqttServer server) { public IObservableAsync<RxVoid> ObserveDeleteRetainedMessages(); }
+extension(MqttServer server) { public IObservable<RxVoid> DisconnectClient(string clientId); }
+extension(MqttServer server) { public IObservable<RxVoid> DisconnectClient(string clientId, MqttDisconnectReasonCode reasonCode); }
+extension(MqttServer server) { public IObservableAsync<RxVoid> ObserveDisconnectClient(string clientId); }
+extension(MqttServer server) { public IObservableAsync<RxVoid> ObserveDisconnectClient(string clientId, MqttDisconnectReasonCode reasonCode); }
 extension(MqttServer server) { public IObservable<RxVoid> DisconnectClient(string clientId, MqttServerClientDisconnectOptions options); }
 extension(MqttServer server) { public IObservable<RxVoid> DisconnectClient(string clientId, Action<MqttServerClientDisconnectOptionsBuilder> configure); }
 extension(MqttServer server) { public IObservableAsync<RxVoid> ObserveDisconnectClient(string clientId, MqttServerClientDisconnectOptions options); }
@@ -4094,6 +5107,8 @@ extension(MqttServer server) { public IObservable<RxVoid> Stop(Action<MqttServer
 extension(MqttServer server) { public IObservableAsync<RxVoid> ObserveStop(); }
 extension(MqttServer server) { public IObservableAsync<RxVoid> ObserveStop(MqttServerStopOptions options); }
 extension(MqttServer server) { public IObservableAsync<RxVoid> ObserveStop(Action<MqttServerStopOptionsBuilder> configure); }
+extension(MqttServer server) { public IObservable<RxVoid> SubscribeClient(string clientId, string topic); }
+extension(MqttServer server) { public IObservableAsync<RxVoid> ObserveSubscribeClient(string clientId, string topic); }
 extension(MqttServer server) { public IObservable<RxVoid> SubscribeClient(string clientId, ICollection<MqttTopicFilter> topicFilters); }
 extension(MqttServer server) { public IObservable<RxVoid> SubscribeClient(string clientId, Action<MqttTopicFilterBuilder> configure); }
 extension(MqttServer server) { public IObservableAsync<RxVoid> ObserveSubscribeClient(string clientId, ICollection<MqttTopicFilter> topicFilters); }
@@ -4165,9 +5180,32 @@ extension(IObservableAsync<MqttServer> servers) { public IObservableAsync<MqttSe
 public sealed class MqttServerSession : IDisposable, IAsyncDisposable
 public bool IsDisposed { get; }
 public MqttServer Server { get; }
-public void Add(IDisposable resource)
-public void Dispose()
-public async ValueTask DisposeAsync()
+public void Add(IDisposable resource);
+public void Dispose();
+public ValueTask DisposeAsync();
+```
+</details>
+
+<a id="api-mqttnet-rx-server-mqttserverstatistics"></a>
+<details>
+<summary><code>MQTTnet.Rx.Server.MqttServerStatistics</code></summary>
+
+```text
+public sealed record MqttServerStatistics(bool IsStarted, int ClientCount, int SessionCount, int RetainedMessageCount, long BytesReceived, long BytesSent, long ReceivedPacketsCount, long SentPacketsCount, long ReceivedApplicationMessagesCount, long SentApplicationMessagesCount, long PendingApplicationMessagesCount)
+```
+</details>
+
+<a id="api-mqttnet-rx-server-mqttservertransportoptionsextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Server.MqttServerTransportOptionsExtensions</code></summary>
+
+```text
+public static class MqttServerTransportOptionsExtensions
+extension(MqttServerOptionsBuilder builder) { public MqttServerOptionsBuilder WithKeepAliveMonitorInterval(TimeSpan interval); }
+extension(MqttServerOptionsBuilder builder) { public MqttServerOptionsBuilder WithWriterBuffer(int initialSize, int maximumSize); }
+extension(MqttServerOptionsBuilder builder) { public MqttServerOptionsBuilder WithNoDelay(bool isEnabled); }
+extension(MqttServerOptionsBuilder builder) { public MqttServerOptionsBuilder WithLinger(LingerOption linger); }
+extension(MqttServerOptionsBuilder builder) { [UnsupportedOSPlatform] [UnsupportedOSPlatform] public MqttServerOptionsBuilder WithCipherSuites(params TlsCipherSuite[] cipherSuites); }
 ```
 </details>
 
@@ -4214,6 +5252,17 @@ public sealed record MqttSessionStatusProperties(DateTimeOffset CreatedTimestamp
 ```
 </details>
 
+<a id="api-mqttnet-rx-server-mqttuserpropertiesjsonconverter"></a>
+<details>
+<summary><code>MQTTnet.Rx.Server.MqttUserPropertiesJsonConverter</code></summary>
+
+```text
+public sealed class MqttUserPropertiesJsonConverter : JsonConverter<List<MqttUserProperty>>
+public override List<MqttUserProperty> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options);
+public override void Write(Utf8JsonWriter writer, List<MqttUserProperty> value, JsonSerializerOptions options);
+```
+</details>
+
 <a id="api-mqttnet-rx-server-validatingconnectionoperationextensions"></a>
 <details>
 <summary><code>MQTTnet.Rx.Server.ValidatingConnectionOperationExtensions</code></summary>
@@ -4222,6 +5271,8 @@ public sealed record MqttSessionStatusProperties(DateTimeOffset CreatedTimestamp
 public static class ValidatingConnectionOperationExtensions
 extension(ValidatingConnectionEventArgs eventArgs) { public IObservable<ExchangeEnhancedAuthenticationResult> ExchangeEnhancedAuthentication(ExchangeEnhancedAuthenticationOptions options); }
 extension(ValidatingConnectionEventArgs eventArgs) { public IObservableAsync<ExchangeEnhancedAuthenticationResult> ObserveExchangeEnhancedAuthentication(ExchangeEnhancedAuthenticationOptions options); }
+extension(ValidatingConnectionEventArgs eventArgs) { public IObservable<ExchangeEnhancedAuthenticationResult> ExchangeEnhancedAuthentication(Action<ExchangeEnhancedAuthenticationOptionsFactory> configure); }
+extension(ValidatingConnectionEventArgs eventArgs) { public IObservableAsync<ExchangeEnhancedAuthenticationResult> ObserveExchangeEnhancedAuthentication(Action<ExchangeEnhancedAuthenticationOptionsFactory> configure); }
 ```
 </details>
 
@@ -4235,8 +5286,11 @@ extension(ValidatingConnectionEventArgs eventArgs) { public IObservableAsync<Exc
 ```text
 public static class MqttAspNetCoreHostingExtensions
 extension(IApplicationBuilder app) { public IApplicationBuilder ConfigureMqttServer(Action<MqttServer> configure); }
+extension(IApplicationBuilder app) { public IApplicationBuilder AttachToMqttServer(Func<MqttServer, IDisposable> attach); }
 extension(IConnectionBuilder builder) { public IConnectionBuilder UseMqttConnectionHandler(); }
 extension(IEndpointRouteBuilder endpoints) { public IEndpointRouteBuilder MapMqttEndpoint(string pattern); }
+extension(IEndpointRouteBuilder endpoints) { public ConnectionEndpointRouteBuilder MapMqttEndpoint(string pattern, Action<HttpConnectionDispatcherOptions> configure); }
+extension(IEndpointRouteBuilder endpoints) { public IEndpointConventionBuilder MapMqttWebSocket(string pattern); }
 ```
 </details>
 
@@ -4274,6 +5328,8 @@ extension(MqttConnectionContext connection) { public IObservable<RxVoid> Disconn
 extension(MqttConnectionContext connection) { public IObservableAsync<RxVoid> DisconnectSignal(); }
 extension(MqttConnectionContext connection) { public IObservable<MqttPacket> ReceivePacket(); }
 extension(MqttConnectionContext connection) { public IObservableAsync<MqttPacket> ReceivePacketSignal(); }
+extension(MqttConnectionContext connection) { public IObservable<MqttPacket> ReceivePackets(); }
+extension(MqttConnectionContext connection) { public IObservableAsync<MqttPacket> ObserveReceivePackets(); }
 extension(MqttConnectionContext connection) { public IObservable<RxVoid> SendPacket(MqttPacket packet); }
 extension(MqttConnectionContext connection) { public IObservableAsync<RxVoid> SendPacketSignal(MqttPacket packet); }
 ```
@@ -4284,14 +5340,7 @@ extension(MqttConnectionContext connection) { public IObservableAsync<RxVoid> Se
 <summary><code>MQTTnet.Rx.AspNetCore.MqttConnectionProperties</code></summary>
 
 ```text
-public sealed record MqttConnectionProperties( long BytesReceived, long BytesSent, X509Certificate2? ClientCertificate, bool IsSecureConnection, EndPoint? LocalEndPoint, EndPoint? RemoteEndPoint, MqttPacketFormatterAdapter PacketFormatterAdapter)
-public long BytesReceived { get; init; }
-public long BytesSent { get; init; }
-public X509Certificate2? ClientCertificate { get; init; }
-public bool IsSecureConnection { get; init; }
-public EndPoint? LocalEndPoint { get; init; }
-public EndPoint? RemoteEndPoint { get; init; }
-public MqttPacketFormatterAdapter PacketFormatterAdapter { get; init; }
+public sealed record MqttConnectionProperties(long BytesReceived, long BytesSent, X509Certificate2? ClientCertificate, bool IsSecureConnection, EndPoint? LocalEndPoint, EndPoint? RemoteEndPoint, MqttPacketFormatterAdapter PacketFormatterAdapter)
 ```
 </details>
 
@@ -4309,8 +5358,277 @@ extension(MqttHostedServer server) { public IObservableAsync<bool> ObserveIsStar
 ```
 </details>
 
-<a id="industrial-package-api"></a>
+<a id="api-mqttnet-rx-aspnetcore-mqttkestrelextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.AspNetCore.MqttKestrelExtensions</code></summary>
+
+```text
+public static class MqttKestrelExtensions
+extension(KestrelServerOptions options) { public KestrelServerOptions ListenMqtt(int port); }
+extension(KestrelServerOptions options) { public KestrelServerOptions ListenMqtt(IPEndPoint endPoint); }
+extension(KestrelServerOptions options) { public KestrelServerOptions ListenMqttTls(int port, Action<HttpsConnectionAdapterOptions> configure); }
+extension(KestrelServerOptions options) { public KestrelServerOptions ListenMqttTls(IPEndPoint endPoint, Action<HttpsConnectionAdapterOptions> configure); }
+```
+</details>
+
+<a id="api-mqttnet-rx-aspnetcore-mqttwebsocketserveradapterextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.AspNetCore.MqttWebSocketServerAdapterExtensions</code></summary>
+
+```text
+public static class MqttWebSocketServerAdapterExtensions
+extension(MqttWebSocketServerAdapter adapter) { public IObservable<RxVoid> RunConnection(WebSocket webSocket, HttpContext httpContext); }
+extension(MqttWebSocketServerAdapter adapter) { public IObservableAsync<RxVoid> ObserveRunConnection(WebSocket webSocket, HttpContext httpContext); }
+```
+</details>
+
+<a id="mqttnetrxextensionsrpc-api"></a>
+### `MQTTnet.Rx.Extensions.Rpc`
+
+<a id="api-mqttnet-rx-extensions-rpc-mqttrpchandledrequest"></a>
+<details>
+<summary><code>MQTTnet.Rx.Extensions.Rpc.MqttRpcHandledRequest</code></summary>
+
+```text
+public sealed record MqttRpcHandledRequest(MqttRpcRequest Request, Exception? Failure)
+```
+</details>
+
+<a id="api-mqttnet-rx-extensions-rpc-mqttrpcreactiveextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Extensions.Rpc.MqttRpcReactiveExtensions</code></summary>
+
+```text
+public static class MqttRpcReactiveExtensions
+extension(IMqttClient mqttClient) { public IMqttRpcClient CreateRpcClient(); }
+extension(IMqttClient mqttClient) { public IMqttRpcClient CreateRpcClient(Action<MqttRpcClientOptionsBuilder> configure); }
+extension(IMqttRpcClient client) { public IObservable<byte[]> Execute(TimeSpan timeout, string methodName, byte[] payload); }
+extension(IMqttRpcClient client) { public IObservable<byte[]> Execute(TimeSpan timeout, string methodName, byte[] payload, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IMqttRpcClient client) { public IObservable<byte[]> Execute(TimeSpan timeout, string methodName, byte[] payload, MqttQualityOfServiceLevel qualityOfServiceLevel, IDictionary<string, object> parameters); }
+extension(IMqttRpcClient client) { public IObservable<byte[]> Execute(TimeSpan timeout, string methodName, string payload); }
+extension(IMqttRpcClient client) { public IObservable<byte[]> Execute(TimeSpan timeout, string methodName, string payload, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IMqttRpcClient client) { public IObservable<byte[]> Execute(TimeSpan timeout, string methodName, string payload, MqttQualityOfServiceLevel qualityOfServiceLevel, IDictionary<string, object> parameters); }
+extension(IMqttRpcClient client) { public IObservableAsync<byte[]> ObserveExecute(string methodName, byte[] payload); }
+extension(IMqttRpcClient client) { public IObservableAsync<byte[]> ObserveExecute(string methodName, byte[] payload, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IMqttRpcClient client) { public IObservableAsync<byte[]> ObserveExecute(string methodName, byte[] payload, MqttQualityOfServiceLevel qualityOfServiceLevel, IDictionary<string, object> parameters); }
+extension(IMqttRpcClient client) { public IObservableAsync<byte[]> ObserveExecute(string methodName, string payload); }
+extension(IMqttRpcClient client) { public IObservableAsync<byte[]> ObserveExecute(string methodName, string payload, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IMqttRpcClient client) { public IObservableAsync<byte[]> ObserveExecute(string methodName, string payload, MqttQualityOfServiceLevel qualityOfServiceLevel, IDictionary<string, object> parameters); }
+extension(IMqttRpcClient client) { public IObservable<string> ExecuteString(TimeSpan timeout, string methodName, string payload); }
+extension(IMqttRpcClient client) { public IObservable<string> ExecuteString(TimeSpan timeout, string methodName, string payload, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IMqttRpcClient client) { public IObservable<string> ExecuteString(TimeSpan timeout, string methodName, string payload, MqttQualityOfServiceLevel qualityOfServiceLevel, IDictionary<string, object> parameters); }
+extension(IMqttRpcClient client) { public IObservableAsync<string> ObserveExecuteString(string methodName, string payload); }
+extension(IMqttRpcClient client) { public IObservableAsync<string> ObserveExecuteString(string methodName, string payload, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IMqttRpcClient client) { public IObservableAsync<string> ObserveExecuteString(string methodName, string payload, MqttQualityOfServiceLevel qualityOfServiceLevel, IDictionary<string, object> parameters); }
+extension(MqttRpcClientOptionsBuilder builder) { public MqttRpcClientOptionsBuilder UseTopicGenerationStrategy(IMqttRpcClientTopicGenerationStrategy strategy); }
+public static IDictionary<string, object> EmptyParameters();
+```
+</details>
+
+<a id="api-mqttnet-rx-extensions-rpc-mqttrpcrequest"></a>
+<details>
+<summary><code>MQTTnet.Rx.Extensions.Rpc.MqttRpcRequest</code></summary>
+
+```text
+public sealed record MqttRpcRequest(string MethodName, byte[] Payload, string ResponseTopic, byte[]? CorrelationData)
+```
+</details>
+
+<a id="api-mqttnet-rx-extensions-rpc-mqttrpcresponderextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Extensions.Rpc.MqttRpcResponderExtensions</code></summary>
+
+```text
+public static class MqttRpcResponderExtensions
+extension(IMqttClient client) { public IObservable<MqttRpcHandledRequest> HandleRpc(string methodName, Func<MqttRpcRequest, CancellationToken, ValueTask<byte[]>> handler); }
+extension(IMqttClient client) { public IObservable<MqttRpcHandledRequest> HandleRpc(string methodName, Func<MqttRpcRequest, CancellationToken, ValueTask<byte[]>> handler, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IMqttClient client) { public IObservableAsync<MqttRpcHandledRequest> ObserveHandleRpc(string methodName, Func<MqttRpcRequest, CancellationToken, ValueTask<byte[]>> handler); }
+extension(IMqttClient client) { public IObservableAsync<MqttRpcHandledRequest> ObserveHandleRpc(string methodName, Func<MqttRpcRequest, CancellationToken, ValueTask<byte[]>> handler, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+```
+</details>
+
+<a id="api-mqttnet-rx-extensions-rpc-mqttrpcsequenceextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Extensions.Rpc.MqttRpcSequenceExtensions</code></summary>
+
+```text
+public static class MqttRpcSequenceExtensions
+extension(IObservable<IMqttClient> clients) { public IObservable<byte[]> ExecuteRpc(TimeSpan timeout, string methodName, byte[] payload); }
+extension(IObservable<IMqttClient> clients) { public IObservable<byte[]> ExecuteRpc(TimeSpan timeout, string methodName, byte[] payload, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<byte[]> ExecuteRpc(TimeSpan timeout, string methodName, byte[] payload); }
+extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<byte[]> ExecuteRpc(TimeSpan timeout, string methodName, byte[] payload, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+```
+</details>
+
+<a id="api-mqttnet-rx-extensions-rpc-mqttrpctimeoutextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Extensions.Rpc.MqttRpcTimeoutExtensions</code></summary>
+
+```text
+public static class MqttRpcTimeoutExtensions
+extension(IMqttRpcClient client) { public IObservableAsync<byte[]> ObserveExecute(TimeSpan timeout, string methodName, byte[] payload); }
+extension(IMqttRpcClient client) { public IObservableAsync<byte[]> ObserveExecute(TimeSpan timeout, string methodName, byte[] payload, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IMqttRpcClient client) { public IObservableAsync<byte[]> ObserveExecute(TimeSpan timeout, string methodName, byte[] payload, MqttQualityOfServiceLevel qualityOfServiceLevel, IDictionary<string, object> parameters); }
+extension(IMqttRpcClient client) { public IObservableAsync<byte[]> ObserveExecute(TimeSpan timeout, string methodName, string payload); }
+extension(IMqttRpcClient client) { public IObservableAsync<byte[]> ObserveExecute(TimeSpan timeout, string methodName, string payload, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IMqttRpcClient client) { public IObservableAsync<byte[]> ObserveExecute(TimeSpan timeout, string methodName, string payload, MqttQualityOfServiceLevel qualityOfServiceLevel, IDictionary<string, object> parameters); }
+extension(IMqttRpcClient client) { public IObservableAsync<string> ObserveExecuteString(TimeSpan timeout, string methodName, string payload); }
+extension(IMqttRpcClient client) { public IObservableAsync<string> ObserveExecuteString(TimeSpan timeout, string methodName, string payload, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IMqttRpcClient client) { public IObservableAsync<string> ObserveExecuteString(TimeSpan timeout, string methodName, string payload, MqttQualityOfServiceLevel qualityOfServiceLevel, IDictionary<string, object> parameters); }
+```
+</details>
+
+<a id="mqttnetrxextensionstopictemplate-api"></a>
+### `MQTTnet.Rx.Extensions.TopicTemplate`
+
+<a id="api-mqttnet-rx-extensions-topictemplate-mqtttopictemplatemessage"></a>
+<details>
+<summary><code>MQTTnet.Rx.Extensions.TopicTemplate.MqttTopicTemplateMessage</code></summary>
+
+```text
+public sealed record MqttTopicTemplateMessage(MqttApplicationMessage Message, IReadOnlyDictionary<string, string> Parameters)
+```
+</details>
+
+<a id="api-mqttnet-rx-extensions-topictemplate-mqtttopictemplatemessageextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Extensions.TopicTemplate.MqttTopicTemplateMessageExtensions</code></summary>
+
+```text
+public static class MqttTopicTemplateMessageExtensions
+extension(IMqttClient client) { public IObservable<MqttTopicTemplateMessage> TopicTemplateMessages(MqttTopicTemplate topicTemplate); }
+extension(IMqttClient client) { public IObservable<MqttTopicTemplateMessage> TopicTemplateMessages(MqttTopicTemplate topicTemplate, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IMqttClient client) { public IObservable<MqttTopicTemplateMessage> TopicTemplateMessages(MqttTopicTemplate topicTemplate, MqttQualityOfServiceLevel qualityOfServiceLevel, bool subtree); }
+extension(IMqttClient client) { public IObservableAsync<MqttTopicTemplateMessage> ObserveTopicTemplateMessages(MqttTopicTemplate topicTemplate); }
+extension(IMqttClient client) { public IObservableAsync<MqttTopicTemplateMessage> ObserveTopicTemplateMessages(MqttTopicTemplate topicTemplate, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IMqttClient client) { public IObservableAsync<MqttTopicTemplateMessage> ObserveTopicTemplateMessages(MqttTopicTemplate topicTemplate, MqttQualityOfServiceLevel qualityOfServiceLevel, bool subtree); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttTopicTemplateMessage> SelectTopicTemplateMessages(MqttTopicTemplate topicTemplate); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttTopicTemplateMessage> SelectTopicTemplateMessages(MqttTopicTemplate topicTemplate, bool subtree); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<IReadOnlyDictionary<string, string>> SelectTopicTemplateParameters(MqttTopicTemplate topicTemplate, bool subtree); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttTopicTemplateMessage> SelectTopicTemplateMessages(MqttTopicTemplate topicTemplate); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttTopicTemplateMessage> SelectTopicTemplateMessages(MqttTopicTemplate topicTemplate, bool subtree); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<IReadOnlyDictionary<string, string>> SelectTopicTemplateParameters(MqttTopicTemplate topicTemplate, bool subtree); }
+```
+</details>
+
+<a id="api-mqttnet-rx-extensions-topictemplate-mqtttopictemplatereactiveextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Extensions.TopicTemplate.MqttTopicTemplateReactiveExtensions</code></summary>
+
+```text
+public static class MqttTopicTemplateReactiveExtensions
+extension(IMqttClient client) { public IObservable<MqttClientSubscribeResult> SubscribeTopicTemplate(MqttTopicTemplate topicTemplate); }
+extension(IMqttClient client) { public IObservable<MqttClientSubscribeResult> SubscribeTopicTemplate(MqttTopicTemplate topicTemplate, MqttQualityOfServiceLevel qualityOfServiceLevel, bool noLocal, bool retainAsPublished, MqttRetainHandling retainHandling, bool subscribeTreeRoot); }
+extension(IMqttClient client) { public IObservableAsync<MqttClientSubscribeResult> ObserveSubscribeTopicTemplate(MqttTopicTemplate topicTemplate); }
+extension(IMqttClient client) { public IObservableAsync<MqttClientSubscribeResult> ObserveSubscribeTopicTemplate(MqttTopicTemplate topicTemplate, MqttQualityOfServiceLevel qualityOfServiceLevel, bool noLocal, bool retainAsPublished, MqttRetainHandling retainHandling, bool subscribeTreeRoot); }
+extension(IMqttClient client) { public IObservable<MqttClientPublishResult> PublishTopicTemplate(MqttTopicTemplate topicTemplate); }
+extension(IMqttClient client) { public IObservable<MqttClientPublishResult> PublishTopicTemplate(MqttTopicTemplate topicTemplate, Action<MqttApplicationMessageBuilder> configure); }
+extension(IMqttClient client) { public IObservableAsync<MqttClientPublishResult> ObservePublishTopicTemplate(MqttTopicTemplate topicTemplate); }
+extension(IMqttClient client) { public IObservableAsync<MqttClientPublishResult> ObservePublishTopicTemplate(MqttTopicTemplate topicTemplate, Action<MqttApplicationMessageBuilder> configure); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WhereTopicTemplate(MqttTopicTemplate topicTemplate); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<MqttApplicationMessageReceivedEventArgs> WhereTopicTemplate(MqttTopicTemplate topicTemplate, bool subtree); }
+extension(IObservable<MqttApplicationMessageReceivedEventArgs> source) { public IObservable<IReadOnlyDictionary<string, string>> SelectTopicTemplateParameters(MqttTopicTemplate topicTemplate); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WhereTopicTemplate(MqttTopicTemplate topicTemplate); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<MqttApplicationMessageReceivedEventArgs> WhereTopicTemplate(MqttTopicTemplate topicTemplate, bool subtree); }
+extension(IObservableAsync<MqttApplicationMessageReceivedEventArgs> source) { public IObservableAsync<IReadOnlyDictionary<string, string>> SelectTopicTemplateParameters(MqttTopicTemplate topicTemplate); }
+extension(MqttApplicationMessage request) { public MqttApplicationMessage BuildResponseMessage(); }
+extension(MqttApplicationMessage request) { public MqttApplicationMessage BuildResponseMessage(Action<MqttApplicationMessageBuilder> configure); }
+extension(MqttTopicTemplate topicTemplate) { public MqttClientSubscribeOptions BuildSubscribeOptions(); }
+extension(MqttTopicTemplate topicTemplate) { public MqttClientSubscribeOptions BuildSubscribeOptions(MqttQualityOfServiceLevel qualityOfServiceLevel, bool noLocal, bool retainAsPublished, MqttRetainHandling retainHandling, bool subscribeTreeRoot); }
+extension(MqttTopicTemplate topicTemplate) { public MqttApplicationMessage BuildApplicationMessage(); }
+extension(MqttTopicTemplate topicTemplate) { public MqttApplicationMessage BuildApplicationMessage(Action<MqttApplicationMessageBuilder> configure); }
+extension(string template) { public MqttTopicTemplate TopicTemplate(); }
+```
+</details>
+
+<a id="api-mqttnet-rx-extensions-topictemplate-mqtttopictemplatesequenceextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Extensions.TopicTemplate.MqttTopicTemplateSequenceExtensions</code></summary>
+
+```text
+public static class MqttTopicTemplateSequenceExtensions
+extension(IObservable<IMqttClient> clients) { public IObservable<MqttClientSubscribeResult> SubscribeTopicTemplate(MqttTopicTemplate topicTemplate, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IObservable<IMqttClient> clients) { public IObservable<MqttClientPublishResult> PublishTopicTemplate(MqttTopicTemplate topicTemplate, Action<MqttApplicationMessageBuilder> configure); }
+extension(IObservable<IMqttClient> clients) { public IObservable<MqttTopicTemplateMessage> TopicTemplateMessages(MqttTopicTemplate topicTemplate, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<MqttClientSubscribeResult> SubscribeTopicTemplate(MqttTopicTemplate topicTemplate, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<MqttClientPublishResult> PublishTopicTemplate(MqttTopicTemplate topicTemplate, Action<MqttApplicationMessageBuilder> configure); }
+extension(IObservableAsync<IMqttClient> clients) { public IObservableAsync<MqttTopicTemplateMessage> TopicTemplateMessages(MqttTopicTemplate topicTemplate, MqttQualityOfServiceLevel qualityOfServiceLevel); }
+```
+</details>
+
+<a id="api-mqttnet-rx-extensions-topictemplate-mqtttopictemplatesubscriptionextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Extensions.TopicTemplate.MqttTopicTemplateSubscriptionExtensions</code></summary>
+
+```text
+public static class MqttTopicTemplateSubscriptionExtensions
+extension(IMqttClient client) { public IObservable<MqttClientUnsubscribeResult> UnsubscribeTopicTemplate(MqttTopicTemplate topicTemplate); }
+extension(IMqttClient client) { public IObservable<MqttClientUnsubscribeResult> UnsubscribeTopicTemplate(MqttTopicTemplate topicTemplate, bool subscribeTreeRoot); }
+extension(IMqttClient client) { public IObservable<MqttClientSubscribeResult> SubscribeTopicTemplates(IEnumerable<MqttTopicTemplate> topicTemplates); }
+extension(IMqttClient client) { public IObservable<MqttClientSubscribeResult> SubscribeTopicTemplates(IEnumerable<MqttTopicTemplate> topicTemplates, Action<MqttTopicFilterBuilder> configure); }
+extension(IMqttClient client) { public IObservableAsync<MqttClientUnsubscribeResult> ObserveUnsubscribeTopicTemplate(MqttTopicTemplate topicTemplate); }
+extension(IMqttClient client) { public IObservableAsync<MqttClientUnsubscribeResult> ObserveUnsubscribeTopicTemplate(MqttTopicTemplate topicTemplate, bool subscribeTreeRoot); }
+extension(IMqttClient client) { public IObservableAsync<MqttClientSubscribeResult> ObserveSubscribeTopicTemplates(IEnumerable<MqttTopicTemplate> topicTemplates); }
+extension(IMqttClient client) { public IObservableAsync<MqttClientSubscribeResult> ObserveSubscribeTopicTemplates(IEnumerable<MqttTopicTemplate> topicTemplates, Action<MqttTopicFilterBuilder> configure); }
+```
+</details>
+
+<a id="mqttnetrxabplc-api"></a>
 ### `MQTTnet.Rx.ABPlc`
+
+<a id="api-mqttnet-rx-abplc-abplcbulkmqttextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.ABPlc.ABPlcBulkMqttExtensions</code></summary>
+
+```text
+public static class ABPlcBulkMqttExtensions
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishABPlcTags(string topic, IABPlcRx plc, params string[] variables); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishABPlcTags(string topic, IABPlcRx plc, Func<IReadOnlyDictionary<string, object?>, string> payloadFormatter, params string[] variables); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeABPlcTags(string topic, IABPlcRx plc, Func<string, IReadOnlyDictionary<string, object?>> payloadParser); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeABPlcTags(string topic, IABPlcRx plc, Func<string, IReadOnlyDictionary<string, object?>> payloadParser, Action<Exception>? onError); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishABLogicalTag(string topic, ABLogicalTagClient logicalTags, string tagName); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishABLogicalTag(string topic, ABLogicalTagClient logicalTags, string tagName, Func<LogicalTagValue, string> payloadFormatter); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeABLogicalTags(string topic, ABLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeABLogicalTags(string topic, ABLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishABPlcTags(string topic, IABPlcRx plc, params string[] variables); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishABPlcTags(string topic, IABPlcRx plc, Func<IReadOnlyDictionary<string, object?>, string> payloadFormatter, params string[] variables); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeABPlcTags(string topic, IABPlcRx plc, Func<string, IReadOnlyDictionary<string, object?>> payloadParser); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeABPlcTags(string topic, IABPlcRx plc, Func<string, IReadOnlyDictionary<string, object?>> payloadParser, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishABLogicalTag(string topic, ABLogicalTagClient logicalTags, string tagName); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishABLogicalTag(string topic, ABLogicalTagClient logicalTags, string tagName, Func<LogicalTagValue, string> payloadFormatter); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeABLogicalTags(string topic, ABLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeABLogicalTags(string topic, ABLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, Action<Exception>? onError); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishABPlcTags(string topic, IABPlcRx plc, params string[] variables); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishABPlcTags(string topic, IABPlcRx plc, Func<IReadOnlyDictionary<string, object?>, string> payloadFormatter, params string[] variables); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeABPlcTags(string topic, IABPlcRx plc, Func<string, IReadOnlyDictionary<string, object?>> payloadParser); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeABPlcTags(string topic, IABPlcRx plc, Func<string, IReadOnlyDictionary<string, object?>> payloadParser, Action<Exception>? onError); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishABLogicalTag(string topic, ABLogicalTagClient logicalTags, string tagName); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishABLogicalTag(string topic, ABLogicalTagClient logicalTags, string tagName, Func<LogicalTagValue, string> payloadFormatter); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeABLogicalTags(string topic, ABLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeABLogicalTags(string topic, ABLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, Action<Exception>? onError); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishABPlcTags(string topic, IABPlcRx plc, params string[] variables); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishABPlcTags(string topic, IABPlcRx plc, Func<IReadOnlyDictionary<string, object?>, string> payloadFormatter, params string[] variables); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeABPlcTags(string topic, IABPlcRx plc, Func<string, IReadOnlyDictionary<string, object?>> payloadParser); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeABPlcTags(string topic, IABPlcRx plc, Func<string, IReadOnlyDictionary<string, object?>> payloadParser, Action<Exception>? onError); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishABLogicalTag(string topic, ABLogicalTagClient logicalTags, string tagName); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishABLogicalTag(string topic, ABLogicalTagClient logicalTags, string tagName, Func<LogicalTagValue, string> payloadFormatter); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeABLogicalTags(string topic, ABLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeABLogicalTags(string topic, ABLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, Action<Exception>? onError); }
+```
+</details>
+
+<a id="api-mqttnet-rx-abplc-applicationmessagebridgeextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.ABPlc.ApplicationMessageBridgeExtensions</code></summary>
+
+```text
+public static class ApplicationMessageBridgeExtensions
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishABPlcTag<T>(string tag, IABPlcRx plc, Func<T?, MqttApplicationMessage> messageFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishABPlcTag<T>(string tag, IABPlcRx plc, Func<T?, MqttApplicationMessage> messageFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishABPlcTag<T>(string tag, IABPlcRx plc, Func<T?, MqttApplicationMessage> messageFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishABPlcTag<T>(string tag, IABPlcRx plc, Func<T?, MqttApplicationMessage> messageFactory); }
+```
+</details>
 
 <a id="api-mqttnet-rx-abplc-create"></a>
 <details>
@@ -4318,10 +5636,10 @@ extension(MqttHostedServer server) { public IObservableAsync<bool> ObserveIsStar
 
 ```text
 public static class Create
-public static IObservable<MqttClientPublishResult> PublishABPlcTag<T>( IObservable<IMqttClient> client, string topic, string plcVariable, IABPlcRx plc, params T[] typeWitness)
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishABPlcTag<T>( IObservable<IResilientMqttClient> client, string topic, string plcVariable, IABPlcRx plc, params T[] typeWitness)
-public static IDisposable SubscribeABPlcTag<T>( IObservable<IMqttClient> client, string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory)
-public static IDisposable SubscribeABPlcTag<T>( IObservable<IResilientMqttClient> client, string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory)
+public static IObservable<MqttClientPublishResult> PublishABPlcTag<T>(IObservable<IMqttClient> client, string topic, string plcVariable, IABPlcRx plc, params T[] typeWitness);
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishABPlcTag<T>(IObservable<IResilientMqttClient> client, string topic, string plcVariable, IABPlcRx plc, params T[] typeWitness);
+public static IDisposable SubscribeABPlcTag<T>(IObservable<IMqttClient> client, string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory);
+public static IDisposable SubscribeABPlcTag<T>(IObservable<IResilientMqttClient> client, string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory);
 ```
 </details>
 
@@ -4331,10 +5649,12 @@ public static IDisposable SubscribeABPlcTag<T>( IObservable<IResilientMqttClient
 
 ```text
 public static class CreateExtensions
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishABPlcTag<T>( string topic, string plcVariable, IABPlcRx plc, params T[] typeWitness); }
-extension(IObservable<IMqttClient> client) { public IDisposable SubscribeABPlcTag<T>( string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishABPlcTag<T>( string topic, string plcVariable, IABPlcRx plc, params T[] typeWitness); }
-extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeABPlcTag<T>( string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishABPlcTag<T>(string topic, string plcVariable, IABPlcRx plc, params T[] typeWitness); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeABPlcTag<T>(string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeABPlcTag<T>(string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishABPlcTag<T>(string topic, string plcVariable, IABPlcRx plc, params T[] typeWitness); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeABPlcTag<T>(string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeABPlcTag<T>(string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory, Action<Exception>? onError); }
 ```
 </details>
 
@@ -4344,10 +5664,12 @@ extension(IObservable<IResilientMqttClient> client) { public IDisposable Subscri
 
 ```text
 public static class ObservableAsyncCreateExtensionMixins
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishABPlcTag<T>( string topic, string plcVariable, IABPlcRx plc, params T[] typeWitness); }
-extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeABPlcTag<T>( string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishABPlcTag<T>( string topic, string plcVariable, IABPlcRx plc, params T[] typeWitness); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeABPlcTag<T>( string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishABPlcTag<T>(string topic, string plcVariable, IABPlcRx plc, params T[] typeWitness); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeABPlcTag<T>(string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeABPlcTag<T>(string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishABPlcTag<T>(string topic, string plcVariable, IABPlcRx plc, params T[] typeWitness); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeABPlcTag<T>(string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeABPlcTag<T>(string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory, Action<Exception>? onError); }
 ```
 </details>
 
@@ -4357,14 +5679,49 @@ extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable Su
 
 ```text
 public static class ObservableAsyncCreateExtensions
-public static IObservableAsync<MqttClientPublishResult> PublishABPlcTag<T>( IObservableAsync<IMqttClient> client, string topic, string plcVariable, IABPlcRx plc, params T[] typeWitness)
-public static IObservableAsync<ApplicationMessageProcessedEventArgs> PublishABPlcTag<T>( IObservableAsync<IResilientMqttClient> client, string topic, string plcVariable, IABPlcRx plc, params T[] typeWitness)
-public static IDisposable SubscribeABPlcTag<T>( IObservableAsync<IMqttClient> client, string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory)
-public static IDisposable SubscribeABPlcTag<T>( IObservableAsync<IResilientMqttClient> client, string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory)
+public static IObservableAsync<MqttClientPublishResult> PublishABPlcTag<T>(IObservableAsync<IMqttClient> client, string topic, string plcVariable, IABPlcRx plc, params T[] typeWitness);
+public static IObservableAsync<ApplicationMessageProcessedEventArgs> PublishABPlcTag<T>(IObservableAsync<IResilientMqttClient> client, string topic, string plcVariable, IABPlcRx plc, params T[] typeWitness);
+public static IDisposable SubscribeABPlcTag<T>(IObservableAsync<IMqttClient> client, string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory);
+public static IDisposable SubscribeABPlcTag<T>(IObservableAsync<IResilientMqttClient> client, string topic, string plcVariable, IABPlcRx plc, Func<string, T> payloadFactory);
 ```
 </details>
 
+<a id="mqttnetrxmitsubishi-api"></a>
 ### `MQTTnet.Rx.Mitsubishi`
+
+<a id="api-mqttnet-rx-mitsubishi-applicationmessagebridgeextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Mitsubishi.ApplicationMessageBridgeExtensions</code></summary>
+
+```text
+public static class ApplicationMessageBridgeExtensions
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMitsubishiTag<T>(LogicalTagKey<T> tag, MitsubishiLogicalTagClient plc, Func<T?, MqttApplicationMessage> messageFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishMitsubishiTag<T>(LogicalTagKey<T> tag, MitsubishiLogicalTagClient plc, Func<T?, MqttApplicationMessage> messageFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMitsubishiTag<T>(LogicalTagKey<T> tag, MitsubishiLogicalTagClient plc, Func<T?, MqttApplicationMessage> messageFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMitsubishiTag<T>(LogicalTagKey<T> tag, MitsubishiLogicalTagClient plc, Func<T?, MqttApplicationMessage> messageFactory); }
+```
+</details>
+
+<a id="api-mqttnet-rx-mitsubishi-mitsubishibulkmqttextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Mitsubishi.MitsubishiBulkMqttExtensions</code></summary>
+
+```text
+public static class MitsubishiBulkMqttExtensions
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMitsubishiTags(string topic, MitsubishiLogicalTagClient logicalTags, params string[] tagNames); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMitsubishiTags(string topic, MitsubishiLogicalTagClient logicalTags, Func<LogicalTagValue, string> payloadFormatter, params string[] tagNames); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeMitsubishiTags(string topic, MitsubishiLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishMitsubishiTags(string topic, MitsubishiLogicalTagClient logicalTags, params string[] tagNames); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishMitsubishiTags(string topic, MitsubishiLogicalTagClient logicalTags, Func<LogicalTagValue, string> payloadFormatter, params string[] tagNames); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeMitsubishiTags(string topic, MitsubishiLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMitsubishiTags(string topic, MitsubishiLogicalTagClient logicalTags, params string[] tagNames); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMitsubishiTags(string topic, MitsubishiLogicalTagClient logicalTags, Func<LogicalTagValue, string> payloadFormatter, params string[] tagNames); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeMitsubishiTags(string topic, MitsubishiLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMitsubishiTags(string topic, MitsubishiLogicalTagClient logicalTags, params string[] tagNames); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMitsubishiTags(string topic, MitsubishiLogicalTagClient logicalTags, Func<LogicalTagValue, string> payloadFormatter, params string[] tagNames); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeMitsubishiTags(string topic, MitsubishiLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
+```
+</details>
 
 <a id="api-mqttnet-rx-mitsubishi-mitsubishimqttextensions"></a>
 <details>
@@ -4372,10 +5729,10 @@ public static IDisposable SubscribeABPlcTag<T>( IObservableAsync<IResilientMqttC
 
 ```text
 public static class MitsubishiMqttExtensions
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMitsubishiTag<T>( string topic, LogicalTagKey<T> tag, MitsubishiLogicalTagClient logicalTags, Func<T, string> payloadFormatter); }
-extension(IObservable<IMqttClient> client) { public IDisposable SubscribeMitsubishiTag<T>( string topic, LogicalTagKey<T> tag, MitsubishiLogicalTagClient logicalTags, Func<string, T> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishMitsubishiTag<T>( string topic, LogicalTagKey<T> tag, MitsubishiLogicalTagClient logicalTags, Func<T, string> payloadFormatter); }
-extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeMitsubishiTag<T>( string topic, LogicalTagKey<T> tag, MitsubishiLogicalTagClient logicalTags, Func<string, T> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishMitsubishiTag<T>(string topic, LogicalTagKey<T> tag, MitsubishiLogicalTagClient logicalTags, Func<T, string> payloadFormatter); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeMitsubishiTag<T>(string topic, LogicalTagKey<T> tag, MitsubishiLogicalTagClient logicalTags, Func<string, T> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishMitsubishiTag<T>(string topic, LogicalTagKey<T> tag, MitsubishiLogicalTagClient logicalTags, Func<T, string> payloadFormatter); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeMitsubishiTag<T>(string topic, LogicalTagKey<T> tag, MitsubishiLogicalTagClient logicalTags, Func<string, T> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
 ```
 </details>
 
@@ -4385,13 +5742,14 @@ extension(IObservable<IResilientMqttClient> client) { public IDisposable Subscri
 
 ```text
 public static class ObservableAsyncCreateExtensions
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMitsubishiTag<T>( string topic, LogicalTagKey<T> tag, MitsubishiLogicalTagClient logicalTags, Func<T, string> payloadFormatter); }
-extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeMitsubishiTag<T>( string topic, LogicalTagKey<T> tag, MitsubishiLogicalTagClient logicalTags, Func<string, T> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMitsubishiTag<T>( string topic, LogicalTagKey<T> tag, MitsubishiLogicalTagClient logicalTags, Func<T, string> payloadFormatter); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeMitsubishiTag<T>( string topic, LogicalTagKey<T> tag, MitsubishiLogicalTagClient logicalTags, Func<string, T> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishMitsubishiTag<T>(string topic, LogicalTagKey<T> tag, MitsubishiLogicalTagClient logicalTags, Func<T, string> payloadFormatter); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeMitsubishiTag<T>(string topic, LogicalTagKey<T> tag, MitsubishiLogicalTagClient logicalTags, Func<string, T> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishMitsubishiTag<T>(string topic, LogicalTagKey<T> tag, MitsubishiLogicalTagClient logicalTags, Func<T, string> payloadFormatter); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeMitsubishiTag<T>(string topic, LogicalTagKey<T> tag, MitsubishiLogicalTagClient logicalTags, Func<string, T> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
 ```
 </details>
 
+<a id="mqttnetrxmodbus-api"></a>
 ### `MQTTnet.Rx.Modbus`
 
 <a id="api-mqttnet-rx-modbus-create"></a>
@@ -4400,52 +5758,56 @@ extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable Su
 
 ```text
 public static class Create
-public static IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> FromMaster( ModbusIpMaster master)
-public static IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> FromFactory( Func<ModbusIpMaster> factory)
-public static IObservable<MqttClientPublishResult> PublishInputRegisters( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints)
-public static IObservable<MqttClientPublishResult> PublishInputRegisters( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval)
-public static IObservable<MqttClientPublishResult> PublishInputRegisters( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos)
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints)
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval)
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos)
-public static IObservable<MqttClientPublishResult> PublishHoldingRegisters( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints)
-public static IObservable<MqttClientPublishResult> PublishHoldingRegisters( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval)
-public static IObservable<MqttClientPublishResult> PublishHoldingRegisters( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos)
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints)
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval)
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos)
-public static IObservable<MqttClientPublishResult> PublishInputs( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints)
-public static IObservable<MqttClientPublishResult> PublishInputs( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval)
-public static IObservable<MqttClientPublishResult> PublishInputs( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos)
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishInputs( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints)
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishInputs( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval)
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishInputs( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos)
-public static IObservable<MqttClientPublishResult> PublishCoils( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints)
-public static IObservable<MqttClientPublishResult> PublishCoils( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval)
-public static IObservable<MqttClientPublishResult> PublishCoils( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos)
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishCoils( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints)
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishCoils( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval)
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishCoils( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos)
-public static IObservable<MqttClientPublishResult> PublishModbus<TPayload>( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory) where TPayload : notnull
-public static IObservable<MqttClientPublishResult> PublishModbus<TPayload>( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos) where TPayload : notnull
-public static IObservable<MqttClientPublishResult> PublishModbus<TPayload>( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos, bool retain) where TPayload : notnull
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory) where TPayload : notnull
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos) where TPayload : notnull
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos, bool retain) where TPayload : notnull
-public static IDisposable SubscribeWrite<T>( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, Func<string, T> parse, Action<ModbusIpMaster, T> writer)
-public static IDisposable SubscribeWrite<T>( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, Func<string, T> parse, Func<ModbusIpMaster, T, Task> writerAsync)
-public static IDisposable SubscribeWrite<T>( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, Func<string, T> parse, Action<ModbusIpMaster, T> writer)
-public static IDisposable SubscribeWrite<T>( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, Func<string, T> parse, Func<ModbusIpMaster, T, Task> writerAsync)
-public static IDisposable SubscribeWriteSingleRegister( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, ushort> writer)
-public static IDisposable SubscribeWriteSingleRegister( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, ushort> writer)
-public static IDisposable SubscribeWriteMultipleRegisters( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, ushort[]> writer)
-public static IDisposable SubscribeWriteMultipleRegisters( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, ushort[]> writer)
-public static IDisposable SubscribeWriteSingleCoil( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, bool> writer)
-public static IDisposable SubscribeWriteSingleCoil( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, bool> writer)
-public static IDisposable SubscribeWriteMultipleCoils( IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, bool[]> writer)
-public static IDisposable SubscribeWriteMultipleCoils( IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, bool[]> writer)
-public static string Serialize(object? value)
-public static T? DeSerialize<T>(string value, params T[] typeWitness)
+public static IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> FromSerialMaster(IModbusSerialMaster master);
+public static IObservable<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> FromSerialFactory(Func<IModbusSerialMaster> factory);
+public static IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> FromMaster(ModbusIpMaster master);
+public static IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> FromFactory(Func<ModbusIpMaster> factory);
+public static IObservable<MqttClientPublishResult> PublishInputRegisters(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints);
+public static IObservable<MqttClientPublishResult> PublishInputRegisters(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval);
+public static IObservable<MqttClientPublishResult> PublishInputRegisters(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos);
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints);
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval);
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos);
+public static IObservable<MqttClientPublishResult> PublishHoldingRegisters(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints);
+public static IObservable<MqttClientPublishResult> PublishHoldingRegisters(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval);
+public static IObservable<MqttClientPublishResult> PublishHoldingRegisters(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos);
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints);
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval);
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos);
+public static IObservable<MqttClientPublishResult> PublishInputs(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints);
+public static IObservable<MqttClientPublishResult> PublishInputs(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval);
+public static IObservable<MqttClientPublishResult> PublishInputs(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos);
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishInputs(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints);
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishInputs(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval);
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishInputs(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos);
+public static IObservable<MqttClientPublishResult> PublishCoils(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints);
+public static IObservable<MqttClientPublishResult> PublishCoils(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval);
+public static IObservable<MqttClientPublishResult> PublishCoils(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos);
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishCoils(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints);
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishCoils(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval);
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishCoils(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos);
+public static IObservable<MqttClientPublishResult> PublishModbus<TPayload>(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory) where TPayload : notnull;
+public static IObservable<MqttClientPublishResult> PublishModbus<TPayload>(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos) where TPayload : notnull;
+public static IObservable<MqttClientPublishResult> PublishModbus<TPayload>(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos, bool retain) where TPayload : notnull;
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory) where TPayload : notnull;
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos) where TPayload : notnull;
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos, bool retain) where TPayload : notnull;
+public static IDisposable SubscribeWrite<T>(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, Func<string, T> parse, Action<ModbusIpMaster, T> writer);
+public static IDisposable SubscribeWrite<T>(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, Func<string, T> parse, Func<ModbusIpMaster, T, Task> writerAsync);
+public static IDisposable SubscribeWrite<T>(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, Func<string, T> parse, Action<ModbusIpMaster, T> writer);
+public static IDisposable SubscribeWrite<T>(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, Func<string, T> parse, Func<ModbusIpMaster, T, Task> writerAsync);
+public static IDisposable SubscribeWriteSingleRegister(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, ushort> writer);
+public static IDisposable SubscribeWriteSingleRegister(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, ushort> writer);
+public static IDisposable SubscribeWriteMultipleRegisters(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, ushort[]> writer);
+public static IDisposable SubscribeWriteMultipleRegisters(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, ushort[]> writer);
+public static IDisposable SubscribeWriteSingleCoil(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, bool> writer);
+public static IDisposable SubscribeWriteSingleCoil(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, bool> writer);
+public static IDisposable SubscribeWriteMultipleCoils(IObservable<IMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, bool[]> writer);
+public static IDisposable SubscribeWriteMultipleCoils(IObservable<IResilientMqttClient> client, IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, bool[]> writer);
+[RequiresUnreferencedCode] [RequiresDynamicCode] public static string Serialize(object? value);
+public static string Serialize<T>(T value, JsonTypeInfo<T> typeInfo);
+[RequiresUnreferencedCode] [RequiresDynamicCode] public static T? DeSerialize<T>(string value, params T[] typeWitness);
+public static T? DeSerialize<T>(string value, JsonTypeInfo<T> typeInfo);
 ```
 </details>
 
@@ -4454,57 +5816,86 @@ public static T? DeSerialize<T>(string value, params T[] typeWitness)
 <summary><code>MQTTnet.Rx.Modbus.CreateExtensions</code></summary>
 
 ```text
-public static partial class CreateExtensions
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishInputs( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishInputs( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishInputs( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishInputs( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishCoils( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishCoils( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishCoils( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishCoils( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>( IObservable<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory) where TPayload : notnull; }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>( IObservable<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos) where TPayload : notnull; }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>( IObservable<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos, bool retain) where TPayload : notnull; }
-extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeWrite<T>( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, Func<string, T> parse, Action<ModbusIpMaster, T> writer); }
-extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeWrite<T>( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, Func<string, T> parse, Func<ModbusIpMaster, T, Task> writerAsync); }
-extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeWriteSingleRegister( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, ushort> writer); }
-extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeWriteMultipleRegisters( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, ushort[]> writer); }
-extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeWriteSingleCoil( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, bool> writer); }
-extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeWriteMultipleCoils( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, bool[]> writer); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishInputRegisters( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishInputRegisters( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishInputRegisters( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishInputRegisters( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishHoldingRegisters( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishHoldingRegisters( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishHoldingRegisters( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishHoldingRegisters( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishInputs( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishInputs( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishInputs( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishInputs( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishCoils( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishCoils( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishCoils( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishCoils( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishModbus<TPayload>( IObservable<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory) where TPayload : notnull; }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishModbus<TPayload>( IObservable<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos) where TPayload : notnull; }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishModbus<TPayload>( IObservable<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos, bool retain) where TPayload : notnull; }
-extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWrite<T>( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, Func<string, T> parse, Action<ModbusIpMaster, T> writer); }
-extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWrite<T>( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, Func<string, T> parse, Func<ModbusIpMaster, T, Task> writerAsync); }
-extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWriteSingleRegister( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, ushort> writer); }
-extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWriteMultipleRegisters( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, ushort[]> writer); }
-extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWriteSingleCoil( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, bool> writer); }
-extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWriteMultipleCoils( IObservable<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, bool[]> writer); }
+public static class CreateExtensions
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishModbusMessages<TReading>(IObservable<TReading> reader, Func<TReading, MqttApplicationMessage> messageFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishModbusMessages<TReading>(IObservable<TReading> reader, Func<TReading, MqttApplicationMessage> messageFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishModbusMessages<TReading>(IObservableAsync<TReading> reader, Func<TReading, MqttApplicationMessage> messageFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishModbusMessages<TReading>(IObservableAsync<TReading> reader, Func<TReading, MqttApplicationMessage> messageFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishInputRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishInputs(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishInputs(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishInputs(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishInputs(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishCoils(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishCoils(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishCoils(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishCoils(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>(IObservable<ModbusReaderState> reader, string topic, Func<object, TPayload> payloadFactory) where TPayload : notnull; }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>(IObservable<ModbusReaderState> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos) where TPayload : notnull; }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>(IObservable<ModbusReaderState> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos, bool retain) where TPayload : notnull; }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeWrite<T>(IObservable<ModbusMasterState> modbus, string topic, Func<string, T> parse, Action<ModbusIpMaster, T> writer); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeWrite<T>(IObservable<ModbusMasterState> modbus, string topic, Func<string, T> parse, Action<ModbusIpMaster, T> writer, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeWrite<T>(IObservable<ModbusMasterState> modbus, string topic, Func<string, T> parse, Func<ModbusIpMaster, T, Task> writerAsync); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeWrite<T>(IObservable<ModbusMasterState> modbus, string topic, Func<string, T> parse, Func<ModbusIpMaster, T, Task> writerAsync, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeWriteSingleRegister(IObservable<ModbusMasterState> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, ushort> writer); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeWriteSingleRegister(IObservable<ModbusMasterState> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, ushort> writer, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeWriteMultipleRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, ushort[]> writer); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeWriteMultipleRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, ushort[]> writer, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeWriteSingleCoil(IObservable<ModbusMasterState> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, bool> writer); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeWriteSingleCoil(IObservable<ModbusMasterState> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, bool> writer, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeWriteMultipleCoils(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, bool[]> writer); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeWriteMultipleCoils(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, bool[]> writer, Action<Exception>? onError); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishInputRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishInputRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishInputRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishInputRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishHoldingRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishHoldingRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishHoldingRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishHoldingRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishInputs(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishInputs(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishInputs(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishInputs(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishCoils(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishCoils(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishCoils(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishCoils(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishModbus<TPayload>(IObservable<ModbusReaderState> reader, string topic, Func<object, TPayload> payloadFactory) where TPayload : notnull; }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishModbus<TPayload>(IObservable<ModbusReaderState> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos) where TPayload : notnull; }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishModbus<TPayload>(IObservable<ModbusReaderState> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos, bool retain) where TPayload : notnull; }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWrite<T>(IObservable<ModbusMasterState> modbus, string topic, Func<string, T> parse, Action<ModbusIpMaster, T> writer); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWrite<T>(IObservable<ModbusMasterState> modbus, string topic, Func<string, T> parse, Action<ModbusIpMaster, T> writer, Action<Exception>? onError); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWrite<T>(IObservable<ModbusMasterState> modbus, string topic, Func<string, T> parse, Func<ModbusIpMaster, T, Task> writerAsync); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWrite<T>(IObservable<ModbusMasterState> modbus, string topic, Func<string, T> parse, Func<ModbusIpMaster, T, Task> writerAsync, Action<Exception>? onError); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWriteSingleRegister(IObservable<ModbusMasterState> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, ushort> writer); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWriteSingleRegister(IObservable<ModbusMasterState> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, ushort> writer, Action<Exception>? onError); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWriteMultipleRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, ushort[]> writer); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWriteMultipleRegisters(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, ushort[]> writer, Action<Exception>? onError); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWriteSingleCoil(IObservable<ModbusMasterState> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, bool> writer); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWriteSingleCoil(IObservable<ModbusMasterState> modbus, string topic, ushort address, Action<ModbusIpMaster, ushort, bool> writer, Action<Exception>? onError); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWriteMultipleCoils(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, bool[]> writer); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWriteMultipleCoils(IObservable<ModbusMasterState> modbus, string topic, ushort startAddress, Action<ModbusIpMaster, ushort, bool[]> writer, Action<Exception>? onError); }
+```
+</details>
+
+<a id="api-mqttnet-rx-modbus-modbuspollingextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.Modbus.ModbusPollingExtensions</code></summary>
+
+```text
+public static class ModbusPollingExtensions
+extension<TMaster>(IObservable<(bool Connected, Exception? Error, TMaster? Master)> modbus) where TMaster : class, IModbusMaster { public IObservable<TData> Poll<TData>(Func<TMaster, Task<TData>> readAsync, TimeSpan interval); }
+extension<TMaster>(IObservable<(bool Connected, Exception? Error, TMaster? Master)> modbus) where TMaster : class, IModbusMaster { public IObservable<TData> Poll<TData>(Func<TMaster, Task<TData>> readAsync, TimeSpan interval, Action<Exception>? onError); }
+extension<TMaster>(IObservableAsync<(bool Connected, Exception? Error, TMaster? Master)> modbus) where TMaster : class, IModbusMaster { public IObservableAsync<TData> Poll<TData>(Func<TMaster, Task<TData>> readAsync, TimeSpan interval); }
+extension<TMaster>(IObservableAsync<(bool Connected, Exception? Error, TMaster? Master)> modbus) where TMaster : class, IModbusMaster { public IObservableAsync<TData> Poll<TData>(Func<TMaster, Task<TData>> readAsync, TimeSpan interval, Action<Exception>? onError); }
 ```
 </details>
 
@@ -4513,45 +5904,45 @@ extension(IObservable<IMqttClient> client) { public IDisposable SubscribeWriteMu
 <summary><code>MQTTnet.Rx.Modbus.ObservableAsyncCreateExtensionMixins</code></summary>
 
 ```text
-public static partial class ObservableAsyncCreateExtensionMixins
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishInputRegisters( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishInputRegisters( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishInputRegisters( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishInputRegisters( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishHoldingRegisters( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishHoldingRegisters( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishHoldingRegisters( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishHoldingRegisters( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishInputs( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishInputs( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishInputs( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishInputs( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishCoils( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishCoils( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishCoils( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishCoils( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishModbus<TPayload>( IObservableAsync<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory) where TPayload : notnull; }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishModbus<TPayload>( IObservableAsync<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos) where TPayload : notnull; }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishModbus<TPayload>( IObservableAsync<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos, bool retain) where TPayload : notnull; }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishInputRegisters( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishInputRegisters( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishInputRegisters( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishInputRegisters( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishHoldingRegisters( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishInputs( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishInputs( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishInputs( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishInputs( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishCoils( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishCoils( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishCoils( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishCoils( IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)> modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>( IObservableAsync<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory) where TPayload : notnull; }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>( IObservableAsync<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos) where TPayload : notnull; }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishModbus<TPayload>( IObservableAsync<(bool Connected, Exception? Error, object? Data)> reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos, bool retain) where TPayload : notnull; }
+public static class ObservableAsyncCreateExtensionMixins
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishInputRegisters(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints); }
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishInputRegisters(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishInputRegisters(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishInputRegisters(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishHoldingRegisters(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints); }
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishHoldingRegisters(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishHoldingRegisters(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishHoldingRegisters(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishInputs(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints); }
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishInputs(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishInputs(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishInputs(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishCoils(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints); }
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishCoils(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishCoils(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishCoils(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishModbus<TPayload>(ModbusReaderSignal reader, string topic, Func<object, TPayload> payloadFactory) where TPayload : notnull; }
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishModbus<TPayload>(ModbusReaderSignal reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos) where TPayload : notnull; }
+extension(IObservableAsync<IResilientMqttClient> client) { public ResilientResult PublishModbus<TPayload>(ModbusReaderSignal reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos, bool retain) where TPayload : notnull; }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishInputRegisters(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints); }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishInputRegisters(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishInputRegisters(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishInputRegisters(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishHoldingRegisters(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints); }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishHoldingRegisters(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishHoldingRegisters(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishHoldingRegisters(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishInputs(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints); }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishInputs(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishInputs(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishInputs(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishCoils(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints); }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishCoils(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval); }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishCoils(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos); }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishCoils(ModbusMasterSignal modbus, string topic, ushort startAddress, ushort numberOfPoints, double interval, MqttQualityOfServiceLevel qos, bool retain); }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishModbus<TPayload>(ModbusReaderSignal reader, string topic, Func<object, TPayload> payloadFactory) where TPayload : notnull; }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishModbus<TPayload>(ModbusReaderSignal reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos) where TPayload : notnull; }
+extension(IObservableAsync<IMqttClient> client) { public PublishResult PublishModbus<TPayload>(ModbusReaderSignal reader, string topic, Func<object, TPayload> payloadFactory, MqttQualityOfServiceLevel qos, bool retain) where TPayload : notnull; }
 ```
 </details>
 
@@ -4561,8 +5952,10 @@ extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsy
 
 ```text
 public static class ObservableAsyncCreateExtensions
-public static Func< ModbusIpMaster, IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)>> FromMasterAsync { get; } = FromMaster;
-public static Func< Func<ModbusIpMaster>, IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)>> FromFactoryAsync { get; } = FromFactory;
+public static Func<ModbusIpMaster, IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)>> FromMasterAsync { get; }
+public static Func<Func<ModbusIpMaster>, IObservableAsync<(bool Connected, Exception? Error, ModbusIpMaster? Master)>> FromFactoryAsync { get; }
+extension(IModbusSerialMaster master) { public IObservableAsync<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> FromSerialMaster(); }
+public static IObservableAsync<(bool Connected, Exception? Error, IModbusSerialMaster? Master)> FromSerialFactory(Func<IModbusSerialMaster> factory);
 ```
 </details>
 
@@ -4572,12 +5965,28 @@ public static Func< Func<ModbusIpMaster>, IObservableAsync<(bool Connected, Exce
 
 ```text
 public static class SerializationExtensions
-extension(object? value) { public string Serialize(); }
-extension(string value) { public T? DeSerialize<T>(params T[] typeWitness); }
+extension<T>(T value) { public string Serialize(JsonTypeInfo<T> typeInfo); }
+extension(object? value) { [RequiresUnreferencedCode] [RequiresDynamicCode] public string Serialize(); }
+extension(string value) { [RequiresUnreferencedCode] [RequiresDynamicCode] public T? DeSerialize<T>(params T[] typeWitness); }
+extension(string value) { public T? DeSerialize<T>(JsonTypeInfo<T> typeInfo); }
 ```
 </details>
 
+<a id="mqttnetrxomronplc-api"></a>
 ### `MQTTnet.Rx.OmronPlc`
+
+<a id="api-mqttnet-rx-omronplc-applicationmessagebridgeextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.OmronPlc.ApplicationMessageBridgeExtensions</code></summary>
+
+```text
+public static class ApplicationMessageBridgeExtensions
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishOmronPlcTag<T>(LogicalTagKey<T> tag, IOmronPlcRx plc, Func<T?, MqttApplicationMessage> messageFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishOmronPlcTag<T>(LogicalTagKey<T> tag, IOmronPlcRx plc, Func<T?, MqttApplicationMessage> messageFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishOmronPlcTag<T>(LogicalTagKey<T> tag, IOmronPlcRx plc, Func<T?, MqttApplicationMessage> messageFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishOmronPlcTag<T>(LogicalTagKey<T> tag, IOmronPlcRx plc, Func<T?, MqttApplicationMessage> messageFactory); }
+```
+</details>
 
 <a id="api-mqttnet-rx-omronplc-observableasynccreateextensions"></a>
 <details>
@@ -4585,10 +5994,50 @@ extension(string value) { public T? DeSerialize<T>(params T[] typeWitness); }
 
 ```text
 public static class ObservableAsyncCreateExtensions
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishOmronPlcTag<T>( string topic, LogicalTagKey<T> tag, IOmronPlcRx plc); }
-extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeOmronPlcTag<T>( string topic, LogicalTagKey<T> tag, IOmronPlcRx plc, Func<string, T> payloadFactory); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishOmronPlcTag<T>( string topic, LogicalTagKey<T> tag, IOmronPlcRx plc); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeOmronPlcTag<T>( string topic, LogicalTagKey<T> tag, IOmronPlcRx plc, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishOmronPlcTag<T>(string topic, LogicalTagKey<T> tag, IOmronPlcRx plc); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeOmronPlcTag<T>(string topic, LogicalTagKey<T> tag, IOmronPlcRx plc, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeOmronPlcTag<T>(string topic, LogicalTagKey<T> tag, IOmronPlcRx plc, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishOmronPlcTag<T>(string topic, LogicalTagKey<T> tag, IOmronPlcRx plc); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeOmronPlcTag<T>(string topic, LogicalTagKey<T> tag, IOmronPlcRx plc, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeOmronPlcTag<T>(string topic, LogicalTagKey<T> tag, IOmronPlcRx plc, Func<string, T> payloadFactory, Action<Exception>? onError); }
+```
+</details>
+
+<a id="api-mqttnet-rx-omronplc-omronorderedwriteextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.OmronPlc.OmronOrderedWriteExtensions</code></summary>
+
+```text
+public static class OmronOrderedWriteExtensions
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeOmronPlcTagOrdered<T>(string topic, LogicalTagKey<T> tag, IOmronPlcRx plc, Func<string, T> payloadFactory, Action<Exception> onError, CancellationToken cancellationToken); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeOmronPlcTagOrdered<T>(string topic, LogicalTagKey<T> tag, IOmronPlcRx plc, Func<string, T> payloadFactory, Action<Exception> onError, CancellationToken cancellationToken); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeOmronPlcTagOrdered<T>(string topic, LogicalTagKey<T> tag, IOmronPlcRx plc, Func<string, T> payloadFactory, Action<Exception> onError, CancellationToken cancellationToken); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeOmronPlcTagOrdered<T>(string topic, LogicalTagKey<T> tag, IOmronPlcRx plc, Func<string, T> payloadFactory, Action<Exception> onError, CancellationToken cancellationToken); }
+```
+</details>
+
+<a id="api-mqttnet-rx-omronplc-omronplcbulkmqttextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.OmronPlc.OmronPlcBulkMqttExtensions</code></summary>
+
+```text
+public static class OmronPlcBulkMqttExtensions
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishOmronLogicalTags(string topic, OmronLogicalTagClient logicalTags, params string[] tagNames); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishOmronLogicalTags(string topic, OmronLogicalTagClient logicalTags, Func<LogicalTagValue, string> payloadFormatter, params string[] tagNames); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeOmronLogicalTags(string topic, OmronLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, CancellationToken cancellationToken); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeOmronLogicalTags(string topic, OmronLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishOmronLogicalTags(string topic, OmronLogicalTagClient logicalTags, params string[] tagNames); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishOmronLogicalTags(string topic, OmronLogicalTagClient logicalTags, Func<LogicalTagValue, string> payloadFormatter, params string[] tagNames); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeOmronLogicalTags(string topic, OmronLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, CancellationToken cancellationToken); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeOmronLogicalTags(string topic, OmronLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishOmronLogicalTags(string topic, OmronLogicalTagClient logicalTags, params string[] tagNames); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishOmronLogicalTags(string topic, OmronLogicalTagClient logicalTags, Func<LogicalTagValue, string> payloadFormatter, params string[] tagNames); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeOmronLogicalTags(string topic, OmronLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, CancellationToken cancellationToken); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeOmronLogicalTags(string topic, OmronLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishOmronLogicalTags(string topic, OmronLogicalTagClient logicalTags, params string[] tagNames); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishOmronLogicalTags(string topic, OmronLogicalTagClient logicalTags, Func<LogicalTagValue, string> payloadFormatter, params string[] tagNames); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeOmronLogicalTags(string topic, OmronLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, CancellationToken cancellationToken); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeOmronLogicalTags(string topic, OmronLogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
 ```
 </details>
 
@@ -4598,14 +6047,30 @@ extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable Su
 
 ```text
 public static class OmronPlcCreateExtensions
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishOmronPlcTag<T>( string topic, LogicalTagKey<T> tag, IOmronPlcRx plc); }
-extension(IObservable<IMqttClient> client) { public IDisposable SubscribeOmronPlcTag<T>( string topic, LogicalTagKey<T> tag, IOmronPlcRx plc, Func<string, T> payloadFactory); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishOmronPlcTag<T>( string topic, LogicalTagKey<T> tag, IOmronPlcRx plc); }
-extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeOmronPlcTag<T>( string topic, LogicalTagKey<T> tag, IOmronPlcRx plc, Func<string, T> payloadFactory); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishOmronPlcTag<T>(string topic, LogicalTagKey<T> tag, IOmronPlcRx plc); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeOmronPlcTag<T>(string topic, LogicalTagKey<T> tag, IOmronPlcRx plc, Func<string, T> payloadFactory); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeOmronPlcTag<T>(string topic, LogicalTagKey<T> tag, IOmronPlcRx plc, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishOmronPlcTag<T>(string topic, LogicalTagKey<T> tag, IOmronPlcRx plc); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeOmronPlcTag<T>(string topic, LogicalTagKey<T> tag, IOmronPlcRx plc, Func<string, T> payloadFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeOmronPlcTag<T>(string topic, LogicalTagKey<T> tag, IOmronPlcRx plc, Func<string, T> payloadFactory, Action<Exception>? onError); }
 ```
 </details>
 
+<a id="mqttnetrxs7plc-api"></a>
 ### `MQTTnet.Rx.S7Plc`
+
+<a id="api-mqttnet-rx-s7plc-applicationmessagebridgeextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.S7Plc.ApplicationMessageBridgeExtensions</code></summary>
+
+```text
+public static class ApplicationMessageBridgeExtensions
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishS7PlcTag<T>(LogicalTagKey<T> tag, IRxS7 plc, Func<T?, MqttApplicationMessage> messageFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishS7PlcTag<T>(LogicalTagKey<T> tag, IRxS7 plc, Func<T?, MqttApplicationMessage> messageFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishS7PlcTag<T>(LogicalTagKey<T> tag, IRxS7 plc, Func<T?, MqttApplicationMessage> messageFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishS7PlcTag<T>(LogicalTagKey<T> tag, IRxS7 plc, Func<T?, MqttApplicationMessage> messageFactory); }
+```
+</details>
 
 <a id="api-mqttnet-rx-s7plc-create"></a>
 <details>
@@ -4613,10 +6078,10 @@ extension(IObservable<IResilientMqttClient> client) { public IDisposable Subscri
 
 ```text
 public static class Create
-public static IObservable<MqttClientPublishResult> PublishS7PlcTag<T>( IObservable<IMqttClient> client, string topic, string plcVariable, IRxS7 plc, params T[] typeWitness)
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishS7PlcTag<T>( IObservable<IResilientMqttClient> client, string topic, string plcVariable, IRxS7 plc, params T[] typeWitness)
-public static void SubscribeS7PlcTag<T>( IObservable<IMqttClient> client, string topic, string plcVariable, IRxS7 plc, Func<string, T> payloadFactory)
-public static void SubscribeS7PlcTag<T>( IObservable<IResilientMqttClient> client, string topic, string plcVariable, IRxS7 plc, Func<string, T> payloadFactory)
+public static IObservable<MqttClientPublishResult> PublishS7PlcTag<T>(IObservable<IMqttClient> client, string topic, string plcVariable, IRxS7 plc, params T[] typeWitness);
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishS7PlcTag<T>(IObservable<IResilientMqttClient> client, string topic, string plcVariable, IRxS7 plc, params T[] typeWitness);
+public static void SubscribeS7PlcTag<T>(IObservable<IMqttClient> client, string topic, string plcVariable, IRxS7 plc, Func<string, T> payloadFactory);
+public static void SubscribeS7PlcTag<T>(IObservable<IResilientMqttClient> client, string topic, string plcVariable, IRxS7 plc, Func<string, T> payloadFactory);
 ```
 </details>
 
@@ -4626,10 +6091,53 @@ public static void SubscribeS7PlcTag<T>( IObservable<IResilientMqttClient> clien
 
 ```text
 public static class ObservableAsyncCreateExtensions
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishS7PlcTag<T>( string topic, LogicalTagKey<T> tag, IRxS7 plc); }
-extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeS7PlcTag<T>( string topic, LogicalTagKey<T> tag, IRxS7 plc, Func<string, T> payloadFactory); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishS7PlcTag<T>( string topic, LogicalTagKey<T> tag, IRxS7 plc); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeS7PlcTag<T>( string topic, LogicalTagKey<T> tag, IRxS7 plc, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishS7PlcTag<T>(string topic, LogicalTagKey<T> tag, IRxS7 plc); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeS7PlcTag<T>(string topic, LogicalTagKey<T> tag, IRxS7 plc, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeS7PlcTag<T>(string topic, LogicalTagKey<T> tag, IRxS7 plc, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishS7PlcTag<T>(string topic, LogicalTagKey<T> tag, IRxS7 plc); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeS7PlcTag<T>(string topic, LogicalTagKey<T> tag, IRxS7 plc, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeS7PlcTag<T>(string topic, LogicalTagKey<T> tag, IRxS7 plc, Func<string, T> payloadFactory, Action<Exception>? onError); }
+```
+</details>
+
+<a id="api-mqttnet-rx-s7plc-s7plcbulkmqttextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.S7Plc.S7PlcBulkMqttExtensions</code></summary>
+
+```text
+public static class S7PlcBulkMqttExtensions
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishS7PlcTags<T>(string topic, IRxS7 plc, T typeWitness, params string[] variables); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishS7PlcTags<T>(string topic, IRxS7 plc, T typeWitness, Func<IReadOnlyDictionary<string, T?>, string> payloadFormatter, params string[] variables); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeS7PlcTags<T>(string topic, IRxS7 plc, Func<string, IReadOnlyDictionary<string, T>> payloadParser, CancellationToken cancellationToken); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeS7PlcTags<T>(string topic, IRxS7 plc, Func<string, IReadOnlyDictionary<string, T>> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishS7LogicalTags(string topic, S7LogicalTagClient logicalTags, params string[] tagNames); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishS7LogicalTags(string topic, S7LogicalTagClient logicalTags, Func<LogicalTagValue, string> payloadFormatter, params string[] tagNames); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeS7LogicalTags(string topic, S7LogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, CancellationToken cancellationToken); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeS7LogicalTags(string topic, S7LogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishS7PlcTags<T>(string topic, IRxS7 plc, T typeWitness, params string[] variables); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishS7PlcTags<T>(string topic, IRxS7 plc, T typeWitness, Func<IReadOnlyDictionary<string, T?>, string> payloadFormatter, params string[] variables); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeS7PlcTags<T>(string topic, IRxS7 plc, Func<string, IReadOnlyDictionary<string, T>> payloadParser, CancellationToken cancellationToken); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeS7PlcTags<T>(string topic, IRxS7 plc, Func<string, IReadOnlyDictionary<string, T>> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishS7LogicalTags(string topic, S7LogicalTagClient logicalTags, params string[] tagNames); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishS7LogicalTags(string topic, S7LogicalTagClient logicalTags, Func<LogicalTagValue, string> payloadFormatter, params string[] tagNames); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeS7LogicalTags(string topic, S7LogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, CancellationToken cancellationToken); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeS7LogicalTags(string topic, S7LogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishS7PlcTags<T>(string topic, IRxS7 plc, T typeWitness, params string[] variables); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishS7PlcTags<T>(string topic, IRxS7 plc, T typeWitness, Func<IReadOnlyDictionary<string, T?>, string> payloadFormatter, params string[] variables); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeS7PlcTags<T>(string topic, IRxS7 plc, Func<string, IReadOnlyDictionary<string, T>> payloadParser, CancellationToken cancellationToken); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeS7PlcTags<T>(string topic, IRxS7 plc, Func<string, IReadOnlyDictionary<string, T>> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishS7LogicalTags(string topic, S7LogicalTagClient logicalTags, params string[] tagNames); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishS7LogicalTags(string topic, S7LogicalTagClient logicalTags, Func<LogicalTagValue, string> payloadFormatter, params string[] tagNames); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeS7LogicalTags(string topic, S7LogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, CancellationToken cancellationToken); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeS7LogicalTags(string topic, S7LogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishS7PlcTags<T>(string topic, IRxS7 plc, T typeWitness, params string[] variables); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishS7PlcTags<T>(string topic, IRxS7 plc, T typeWitness, Func<IReadOnlyDictionary<string, T?>, string> payloadFormatter, params string[] variables); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeS7PlcTags<T>(string topic, IRxS7 plc, Func<string, IReadOnlyDictionary<string, T>> payloadParser, CancellationToken cancellationToken); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeS7PlcTags<T>(string topic, IRxS7 plc, Func<string, IReadOnlyDictionary<string, T>> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishS7LogicalTags(string topic, S7LogicalTagClient logicalTags, params string[] tagNames); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishS7LogicalTags(string topic, S7LogicalTagClient logicalTags, Func<LogicalTagValue, string> payloadFormatter, params string[] tagNames); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeS7LogicalTags(string topic, S7LogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, CancellationToken cancellationToken); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeS7LogicalTags(string topic, S7LogicalTagClient logicalTags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadParser, Action<Exception>? onError, CancellationToken cancellationToken); }
 ```
 </details>
 
@@ -4639,13 +6147,16 @@ extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable Su
 
 ```text
 public static class S7PlcExtensions
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishS7PlcTag<T>( string topic, LogicalTagKey<T> tag, IRxS7 plc); }
-extension(IObservable<IMqttClient> client) { public IDisposable SubscribeS7PlcTag<T>( string topic, LogicalTagKey<T> tag, IRxS7 plc, Func<string, T> payloadFactory); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishS7PlcTag<T>( string topic, LogicalTagKey<T> tag, IRxS7 plc); }
-extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeS7PlcTag<T>( string topic, LogicalTagKey<T> tag, IRxS7 plc, Func<string, T> payloadFactory); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishS7PlcTag<T>(string topic, LogicalTagKey<T> tag, IRxS7 plc); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeS7PlcTag<T>(string topic, LogicalTagKey<T> tag, IRxS7 plc, Func<string, T> payloadFactory); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeS7PlcTag<T>(string topic, LogicalTagKey<T> tag, IRxS7 plc, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishS7PlcTag<T>(string topic, LogicalTagKey<T> tag, IRxS7 plc); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeS7PlcTag<T>(string topic, LogicalTagKey<T> tag, IRxS7 plc, Func<string, T> payloadFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeS7PlcTag<T>(string topic, LogicalTagKey<T> tag, IRxS7 plc, Func<string, T> payloadFactory, Action<Exception>? onError); }
 ```
 </details>
 
+<a id="mqttnetrxserialport-api"></a>
 ### `MQTTnet.Rx.SerialPort`
 
 <a id="api-mqttnet-rx-serialport-create"></a>
@@ -4654,14 +6165,14 @@ extension(IObservable<IResilientMqttClient> client) { public IDisposable Subscri
 
 ```text
 public static class Create
-public static IObservable<MqttClientPublishResult> PublishSerialPort( IObservable<IMqttClient> client, string topic, ISerialPortRx serialPort, IObservable<char> startsWith, IObservable<char> endsWith, int timeOut)
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishSerialPort( IObservable<IResilientMqttClient> client, string topic, ISerialPortRx serialPort, IObservable<char> startsWith, IObservable<char> endsWith, int timeOut)
-public static IDisposable SubscribeSerialPortWriteLine( IObservable<IMqttClient> client, string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory)
-public static IDisposable SubscribeSerialPortWriteLine( IObservable<IResilientMqttClient> client, string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory)
-public static IDisposable SubscribeSerialPortWrite( IObservable<IMqttClient> client, string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory)
-public static IDisposable SubscribeSerialPortWrite( IObservable<IMqttClient> client, string topic, ISerialPortRx serialPort, Func<string, byte[]> payloadFactory)
-public static IDisposable SubscribeSerialPortWrite( IObservable<IResilientMqttClient> client, string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory)
-public static IDisposable SubscribeSerialPortWrite( IObservable<IResilientMqttClient> client, string topic, ISerialPortRx serialPort, Func<string, byte[]> payloadFactory)
+public static IObservable<MqttClientPublishResult> PublishSerialPort(IObservable<IMqttClient> client, string topic, ISerialPortRx serialPort, IObservable<char> startsWith, IObservable<char> endsWith, int timeOut);
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishSerialPort(IObservable<IResilientMqttClient> client, string topic, ISerialPortRx serialPort, IObservable<char> startsWith, IObservable<char> endsWith, int timeOut);
+public static IDisposable SubscribeSerialPortWriteLine(IObservable<IMqttClient> client, string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory);
+public static IDisposable SubscribeSerialPortWriteLine(IObservable<IResilientMqttClient> client, string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory);
+public static IDisposable SubscribeSerialPortWrite(IObservable<IMqttClient> client, string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory);
+public static IDisposable SubscribeSerialPortWrite(IObservable<IMqttClient> client, string topic, ISerialPortRx serialPort, Func<string, byte[]> payloadFactory);
+public static IDisposable SubscribeSerialPortWrite(IObservable<IResilientMqttClient> client, string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory);
+public static IDisposable SubscribeSerialPortWrite(IObservable<IResilientMqttClient> client, string topic, ISerialPortRx serialPort, Func<string, byte[]> payloadFactory);
 ```
 </details>
 
@@ -4671,14 +6182,70 @@ public static IDisposable SubscribeSerialPortWrite( IObservable<IResilientMqttCl
 
 ```text
 public static class ObservableAsyncCreateExtensions
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishSerialPort( string topic, ISerialPortRx serialPort, IObservableAsync<char> startsWith, IObservableAsync<char> endsWith, int timeOut); }
-extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeSerialPortWriteLine( string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory); }
-extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeSerialPortWrite( string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory); }
-extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeSerialPortWrite( string topic, ISerialPortRx serialPort, Func<string, byte[]> payloadFactory); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishSerialPort( string topic, ISerialPortRx serialPort, IObservableAsync<char> startsWith, IObservableAsync<char> endsWith, int timeOut); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWriteLine( string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWrite( string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWrite( string topic, ISerialPortRx serialPort, Func<string, byte[]> payloadFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishSerialPort(string topic, ISerialPortRx serialPort, IObservableAsync<char> startsWith, IObservableAsync<char> endsWith, int timeOut); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeSerialPortWriteLine(string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeSerialPortWriteLine(string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeSerialPortWrite(string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeSerialPortWrite(string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeSerialPortWrite(string topic, ISerialPortRx serialPort, Func<string, byte[]> payloadFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeSerialPortWrite(string topic, ISerialPortRx serialPort, Func<string, byte[]> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishSerialPortLines(string topic, ISerialPortRx serialPort); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishSerialPortBytes(string topic, ISerialPortRx serialPort); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishSerialPortBytes(string topic, ISerialPortRx serialPort, Func<byte, string> payloadFormatter); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishSerialPortErrors(string topic, ISerialPortRx serialPort); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishSerialPortErrors(string topic, ISerialPortRx serialPort, Func<Exception, string> payloadFormatter); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishSerialPortOpenState(string topic, ISerialPortRx serialPort); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishSerialPort(string topic, ISerialPortRx serialPort, IObservableAsync<char> startsWith, IObservableAsync<char> endsWith, int timeOut); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWriteLine(string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWriteLine(string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWrite(string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWrite(string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWrite(string topic, ISerialPortRx serialPort, Func<string, byte[]> payloadFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWrite(string topic, ISerialPortRx serialPort, Func<string, byte[]> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishSerialPortLines(string topic, ISerialPortRx serialPort); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishSerialPortBytes(string topic, ISerialPortRx serialPort); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishSerialPortBytes(string topic, ISerialPortRx serialPort, Func<byte, string> payloadFormatter); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishSerialPortErrors(string topic, ISerialPortRx serialPort); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishSerialPortErrors(string topic, ISerialPortRx serialPort, Func<Exception, string> payloadFormatter); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishSerialPortOpenState(string topic, ISerialPortRx serialPort); }
+```
+</details>
+
+<a id="api-mqttnet-rx-serialport-serialportapplicationmessageextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.SerialPort.SerialPortApplicationMessageExtensions</code></summary>
+
+```text
+public static class SerialPortApplicationMessageExtensions
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishSerialPortMessages<T>(ISerialPortRx serialPort, Func<ISerialPortRx, IObservable<T>> sourceFactory, Func<T, MqttApplicationMessage> messageFactory); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishSerialPort(ISerialPortRx serialPort, IObservable<char> startsWith, IObservable<char> endsWith, int timeOut, Func<string, MqttApplicationMessage> messageFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishSerialPortMessages<T>(ISerialPortRx serialPort, Func<ISerialPortRx, IObservable<T>> sourceFactory, Func<T, MqttApplicationMessage> messageFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishSerialPort(ISerialPortRx serialPort, IObservable<char> startsWith, IObservable<char> endsWith, int timeOut, Func<string, MqttApplicationMessage> messageFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishSerialPortMessages<T>(ISerialPortRx serialPort, Func<ISerialPortRx, IObservable<T>> sourceFactory, Func<T, MqttApplicationMessage> messageFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishSerialPort(ISerialPortRx serialPort, IObservableAsync<char> startsWith, IObservableAsync<char> endsWith, int timeOut, Func<string, MqttApplicationMessage> messageFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishSerialPortMessages<T>(ISerialPortRx serialPort, Func<ISerialPortRx, IObservable<T>> sourceFactory, Func<T, MqttApplicationMessage> messageFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishSerialPort(ISerialPortRx serialPort, IObservableAsync<char> startsWith, IObservableAsync<char> endsWith, int timeOut, Func<string, MqttApplicationMessage> messageFactory); }
+```
+</details>
+
+<a id="api-mqttnet-rx-serialport-serialportbinarymqttextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.SerialPort.SerialPortBinaryMqttExtensions</code></summary>
+
+```text
+public static class SerialPortBinaryMqttExtensions
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishSerialPortReceiveCount(string topic, IPortRx serialPort); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishSerialPortReceiveCount(string topic, IPortRx serialPort); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort, Action<Exception>? onError); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishSerialPortReceiveCount(string topic, IPortRx serialPort); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort, Action<Exception>? onError); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishSerialPortReceiveCount(string topic, IPortRx serialPort); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWriteBytes(string topic, ISerialPortRx serialPort, Action<Exception>? onError); }
 ```
 </details>
 
@@ -4688,18 +6255,50 @@ extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable Su
 
 ```text
 public static class SerialPortMqttExtensions
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishSerialPort( string topic, ISerialPortRx serialPort, IObservable<char> startsWith, IObservable<char> endsWith, int timeOut); }
-extension(IObservable<IMqttClient> client) { public IDisposable SubscribeSerialPortWriteLine( string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory); }
-extension(IObservable<IMqttClient> client) { public IDisposable SubscribeSerialPortWrite( string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory); }
-extension(IObservable<IMqttClient> client) { public IDisposable SubscribeSerialPortWrite( string topic, ISerialPortRx serialPort, Func<string, byte[]> payloadFactory); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishSerialPort( string topic, ISerialPortRx serialPort, IObservable<char> startsWith, IObservable<char> endsWith, int timeOut); }
-extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWriteLine( string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory); }
-extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWrite( string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory); }
-extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWrite( string topic, ISerialPortRx serialPort, Func<string, byte[]> payloadFactory); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishSerialPort(string topic, ISerialPortRx serialPort, IObservable<char> startsWith, IObservable<char> endsWith, int timeOut); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeSerialPortWriteLine(string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeSerialPortWriteLine(string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeSerialPortWrite(string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeSerialPortWrite(string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeSerialPortWrite(string topic, ISerialPortRx serialPort, Func<string, byte[]> payloadFactory); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeSerialPortWrite(string topic, ISerialPortRx serialPort, Func<string, byte[]> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishSerialPortLines(string topic, ISerialPortRx serialPort); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishSerialPortBytes(string topic, ISerialPortRx serialPort); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishSerialPortBytes(string topic, ISerialPortRx serialPort, Func<byte, string> payloadFormatter); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishSerialPortErrors(string topic, ISerialPortRx serialPort); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishSerialPortErrors(string topic, ISerialPortRx serialPort, Func<Exception, string> payloadFormatter); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishSerialPortOpenState(string topic, ISerialPortRx serialPort); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishSerialPort(string topic, ISerialPortRx serialPort, IObservable<char> startsWith, IObservable<char> endsWith, int timeOut); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWriteLine(string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWriteLine(string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWrite(string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWrite(string topic, ISerialPortRx serialPort, Func<string, string> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWrite(string topic, ISerialPortRx serialPort, Func<string, byte[]> payloadFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeSerialPortWrite(string topic, ISerialPortRx serialPort, Func<string, byte[]> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishSerialPortLines(string topic, ISerialPortRx serialPort); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishSerialPortBytes(string topic, ISerialPortRx serialPort); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishSerialPortBytes(string topic, ISerialPortRx serialPort, Func<byte, string> payloadFormatter); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishSerialPortErrors(string topic, ISerialPortRx serialPort); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishSerialPortErrors(string topic, ISerialPortRx serialPort, Func<Exception, string> payloadFormatter); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishSerialPortOpenState(string topic, ISerialPortRx serialPort); }
 ```
 </details>
 
+<a id="mqttnetrxtwincat-api"></a>
 ### `MQTTnet.Rx.TwinCAT`
+
+<a id="api-mqttnet-rx-twincat-applicationmessagebridgeextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.TwinCAT.ApplicationMessageBridgeExtensions</code></summary>
+
+```text
+public static class ApplicationMessageBridgeExtensions
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishTcPlcTag<T>(string tag, IHashTableRx plc, Func<T?, MqttApplicationMessage> messageFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishTcPlcTag<T>(string tag, IHashTableRx plc, Func<T?, MqttApplicationMessage> messageFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishTcPlcTag<T>(string tag, IHashTableRx plc, Func<T?, MqttApplicationMessage> messageFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishTcPlcTag<T>(string tag, IHashTableRx plc, Func<T?, MqttApplicationMessage> messageFactory); }
+```
+</details>
 
 <a id="api-mqttnet-rx-twincat-create"></a>
 <details>
@@ -4707,12 +6306,12 @@ extension(IObservable<IResilientMqttClient> client) { public IDisposable Subscri
 
 ```text
 public static class Create
-public static IObservable<MqttClientPublishResult> PublishTcPlcTag<T>( IObservable<IMqttClient> client, string topic, string plcVariable, IRxTcAdsClient plc, params T[] typeWitness)
-public static IObservable<MqttClientPublishResult> PublishTcPlcTag<T>( IObservable<IMqttClient> client, string topic, string plcVariable, IHashTableRx plc, params T[] typeWitness)
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishTcPlcTag<T>( IObservable<IResilientMqttClient> client, string topic, string plcVariable, IRxTcAdsClient plc, params T[] typeWitness)
-public static IObservable<ApplicationMessageProcessedEventArgs> PublishTcPlcTag<T>( IObservable<IResilientMqttClient> client, string topic, string plcVariable, IHashTableRx plc, params T[] typeWitness)
-public static void SubscribeTcTag<T>( IObservable<IMqttClient> client, string topic, string plcVariable, IRxTcAdsClient plc, Func<string, T> payloadFactory)
-public static void SubscribeTcTag<T>( IObservable<IResilientMqttClient> client, string topic, string plcVariable, IRxTcAdsClient plc, Func<string, T> payloadFactory)
+public static IObservable<MqttClientPublishResult> PublishTcPlcTag<T>(IObservable<IMqttClient> client, string topic, string plcVariable, IRxTcAdsClient plc, params T[] typeWitness);
+public static IObservable<MqttClientPublishResult> PublishTcPlcTag<T>(IObservable<IMqttClient> client, string topic, string plcVariable, IHashTableRx plc, params T[] typeWitness);
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishTcPlcTag<T>(IObservable<IResilientMqttClient> client, string topic, string plcVariable, IRxTcAdsClient plc, params T[] typeWitness);
+public static IObservable<ApplicationMessageProcessedEventArgs> PublishTcPlcTag<T>(IObservable<IResilientMqttClient> client, string topic, string plcVariable, IHashTableRx plc, params T[] typeWitness);
+public static void SubscribeTcTag<T>(IObservable<IMqttClient> client, string topic, string plcVariable, IRxTcAdsClient plc, Func<string, T> payloadFactory);
+public static void SubscribeTcTag<T>(IObservable<IResilientMqttClient> client, string topic, string plcVariable, IRxTcAdsClient plc, Func<string, T> payloadFactory);
 ```
 </details>
 
@@ -4722,12 +6321,56 @@ public static void SubscribeTcTag<T>( IObservable<IResilientMqttClient> client, 
 
 ```text
 public static class CreateExtensions
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishTcPlcTag<T>( string topic, string plcVariable, IRxTcAdsClient plc, params T[] typeWitness); }
-extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishTcPlcTag<T>( string topic, string plcVariable, IHashTableRx plc, params T[] typeWitness); }
-extension(IObservable<IMqttClient> client) { public IDisposable SubscribeTcTag<T>( string topic, string plcVariable, IRxTcAdsClient plc, Func<string, T> payloadFactory); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishTcPlcTag<T>( string topic, string plcVariable, IRxTcAdsClient plc, params T[] typeWitness); }
-extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishTcPlcTag<T>( string topic, string plcVariable, IHashTableRx plc, params T[] typeWitness); }
-extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeTcTag<T>( string topic, string plcVariable, IRxTcAdsClient plc, Func<string, T> payloadFactory); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishTcPlcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, JsonTypeInfo<T> payloadTypeInfo); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishTcPlcRead<T>(string topic, string plcVariable, IRxTcAdsClient plc, JsonTypeInfo<T> payloadTypeInfo); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishTcPlcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, JsonTypeInfo<T> payloadTypeInfo); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishTcPlcRead<T>(string topic, string plcVariable, IRxTcAdsClient plc, JsonTypeInfo<T> payloadTypeInfo); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeTcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeTcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, string id, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeTcStructMember<T>(string topic, string memberName, HashTableRx structure, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IMqttClient> client) { [RequiresUnreferencedCode] public IDisposable SubscribeTcStructWrite<T>(string topic, string memberName, HashTableRx structure, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeTcLogicalTag<T>(string topic, string tagName, TwinCatLogicalTagClient tags, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeTcLogicalTag<T>(string topic, string tagName, TwinCatLogicalTagClient tags, Func<string, T> payloadFactory, Action<Exception>? onError, TimeSpan writeTimeout); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeTcLogicalTags(string topic, TwinCatLogicalTagClient tags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeTcLogicalTags(string topic, TwinCatLogicalTagClient tags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadFactory, Action<Exception>? onError, TimeSpan writeTimeout); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeTcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeTcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, string id, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeTcStructMember<T>(string topic, string memberName, HashTableRx structure, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { [RequiresUnreferencedCode] public IDisposable SubscribeTcStructWrite<T>(string topic, string memberName, HashTableRx structure, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeTcLogicalTag<T>(string topic, string tagName, TwinCatLogicalTagClient tags, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeTcLogicalTag<T>(string topic, string tagName, TwinCatLogicalTagClient tags, Func<string, T> payloadFactory, Action<Exception>? onError, TimeSpan writeTimeout); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeTcLogicalTags(string topic, TwinCatLogicalTagClient tags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadFactory, Action<Exception>? onError); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeTcLogicalTags(string topic, TwinCatLogicalTagClient tags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadFactory, Action<Exception>? onError, TimeSpan writeTimeout); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishTcPlcRead<T>(string topic, string plcVariable, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishTcPlcRead<T>(string topic, string plcVariable, string id, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishTcPlcRead<T>(string topic, string plcVariable, int arrayLength, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishTcPlcRead<T>(string topic, string plcVariable, int arrayLength, string id, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishTcPlcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishTcPlcTag<T>(string topic, string plcVariable, IHashTableRx plc, params T[] typeWitness); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishTcStructMember<T>(string topic, string memberName, HashTableRx structure, params T[] typeWitness); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeTcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, Func<string, T> payloadFactory); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeTcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, string id, Func<string, T> payloadFactory); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeTcStructMember<T>(string topic, string memberName, HashTableRx structure, Func<string, T> payloadFactory); }
+extension(IObservable<IMqttClient> client) { [RequiresUnreferencedCode] public IDisposable SubscribeTcStructWrite<T>(string topic, string memberName, HashTableRx structure, Func<string, T> payloadFactory); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishTcLogicalTags(string topic, IReadOnlyCollection<string> tagNames, TwinCatLogicalTagClient tags, Func<LogicalTagValue, string> payloadFormatter); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishTcLogicalTagReads(string topic, IReadOnlyCollection<string> tagNames, TwinCatLogicalTagClient tags, Func<TagOperationResult<LogicalTagValue>, string> payloadFormatter); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeTcLogicalTag<T>(string topic, string tagName, TwinCatLogicalTagClient tags, Func<string, T> payloadFactory); }
+extension(IObservable<IMqttClient> client) { public IDisposable SubscribeTcLogicalTags(string topic, TwinCatLogicalTagClient tags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishTcPlcRead<T>(string topic, string plcVariable, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishTcPlcRead<T>(string topic, string plcVariable, string id, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishTcPlcRead<T>(string topic, string plcVariable, int arrayLength, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishTcPlcRead<T>(string topic, string plcVariable, int arrayLength, string id, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishTcPlcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishTcPlcTag<T>(string topic, string plcVariable, IHashTableRx plc, params T[] typeWitness); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishTcStructMember<T>(string topic, string memberName, HashTableRx structure, params T[] typeWitness); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeTcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, Func<string, T> payloadFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeTcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, string id, Func<string, T> payloadFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeTcStructMember<T>(string topic, string memberName, HashTableRx structure, Func<string, T> payloadFactory); }
+extension(IObservable<IResilientMqttClient> client) { [RequiresUnreferencedCode] public IDisposable SubscribeTcStructWrite<T>(string topic, string memberName, HashTableRx structure, Func<string, T> payloadFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishTcLogicalTags(string topic, IReadOnlyCollection<string> tagNames, TwinCatLogicalTagClient tags, Func<LogicalTagValue, string> payloadFormatter); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishTcLogicalTagReads(string topic, IReadOnlyCollection<string> tagNames, TwinCatLogicalTagClient tags, Func<TagOperationResult<LogicalTagValue>, string> payloadFormatter); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeTcLogicalTags(string topic, TwinCatLogicalTagClient tags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IDisposable SubscribeTcLogicalTag<T>(string topic, string tagName, TwinCatLogicalTagClient tags, Func<string, T> payloadFactory); }
 ```
 </details>
 
@@ -4737,12 +6380,103 @@ extension(IObservable<IResilientMqttClient> client) { public IDisposable Subscri
 
 ```text
 public static class ObservableAsyncCreateExtensions
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishTcPlcTag<T>( string topic, string plcVariable, IRxTcAdsClient plc, params T[] typeWitness); }
-extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishTcPlcTag<T>( string topic, string plcVariable, IHashTableRx plc, params T[] typeWitness); }
-extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeTcTag<T>( string topic, string plcVariable, IRxTcAdsClient plc, Func<string, T> payloadFactory); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishTcPlcTag<T>( string topic, string plcVariable, IRxTcAdsClient plc, params T[] typeWitness); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishTcPlcTag<T>( string topic, string plcVariable, IHashTableRx plc, params T[] typeWitness); }
-extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeTcTag<T>( string topic, string plcVariable, IRxTcAdsClient plc, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishTcPlcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, JsonTypeInfo<T> payloadTypeInfo); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishTcPlcRead<T>(string topic, string plcVariable, IRxTcAdsClient plc, JsonTypeInfo<T> payloadTypeInfo); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishTcPlcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, JsonTypeInfo<T> payloadTypeInfo); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishTcPlcRead<T>(string topic, string plcVariable, IRxTcAdsClient plc, JsonTypeInfo<T> payloadTypeInfo); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeTcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeTcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, string id, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeTcStructMember<T>(string topic, string memberName, HashTableRx structure, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IMqttClient> client) { [RequiresUnreferencedCode] public IDisposable SubscribeTcStructWrite<T>(string topic, string memberName, HashTableRx structure, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeTcLogicalTag<T>(string topic, string tagName, TwinCatLogicalTagClient tags, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeTcLogicalTag<T>(string topic, string tagName, TwinCatLogicalTagClient tags, Func<string, T> payloadFactory, Action<Exception>? onError, TimeSpan writeTimeout); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeTcLogicalTags(string topic, TwinCatLogicalTagClient tags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeTcLogicalTags(string topic, TwinCatLogicalTagClient tags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadFactory, Action<Exception>? onError, TimeSpan writeTimeout); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeTcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeTcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, string id, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeTcStructMember<T>(string topic, string memberName, HashTableRx structure, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IResilientMqttClient> client) { [RequiresUnreferencedCode] public IDisposable SubscribeTcStructWrite<T>(string topic, string memberName, HashTableRx structure, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeTcLogicalTag<T>(string topic, string tagName, TwinCatLogicalTagClient tags, Func<string, T> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeTcLogicalTag<T>(string topic, string tagName, TwinCatLogicalTagClient tags, Func<string, T> payloadFactory, Action<Exception>? onError, TimeSpan writeTimeout); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeTcLogicalTags(string topic, TwinCatLogicalTagClient tags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadFactory, Action<Exception>? onError); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeTcLogicalTags(string topic, TwinCatLogicalTagClient tags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadFactory, Action<Exception>? onError, TimeSpan writeTimeout); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishTcPlcRead<T>(string topic, string plcVariable, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishTcPlcRead<T>(string topic, string plcVariable, string id, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishTcPlcRead<T>(string topic, string plcVariable, int arrayLength, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishTcPlcRead<T>(string topic, string plcVariable, int arrayLength, string id, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishTcPlcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishTcPlcTag<T>(string topic, string plcVariable, IHashTableRx plc, params T[] typeWitness); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishTcStructMember<T>(string topic, string memberName, HashTableRx structure, params T[] typeWitness); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeTcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeTcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, string id, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeTcStructMember<T>(string topic, string memberName, HashTableRx structure, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IMqttClient> client) { [RequiresUnreferencedCode] public IDisposable SubscribeTcStructWrite<T>(string topic, string memberName, HashTableRx structure, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishTcLogicalTags(string topic, IReadOnlyCollection<string> tagNames, TwinCatLogicalTagClient tags, Func<LogicalTagValue, string> payloadFormatter); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishTcLogicalTagReads(string topic, IReadOnlyCollection<string> tagNames, TwinCatLogicalTagClient tags, Func<TagOperationResult<LogicalTagValue>, string> payloadFormatter); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeTcLogicalTag<T>(string topic, string tagName, TwinCatLogicalTagClient tags, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IDisposable SubscribeTcLogicalTags(string topic, TwinCatLogicalTagClient tags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishTcPlcRead<T>(string topic, string plcVariable, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishTcPlcRead<T>(string topic, string plcVariable, string id, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishTcPlcRead<T>(string topic, string plcVariable, int arrayLength, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishTcPlcRead<T>(string topic, string plcVariable, int arrayLength, string id, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishTcPlcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, params T[] typeWitness); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishTcPlcTag<T>(string topic, string plcVariable, IHashTableRx plc, params T[] typeWitness); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishTcStructMember<T>(string topic, string memberName, HashTableRx structure, params T[] typeWitness); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeTcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeTcTag<T>(string topic, string plcVariable, IRxTcAdsClient plc, string id, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeTcStructMember<T>(string topic, string memberName, HashTableRx structure, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { [RequiresUnreferencedCode] public IDisposable SubscribeTcStructWrite<T>(string topic, string memberName, HashTableRx structure, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishTcLogicalTags(string topic, IReadOnlyCollection<string> tagNames, TwinCatLogicalTagClient tags, Func<LogicalTagValue, string> payloadFormatter); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishTcLogicalTagReads(string topic, IReadOnlyCollection<string> tagNames, TwinCatLogicalTagClient tags, Func<TagOperationResult<LogicalTagValue>, string> payloadFormatter); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeTcLogicalTag<T>(string topic, string tagName, TwinCatLogicalTagClient tags, Func<string, T> payloadFactory); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IDisposable SubscribeTcLogicalTags(string topic, TwinCatLogicalTagClient tags, Func<string, IReadOnlyCollection<LogicalTagValue>> payloadFactory); }
+```
+</details>
+
+<a id="api-mqttnet-rx-twincat-twincatstructurebridgeextensions"></a>
+<details>
+<summary><code>MQTTnet.Rx.TwinCAT.TwinCatStructureBridgeExtensions</code></summary>
+
+```text
+public static class TwinCatStructureBridgeExtensions
+extension(HashTableRx structure) { public IObservable<(string Topic, string Payload)> ObserveTcStructureMessages(TwinCatStructureOptions options); }
+extension(IObservable<IMqttClient> client) { public IObservable<MqttClientPublishResult> PublishTcStructure(HashTableRx structure, TwinCatStructureOptions options); }
+extension(IObservable<IMqttClient> client) { [RequiresUnreferencedCode] [RequiresDynamicCode] public IDisposable PublishTcStructure(TwinCatStructureOptions options, Func<IRxTcAdsClient> adsClientFactory); }
+extension(IObservable<IResilientMqttClient> client) { public IObservable<ApplicationMessageProcessedEventArgs> PublishTcStructure(HashTableRx structure, TwinCatStructureOptions options); }
+extension(IObservable<IResilientMqttClient> client) { [RequiresUnreferencedCode] [RequiresDynamicCode] public IDisposable PublishTcStructure(TwinCatStructureOptions options, Func<IRxTcAdsClient> adsClientFactory); }
+extension(IObservableAsync<IMqttClient> client) { public IObservableAsync<MqttClientPublishResult> PublishTcStructure(HashTableRx structure, TwinCatStructureOptions options); }
+extension(IObservableAsync<IResilientMqttClient> client) { public IObservableAsync<ApplicationMessageProcessedEventArgs> PublishTcStructure(HashTableRx structure, TwinCatStructureOptions options); }
+extension(string key) { public bool IsTcStructureMember(string memberName); }
+```
+</details>
+
+<a id="api-mqttnet-rx-twincat-twincatstructureoptions"></a>
+<details>
+<summary><code>MQTTnet.Rx.TwinCAT.TwinCatStructureOptions</code></summary>
+
+```text
+public class TwinCatStructureOptions
+public string AmsNetId { get; set; } = string.Empty;
+public int AdsPort { get; set; } = 851;
+public string PlcVariable { get; set; } = string.Empty;
+public string TopicPrefix { get; set; } = string.Empty;
+public MqttQualityOfServiceLevel QualityOfService { get; set; } = MqttQualityOfServiceLevel.AtLeastOnce;
+public bool Retain { get; set; } = true;
+public TimeSpan? RepublishInterval { get; set; }
+public Func<string, bool>? MemberFilter { get; set; }
+public Func<string, string, string>? TopicFactory { get; set; }
+public Func<TwinCatStructureValue, string>? PayloadFormatter { get; set; }
+public Action<Exception>? ErrorHandler { get; set; }
+public Action<HashTableRx>? StructureLinked { get; set; }
+```
+</details>
+
+<a id="api-mqttnet-rx-twincat-twincatstructurevalue"></a>
+<details>
+<summary><code>MQTTnet.Rx.TwinCAT.TwinCatStructureValue</code></summary>
+
+```text
+public readonly record struct TwinCatStructureValue(string MemberName, string Topic, object? Value)
 ```
 </details>
 
@@ -4882,20 +6616,63 @@ dotnet publish src/MQTTnet.Rx.Toolkit -c Release -r linux-x64
 
 The output contains the executable and two native libraries, `libSkiaSharp` and `libHarfBuzzSharp`, which must stay next to it. The publish shows trim and AOT warnings from Avalonia.Controls.DataGrid and CrissCross.Avalonia.UI. The Windows build includes the TwinCAT bridge, which loads types by reflection, so it is published as a normal self-contained application.
 
-### Connections and the embedded broker
+### What each tab is for
 
-The default profile starts a local MQTTnet.Rx.Server on loopback port 1883. Configure TCP, MQTT URI, or native WebSocket connectivity in the connection panel; advanced sections expose MQTT session settings, transport options, TLS and client certificates, and last-will metadata.
+| Task | Tabs |
+| --- | --- |
+| Watch traffic | **Topics**, **Messages**, **Statistics**, **Packets**, **Exchanges** |
+| Send and control | **Publish**, **Dashboard** |
+| Find faults | **Issues**, **Exchanges**, **Session**, **Diagnostics**, **Log** |
+| Discover | **Brokers**, **Devices**, **Retained** |
+| Run and watch a broker | **Embedded broker**, **Broker metrics** |
+| Publish PLC data (Windows) | **TwinCAT** |
 
-- **Start broker** and **Stop broker** run the embedded broker without connecting the Toolkit client. The label next to the buttons shows whether it is running. The broker accepts connections from this computer only. If you change **Embedded Server Port** and connect again, the broker restarts on the new port.
+Every table can be sorted by its column headers.
+
+### Connections
+
+The default settings start a local MQTTnet.Rx.Server on loopback port 1883 and connect to it. Configure TCP, MQTT URI, or native WebSocket connectivity in the connection panel; advanced sections expose MQTT session settings, transport options, TLS and client certificates, and last-will metadata.
+
+- **Start broker** and **Stop broker** run the [embedded broker](#embedded-broker) without connecting the Toolkit client. The label next to the buttons shows whether it is running. If you change **Embedded Server Port** and connect again, the broker restarts on the new port.
 - **Reconnect automatically** restores a lost connection. The first attempt starts after about one second, and the delay grows to about 30 seconds. The Toolkit stops trying when the broker refuses the login permanently, when another client takes over the session, or when you choose **Disconnect**.
 - **Subscribe to the topic filter after connecting** controls the automatic subscription. If the broker refuses a filter, the client stays connected, the status shows how many subscriptions failed, and **Log** gives the broker's reason.
 - **Active subscriptions** lists every requested filter with its state and the number of received messages. **Remove** unsubscribes from a filter. After a reconnect, the Toolkit subscribes again unless the broker kept the session.
 - MQTT 3.1, 3.1.1 and 5.0 work with the default settings. **Log** names the entered options that have no effect with the selected version or transport.
 - **Allow untrusted certificates** accepts a private or self-signed certificate. A certificate for another host name and a revoked certificate are still refused. For a private authority, enter its PEM or DER files as the trust chain, separated by semicolons. A PEM file can contain several certificates.
 - Pinned thumbprints can be SHA-1 or SHA-256, with or without colons and spaces.
-- **Trace client packets** on the **Log** tab turns the entry for each packet on or off. Other log entries are kept when many packets arrive.
 
 Certificate settings support files, operating-system stores, client certificate selection and pinned server certificates. Native WebSocket settings include credentials, cookies, headers, proxy and compression options. Binary credentials, authentication data, will payloads and correlation data can be entered as hexadecimal or Base64. Ordered authentication response steps consume one response for each matching broker challenge; the live exchange action sends the configured MQTT reason code on the current connection. Custom stream providers and application-specific callbacks are composition hooks in `ConnectionOptionsViewModel`.
+
+The **Profiles** panel saves all connection and subscription settings under a name. The profiles are stored in `connection-profiles.json` in the `MQTTnet.Rx.Toolkit` folder of your application data. A file that cannot be read is renamed, not overwritten.
+
+- **Load** replaces the current settings. Connect afterwards to use them.
+- **Export** and **Import** exchange a profile as a JSON file.
+- Passwords, tokens and authentication data are left out. The panel names what is missing after an export, an import or a load.
+- **Include passwords and tokens** writes them as readable text. Everybody who gets the file can use them.
+
+### Embedded broker
+
+The **Embedded broker** tab starts an MQTT broker on this computer. The Toolkit client does not have to connect to it.
+
+| Setting | Meaning |
+| --- | --- |
+| Port | The unencrypted port. It is the same value as **Embedded Server Port** in the connection panel. |
+| Accept connections from other computers | Listens on all network interfaces. The default is this computer only. The tab shows a warning while this is selected. |
+| Required user name and password | Clients with other credentials are refused. Every client can connect while both fields are empty. |
+| Encryption (TLS) | Adds an encrypted port with a certificate file (`.pfx` or `.p12`) that contains the private key. Unencrypted connections can be refused. |
+| Keep sessions | Keeps the subscriptions and waiting messages of offline clients. |
+| Waiting messages per client | The queue limit, and which message is dropped when the queue is full. |
+| File for retained messages | Keeps retained messages in a JSON file. They are kept in memory only when the field is empty. |
+| Limits announced to MQTT 5 clients | Receive maximum, packet size, topic alias maximum, keep alive, quality of service and retained messages. The broker announces these limits but does not enforce them. |
+| System topics ($SYS) | Publishes the usual metrics below `$SYS/broker` with the topic names of Mosquitto. |
+
+**Apply changed settings** restarts the broker when a setting has changed. This disconnects all clients.
+
+- **Clients**, **Sessions**, **Subscriptions** and **Retained** show the current state and can be filtered. You can disconnect a client, delete a session, and delete one or all retained messages.
+- **Problems** lists denied connections, client IDs that are used twice, dropped messages and messages without a subscriber. Equal problems share one row with a count.
+- Failed TLS handshakes and broken connections have no client ID. **Log** shows them with the source *MQTTnet broker*.
+
+The **Broker metrics** tab subscribes to `$SYS/#` on the connected broker. It shows known topics of Mosquitto, EMQX, HiveMQ and similar brokers with a readable name, a formatted value and the change since the previous value. Unknown topics are listed as well. Some brokers send their values only every 10 to 60 seconds, publish no system topics, or hide them from normal users.
 
 ### Topics and publishing
 
@@ -4903,7 +6680,73 @@ MQTT does not expose a standard complete topic catalog. A remote broker only del
 
 The message builder validates JSON, text, number, boolean, hex and Base64 payloads and supports MQTT 5 properties.
 
-The topic tree stops at 20,000 topic levels, and very fast traffic can drop entries from the display. **Log** reports both.
+The topic tree stops at 20,000 topic levels, and very fast traffic can drop entries from the display. **Log** reports both. The filter above the tree only hides topics. It never discards messages.
+
+### Record, replay and measure messages
+
+**Messages** records every message that the Toolkit client receives and, while the embedded broker runs, every message that the broker sees. The **Seen by** column shows which of them saw it. With both running, one publish appears twice.
+
+- The history keeps the newest 10,000 messages. You can keep up to 100,000. It uses at most 64 MB, so large payloads can remove older messages earlier. The status line shows how many messages were removed.
+- Filter by topic (`plant/+/state`, `plant/#` or a part of the name), payload text, publisher, QoS, retain flag and origin. A filter only hides messages.
+- **Pause** stops the list, not the recording.
+- Select a message to see it as text, JSON, hex or Base64, or to see its MQTT properties.
+- **Export capture** writes the listed messages as JSON Lines, one message per line. Payloads that are not valid text are stored as Base64.
+- **Export CSV** writes a table for spreadsheets. Cells that a spreadsheet would run as a formula start with an apostrophe.
+- **Open capture** reads a JSON Lines capture of up to 512 MB. Live messages are still recorded.
+- **Replay listed messages** publishes the messages to the connected broker at 0.1x to 100x speed, at the original speed or without pauses. Use a topic prefix such as `test/` to keep a replay away from real devices. Clear **Keep retain flags** to leave the retained values of the broker unchanged.
+
+> [!WARNING]
+> User properties with names such as `password`, `token` or `authorization` are shown and exported as `***`, and a replay sends this text. Payloads are exported unchanged. Check them for secrets before you share a file.
+
+**Statistics** shows the messages and the payload bytes per second of the last five minutes. Its table lists count, rate, usual interval, last value, last message and payload sizes for up to 20,000 topics.
+
+- A topic is marked as silent after three usual intervals without a message, but not before 5 seconds. Set a limit in seconds to use the same limit for all topics.
+- Choose whether the numbers describe the Toolkit client or the embedded broker. They are never added, because both see the same message. Sizes count the payload only.
+
+### Find faults
+
+**Issues** checks the content of all messages. Each problem appears once per topic, with the number of messages and the newest detail. You can switch off the naming conventions and change the size limit of 128 KB.
+
+| Level | Examples |
+| --- | --- |
+| Error | Invalid UTF-8 text, invalid JSON where JSON is expected |
+| Warning | Retained command, topics that differ only in letter case, unexpectedly large payload |
+| Hint | Leading slash and other naming conventions |
+
+**Packets** lists the decoded MQTT control packets of the Toolkit client and of the embedded broker. Filter by text, packet group, source or failures, pause the table, and select a packet to see its fields, payload and bytes. The table keeps the newest 5,000 packets and shows how many older ones were removed.
+
+**Exchanges** pairs each request with its answer: PUBLISH with PUBACK or PUBREC, PUBREL and PUBCOMP, SUBSCRIBE with SUBACK, UNSUBSCRIBE with UNSUBACK, CONNECT with CONNACK, and PINGREQ with PINGRESP. It lists exchanges that are open, slow, duplicate, refused or incomplete, and explains the selected one in words. **Slow after** sets the limit in milliseconds.
+
+**Session** compares the values that the client requested with the values that the broker granted, and marks the differences. **Log** gets a warning when a message or a subscription exceeds an announced limit. The Toolkit sends it anyway.
+
+The lower part of **Session** measures latency. **Ping** repeats PINGREQ. **Round trip** publishes to a private topic below `mqttnet-rx/latency/` and waits for the message to come back, so the client needs permission to publish and subscribe there. Other subscribers of that topic see these messages. An answer counts as lost after 5 seconds.
+
+**Diagnostics** tests the configured connection step by step: DNS, TCP, TLS, WebSocket, CONNECT, SUBSCRIBE and a PUBLISH round trip. Each step shows its result, its time and a hint when something is wrong.
+
+- The test uses a separate connection with a random client ID, so an open connection stays as it is.
+- One message is published to the test topic. Leave the topic empty to test only CONNECT.
+- **Use the configured client ID** checks access rules that depend on the client ID. The broker then disconnects a client that already uses it.
+
+**Log** can be filtered by level and text. **Record MQTTnet messages** selects which internal messages of the MQTTnet client and of the embedded broker are recorded. *Everything, with each packet* is useful for short investigations and fills the log quickly under load.
+
+Packets, exchanges, latency samples and the log can be exported as CSV. Packet views, exports and the log mask user names, passwords and authentication data. Exported packets contain message payloads, so check them before you share a file.
+
+### Discover brokers, devices and retained messages
+
+Nothing is sent before you start a search. Scan only networks that you are allowed to test.
+
+The **Brokers** tab finds brokers in two ways:
+
+- **Find announced brokers** asks the local networks with multicast DNS.
+- **Scan hosts** and **Scan subnet** check the listed ports. Add `/tls`, `/ws` or `/wss` to a port to select the transport, for example `8883/tls`. Subnets must be private, link-local or loopback IPv4 ranges of /24 or smaller. A scan is rate limited, sends no credentials and disconnects at once.
+
+**Use selected broker** copies the address into the connection settings and removes the old passwords and tokens.
+
+The **Devices** tab lists devices that describe themselves with Home Assistant discovery, Sparkplug B, Tasmota or Homie. It reads the messages of the Toolkit client and of the embedded broker. **Scan retained messages** also reads the descriptions that the broker has stored. Select a device to see its values, and select a value to use its topic in the editors or on the dashboard. The note of a Sparkplug edge node shows how many messages were lost according to the sequence numbers.
+
+The **Retained** tab lists the retained messages for a topic filter. Both scans use a second connection to the configured broker and only read.
+
+The limits are 2,000 devices, 1,000 values for each device, 50,000 messages for each scan and 5,000 rows in the retained table. The tabs say when something is not shown.
 
 ### Dashboard
 
@@ -4954,9 +6797,9 @@ For an existing protocol that sends named JSON values to a shared status topic, 
 
 The Toolkit's types are internal. A new monitoring feature uses three parts:
 
-1. `IToolkitSession` connects the client, runs the embedded broker and publishes what they observe: `Connection`, `Messages`, `ClientPackets`, `BrokerPackets`, `BrokerChanges`, `TopicIssues` and `Log`. The sequences run on background threads and end when the session is disposed.
+1. `IToolkitSession` connects the client, runs the embedded broker and publishes what they observe: `Connection`, `Messages`, `ClientPackets`, `BrokerPackets`, `BrokerChanges` and `Log`. The sequences run on background threads and end when the session is disposed.
 2. `ToolkitContext` gives view models the session, the clock, the log, the operation runner and the UI event queue. Use `Ui.EnqueueOrDrop` for frequent events and `Ui.Post` for state changes.
-3. Each tab and each section of the connection panel is a `UserControl` in `Views`. Add a view with `x:DataType` and a `TabItem` in `MainWindow.axaml`. Sortable table columns need a `CustomSortComparer` from `RowComparers`, because sorting by property name does not work in a native build.
+3. Each tab and each section of the connection panel is a `UserControl` in `Views`. Add a view with `x:DataType` and a `TabItem` in `MainWindow.axaml`. Sortable table columns need a `CustomSortComparer`, for example from `RowComparers`, because sorting by property name does not work in a native build. `RecentRows` keeps the newest rows of a table, and `LiveTable` updates rows in place without losing the selection.
 
 The session also works without a window:
 
@@ -5034,6 +6877,7 @@ These changes since version 5.2.0 can be noticed by an existing application.
 - A responder no longer delays `ConnectAsync`, and a lost connection no longer ends it.
 - A responder, a request, and `GetRetainedMessages` fail when the broker does not answer their SUBSCRIBE in time. Before, they waited forever.
 - `ServerCapabilities` reports the current connection of a client that this library connected.
+- Clients send their keep-alive pings as often as an MQTT 5 broker demands. `MqttClientOptions.KeepAlivePeriod` holds that value while the client is connected.
 - `PingPeriodically` and `ConnectionStatus` use a client that is emitted several times only once.
 - `Disconnected` and packet events that overlap are delivered one after the other. Before, asynchronous observers missed some of them.
 - A bridge from an asynchronous to a synchronous sequence ignores values after an error.
@@ -5094,6 +6938,16 @@ These changes since version 5.2.0 can be noticed by an existing application.
 - TwinCAT logical-tag writes run one after the other and fail after 10 seconds without confirmation.
 - `PublishTcStructure` reports failures to `ErrorHandler` or `Trace`, and no longer to `OnError`.
 - `SubscribeTcStructWrite` causes a trim warning.
+
+### Toolkit
+
+- **Errors** is now **Issues**. It shows one row per problem and topic with a count.
+- The filter on the **Topics** tab hides messages. Before, it discarded them on arrival.
+- The topic tree counts a message once when both the client and the embedded broker see it.
+- The log no longer has an entry for each packet, and the option **Trace client packets** is gone. The **Packets** tab lists the packets.
+- **Log** records warnings and errors of MQTTnet, names the values that the broker changes or limits, and warns before a request exceeds an announced limit.
+- The embedded broker removes expired sessions and expired retained messages, and assigns a client ID to clients that connect without one.
+- **Start broker** and **Connect** use the settings of the **Embedded broker** tab. The defaults are the same as before.
 
 ## Building the repository
 
