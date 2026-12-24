@@ -9,6 +9,59 @@ permissions:
   contents: read
 
 jobs:
+  package-signing:
+    name: SafeSign package signing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Install the pinned SafeSign version
+        run: dotnet tool restore
+
+      - name: Build the signature check
+        run: dotnet build src/eng/verify-package-signatures.cs
+
+      - name: Sign and check a test package with a throw-away certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d "$RUNNER_TEMP/signing.XXXXXX")"
+
+          openssl genpkey -quiet -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$work/key.pem"
+          openssl req -x509 -key "$work/key.pem" -sha256 -days 1 -subj '/CN=Throw-away signing test' \
+            -addext 'basicConstraints=critical,CA:FALSE' \
+            -addext 'keyUsage=critical,digitalSignature' \
+            -addext 'extendedKeyUsage=critical,codeSigning' \
+            -out "$work/certificate.pem"
+          fingerprint="$(openssl x509 -in "$work/certificate.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')"
+
+          # No authority issued this certificate, so NuGet has to be told to trust it.
+          dotnet new nugetconfig --output "$work"
+          dotnet nuget trust certificate throw-away "$fingerprint" --algorithm SHA256 --allow-untrusted-root \
+            --configfile "$work/nuget.config"
+
+          dotnet new classlib --name SigningTest --output "$work/SigningTest"
+          dotnet pack "$work/SigningTest" --configuration Release --output "$work/unsigned"
+          cp -r "$work/unsigned" "$work/signed"
+
+          dotnet safesign sign "$work"/signed/*.nupkg --provider file --hash SHA256 \
+            -o cert-file="$work/certificate.pem" -o key-file="$work/key.pem"
+
+          dotnet nuget verify "$work"/signed/*.nupkg --all --certificate-fingerprint "$fingerprint" \
+            --configfile "$work/nuget.config"
+          check=(dotnet run --no-build src/eng/verify-package-signatures.cs -- --fingerprint "$fingerprint" --require-timestamp false)
+          "${check[@]}" --package-directory "$work/signed"
+
+          if "${check[@]}" --package-directory "$work/unsigned"; then
+            echo '::error::The check accepted a package with an unsigned DLL.'
+            exit 1
+          fi
+
   windows-latest:
     name: windows-latest
     runs-on: windows-latest
