@@ -356,7 +356,7 @@ public static class Create
     private static IObservable<IMqttClient> CreateMqttClientObservable(
         Func<MqttClientFactory, IMqttClient> clientFactory)
     {
-        var lifetime = new SharedClientLifetime<IMqttClient>(() => clientFactory(MqttFactory));
+        var lifetime = new SharedClientLifetime<IMqttClient>(() => clientFactory(MqttFactory), ClientShutdown.DisconnectAsync);
         return CreateObservable.RetryForever(
             Signal.Create<IMqttClient>(observer =>
             {
@@ -371,7 +371,7 @@ public static class Create
     private static IObservableAsync<IMqttClient> CreateMqttClientSignal(
         Func<MqttClientFactory, IMqttClient> clientFactory)
     {
-        var lifetime = new SharedClientLifetime<IMqttClient>(() => clientFactory(MqttFactory));
+        var lifetime = new SharedClientLifetime<IMqttClient>(() => clientFactory(MqttFactory), ClientShutdown.DisconnectAsync);
         return SignalAsync
             .Create<IMqttClient>(
                 async (observer, cancellationToken) =>
@@ -439,7 +439,8 @@ public static class Create
     /// <summary>Owns one shared client per active subscription wave.</summary>
     /// <typeparam name="T">The disposable client type.</typeparam>
     /// <param name="factory">Creates a client for a new subscription wave.</param>
-    internal sealed class SharedClientLifetime<T>(Func<T> factory)
+    /// <param name="closeAsync">Ends the work of a client before its disposal.</param>
+    internal sealed class SharedClientLifetime<T>(Func<T> factory, Func<T, Task> closeAsync)
         where T : class, IDisposable
     {
         /// <summary>Serializes acquisition and release.</summary>
@@ -455,6 +456,13 @@ public static class Create
         /// <summary>Tracks active leases.</summary>
         private int _leaseCount;
 
+        /// <summary>Initializes a new instance of the <see cref="SharedClientLifetime{T}"/> class.</summary>
+        /// <param name="factory">Creates a client for a new subscription wave.</param>
+        internal SharedClientLifetime(Func<T> factory)
+            : this(factory, static _ => Task.CompletedTask)
+        {
+        }
+
         /// <summary>Acquires a client lease.</summary>
         /// <returns>A lease over the current shared client.</returns>
         internal ClientLease Acquire()
@@ -467,8 +475,9 @@ public static class Create
             }
         }
 
-        /// <summary>Releases one lease and disposes the client after the final release.</summary>
-        private void Release()
+        /// <summary>Releases one lease, then closes and disposes the client after the final release.</summary>
+        /// <returns>A task that completes when the client is disposed or still in use.</returns>
+        private async Task ReleaseAsync()
         {
             T? client = null;
             lock (_gate)
@@ -481,7 +490,19 @@ public static class Create
                 }
             }
 
-            client?.Dispose();
+            if (client is null)
+            {
+                return;
+            }
+
+            try
+            {
+                await closeAsync(client).ConfigureAwait(false);
+            }
+            finally
+            {
+                client.Dispose();
+            }
         }
 
         /// <summary>Owns one subscription's share of the client lifetime.</summary>
@@ -489,6 +510,10 @@ public static class Create
         /// <param name="client">The leased client.</param>
         internal sealed class ClientLease(SharedClientLifetime<T> owner, T client) : IDisposable, IAsyncDisposable
         {
+            /// <summary>The longest time that an asynchronous disposal waits for the client.</summary>
+            /// <remarks>A client cannot finish while one of its message handlers waits for the disposal.</remarks>
+            private static readonly TimeSpan CloseWait = TimeSpan.FromMilliseconds(250);
+
             /// <summary>Tracks whether this lease was released.</summary>
             private int _disposed;
 
@@ -500,20 +525,24 @@ public static class Create
             public void Dispose() => Release();
 
             /// <inheritdoc/>
-            public ValueTask DisposeAsync()
+            public async ValueTask DisposeAsync()
             {
-                Release();
-                return ValueTask.CompletedTask;
-            }
-
-            /// <summary>Releases the lease synchronously because client cleanup has no asynchronous work.</summary>
-            internal void Release()
-            {
-                if (Interlocked.Exchange(ref _disposed, 1) == 0)
+                var released = ReleaseAsync();
+                if (!released.IsCompleted)
                 {
-                    owner.Release();
+                    _ = await Task.WhenAny(released, Task.Delay(CloseWait)).ConfigureAwait(false);
                 }
             }
+
+            /// <summary>Releases the lease and closes an unused client in the background.</summary>
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            internal void Release() => _ = ReleaseAsync();
+
+            /// <summary>Releases the lease once.</summary>
+            /// <returns>A task that completes when an unused client is disposed.</returns>
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            private Task ReleaseAsync() =>
+                Interlocked.Exchange(ref _disposed, 1) == 0 ? owner.ReleaseAsync() : Task.CompletedTask;
         }
     }
 }
