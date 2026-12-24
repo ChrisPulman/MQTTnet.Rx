@@ -83,10 +83,11 @@ public sealed class ServerRedirectTests
                 options.TimeProvider = timeProvider;
                 options.ServerRedirectHandler = Follow;
             }),
-            () => transport.ConnectCount >= Attempts);
+            () => transport.ConnectCount > Attempts);
 
+        // Two of these attempts follow a delay, because the second attempt follows the first redirect at once.
         await Assert.That(timeProvider.GetDelays()).StartsWith($"{delay},");
-        await Assert.That(transport.ConnectCount).IsGreaterThanOrEqualTo(Attempts);
+        await Assert.That(transport.ConnectCount).IsGreaterThan(Attempts);
     }
 
     /// <summary>A redirect is ignored without a handler, and when the handler rejects it or fails.</summary>
