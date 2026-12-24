@@ -85,7 +85,7 @@ public sealed class OmronPlcLiveBridgeTests
         await Assert.That(Encoding.UTF8.GetString(publishedMessage.Payload)).IsEqualTo("12.5");
         await Assert.That(observedWrite).IsEqualTo(writtenValue);
         await Assert.That(readBack).IsEqualTo(writtenValue);
-        await Assert.That(HasSuccessfulWrite(simulator, writtenValue)).IsTrue();
+        await WaitForSuccessfulWriteAsync(simulator, writtenValue);
     }
 
     /// <summary>Proves both directions of the asynchronous-observable raw-client Omron bridge.</summary>
@@ -137,7 +137,7 @@ public sealed class OmronPlcLiveBridgeTests
         await Assert.That(Encoding.UTF8.GetString(publishedMessage.Payload)).IsEqualTo(bool.TrueString);
         await Assert.That(observedWrite).IsEqualTo(writtenValue);
         await Assert.That(readBack).IsEqualTo(writtenValue);
-        await Assert.That(HasSuccessfulWrite(simulator, writtenValue)).IsTrue();
+        await WaitForSuccessfulWriteAsync(simulator, writtenValue);
     }
 
     /// <summary>Proves both directions of the synchronous resilient-client Omron bridge.</summary>
@@ -196,7 +196,7 @@ public sealed class OmronPlcLiveBridgeTests
         await Assert.That(Encoding.UTF8.GetString(publishedMessage.Payload)).IsEqualTo("98.75");
         await Assert.That(observedWrite).IsEqualTo(writtenValue);
         await Assert.That(readBack).IsEqualTo(writtenValue);
-        await Assert.That(HasSuccessfulWrite(simulator, writtenValue)).IsTrue();
+        await WaitForSuccessfulWriteAsync(simulator, writtenValue);
         bridgeSubscription.Dispose();
         await resilientClient.StopAsync();
     }
@@ -255,7 +255,7 @@ public sealed class OmronPlcLiveBridgeTests
         await Assert.That(Encoding.UTF8.GetString(publishedMessage.Payload)).IsEqualTo("-41");
         await Assert.That(observedWrite).IsEqualTo(writtenValue);
         await Assert.That(readBack).IsEqualTo(writtenValue);
-        await Assert.That(HasSuccessfulWrite(simulator, writtenValue)).IsTrue();
+        await WaitForSuccessfulWriteAsync(simulator, writtenValue);
         bridgeSubscription.Dispose();
         await resilientClient.StopAsync();
     }
@@ -358,6 +358,22 @@ public sealed class OmronPlcLiveBridgeTests
                 new InvalidOperationException("The simulator completed before the expected write.")));
         await trigger();
         return await observed.Task.WaitAsync(OperationTimeout);
+    }
+
+    /// <summary>Waits until the simulator recorded an acknowledged typed write.</summary>
+    /// <typeparam name="T">The written tag type.</typeparam>
+    /// <param name="simulator">The deterministic Omron simulator.</param>
+    /// <param name="expected">The expected operation value.</param>
+    /// <returns>A task that completes when the write was recorded.</returns>
+    /// <remarks>The simulator notifies observers of a value before it records the operation.</remarks>
+    private static async Task WaitForSuccessfulWriteAsync<T>(OmronPlcSimulator simulator, T expected)
+    {
+        using var cancellation = new CancellationTokenSource(OperationTimeout);
+        while (!HasSuccessfulWrite(simulator, expected))
+        {
+            cancellation.Token.ThrowIfCancellationRequested();
+            await Task.Yield();
+        }
     }
 
     /// <summary>Determines whether the simulator recorded an acknowledged typed write.</summary>
