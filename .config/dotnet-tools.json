@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "safesign": {
+      "version": "1.5.0",
+      "commands": [
+        "safesign"
+      ],
+      "rollForward": false
+    }
+  }
+}

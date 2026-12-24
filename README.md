@@ -7016,8 +7016,11 @@ dotnet run src/eng/test-coverage.cs -- --dotnet-host "C:\Program Files\dotnet\do
 | `src/eng/verify-coverage.cs` | Runs only the coverage gate over existing reports |
 | `src/eng/export-coverage.cs` | Converts one binary coverage report to Cobertura |
 | `src/eng/verify-package-layout.cs` | Checks the identities of the packed NuGet family |
+| `src/eng/verify-package-signatures.cs` | Checks the signature of every DLL inside the signed NuGet packages |
 | `src/eng/aot-smoke.cs` | Exercises the core packages as a native program |
 | `src/eng/export-public-api.cs` | Generates the public API reference of this README |
+
+The release workflow signs the packages and the DLL files inside them with SafeSign. [Package signing](https://github.com/ChrisPulman/MQTTnet.Rx/blob/main/.github/workflows/README.md) describes the job, its secrets and its test.
 
 ## Contributing
 
