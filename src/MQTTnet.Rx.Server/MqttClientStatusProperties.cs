@@ -13,8 +13,8 @@ namespace MQTTnet.Rx.Server;
 #endif
 
 /// <summary>Represents a point-in-time snapshot of all public MQTT client-status properties.</summary>
-/// <param name="BytesReceived">The received byte count.</param>
-/// <param name="BytesSent">The sent byte count.</param>
+/// <param name="BytesReceived">The bytes that the broker received from the client.</param>
+/// <param name="BytesSent">The bytes that the broker sent to the client.</param>
 /// <param name="ConnectedTimestamp">The connection timestamp.</param>
 /// <param name="RemoteEndPoint">The remote endpoint.</param>
 /// <param name="Endpoint">The remote endpoint text.</param>
@@ -23,10 +23,10 @@ namespace MQTTnet.Rx.Server;
 /// <param name="LastPacketReceivedTimestamp">The last packet receive timestamp.</param>
 /// <param name="LastPacketSentTimestamp">The last packet send timestamp.</param>
 /// <param name="ProtocolVersion">The negotiated protocol version.</param>
-/// <param name="ReceivedApplicationMessagesCount">The received application-message count.</param>
-/// <param name="ReceivedPacketsCount">The received packet count.</param>
-/// <param name="SentApplicationMessagesCount">The sent application-message count.</param>
-/// <param name="SentPacketsCount">The sent packet count.</param>
+/// <param name="ReceivedApplicationMessagesCount">The messages that the client received from the broker.</param>
+/// <param name="ReceivedPacketsCount">The packets that the client received from the broker.</param>
+/// <param name="SentApplicationMessagesCount">The messages that the client sent to the broker.</param>
+/// <param name="SentPacketsCount">The packets that the client sent to the broker.</param>
 /// <param name="Session">The associated session status.</param>
 [System.Diagnostics.DebuggerDisplay("MqttClientStatusProperties: {ToString(),nq}")]
 public sealed record MqttClientStatusProperties(
