@@ -47,6 +47,27 @@ public sealed class BridgeDeliveryTests
         }
     }
 
+    /// <summary>Verifies that no value follows a resumable error in the synchronous sequence.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task ErrorIsTheLastSynchronousNotificationAsync()
+    {
+        IObserverAsync<int>? source = null;
+        var recorder = new TopicStreamRecorder<int>();
+        using var subscription = SignalAsync.Create<int>((observer, _) =>
+        {
+            source = observer;
+            return new(ReactiveUI.Primitives.Async.Disposables.DisposableAsync.Empty);
+        }).ToObservable().Subscribe(recorder);
+
+        await source!.OnNextAsync(1, CancellationToken.None);
+        await source.OnErrorResumeAsync(new InvalidOperationException("resumable"), CancellationToken.None);
+        await source.OnNextAsync(1, CancellationToken.None);
+
+        await Assert.That(await recorder.WaitForErrorAsync()).IsTypeOf<InvalidOperationException>();
+        await Assert.That(recorder.Values.Length).IsEqualTo(1);
+    }
+
     /// <summary>Counts the values and the overlapping calls.</summary>
     private sealed class YieldingObserver : IObserverAsync<int>
     {

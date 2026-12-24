@@ -353,12 +353,13 @@ public static class ObservableBridgeCompatibilityExtensions
         }
 
         /// <inheritdoc/>
+        /// <remarks>An error is the last notification of a System.Reactive sequence, so later values are ignored.</remarks>
         ValueTask IWitnessAsync<T>.OnErrorResumeAsyncCore(
             Exception error,
             CancellationToken cancellationToken)
         {
             observer.OnError(error);
-            return default;
+            return WitnessAsync.DisposeFromNotificationAsync(this);
         }
 
         /// <inheritdoc/>
