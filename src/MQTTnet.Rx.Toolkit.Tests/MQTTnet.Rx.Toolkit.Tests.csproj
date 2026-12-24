@@ -23,4 +23,9 @@
     <ProjectReference Include="..\MQTTnet.Rx.Toolkit\MQTTnet.Rx.Toolkit.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\Testing\*.cs" Link="Shared\Testing\%(Filename)%(Extension)" />
+    <Using Include="MQTTnet.Rx.Testing" />
+  </ItemGroup>
+
 </Project>

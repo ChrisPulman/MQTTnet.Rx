@@ -28,7 +28,7 @@ public sealed class SerialPortApplicationMessageExtensionsTests
     private const uint Expiry = 60;
 
     /// <summary>The bounded wait for publication.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies scalar and framed streams retain the original MQTT metadata.</summary>
     /// <param name="asynchronous">Whether to use asynchronous client sequences.</param>

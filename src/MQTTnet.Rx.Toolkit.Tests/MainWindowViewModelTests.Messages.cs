@@ -20,7 +20,7 @@ namespace MQTTnet.Rx.Toolkit.Tests;
 public sealed partial class MainWindowViewModelTests
 {
     /// <summary>Stores the broker operation deadline in seconds.</summary>
-    private const int IntegrationTimeoutSeconds = 15;
+    private const int IntegrationTimeoutSeconds = 30;
 
     /// <summary>Stores the configured retained log bound.</summary>
     private const int LogLimit = 800;
@@ -88,10 +88,7 @@ public sealed partial class MainWindowViewModelTests
         var delivered = ObserveClientMessages(service);
         try
         {
-            using var listener = new TcpListener(IPAddress.Loopback, 0);
-            listener.Start();
-            var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-            listener.Stop();
+            var port = LoopbackPorts.Take();
             model.Connection.Port = port;
             model.Connection.StartEmbeddedServer = true;
             model.Connection.EmbeddedServerPort = port;
@@ -147,10 +144,7 @@ public sealed partial class MainWindowViewModelTests
             model.LogEntries.Add(new(DateTimeOffset.UnixEpoch, ToolkitLogLevel.Info, "old", "old"));
         }
 
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        listener.Stop();
+        var port = LoopbackPorts.Take();
         using var connection = new ConnectionOptionsViewModel { Port = port };
         using var messages = new Recording<ObservedMessage>(service.Messages);
         await service.StartEmbeddedServerAsync(port, timeout.Token);

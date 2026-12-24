@@ -34,7 +34,7 @@ internal sealed class MqttWebHost(WebApplication application, int port) : IAsync
         Action<KestrelServerOptions, int> configureKestrel,
         Action<WebApplication> configureApplication)
     {
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         var builder = WebApplication.CreateSlimBuilder();
         _ = builder.Logging.ClearProviders();
         _ = builder.WebHost.ConfigureKestrel(options => configureKestrel(options, port));

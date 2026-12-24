@@ -35,7 +35,7 @@ public sealed partial class TwinCatToolkitBridgeTests
                 _ = linked.TrySetResult();
             }
         });
-        using var connection = new ViewModels.ConnectionOptionsViewModel { Port = GetAvailablePort() };
+        using var connection = new ViewModels.ConnectionOptionsViewModel { Port = LoopbackPorts.Take() };
         await service.StartEmbeddedServerAsync(connection.Port, timeout.Token);
         await service.ConnectAsync(connection.BuildClientOptions(), timeout.Token);
         await service.StartTwinCatBridgeAsync(CreateConfiguration(), timeout.Token);
@@ -72,7 +72,7 @@ public sealed partial class TwinCatToolkitBridgeTests
                 _ = error.TrySetResult(log);
             }
         });
-        using var connection = new ViewModels.ConnectionOptionsViewModel { Port = GetAvailablePort() };
+        using var connection = new ViewModels.ConnectionOptionsViewModel { Port = LoopbackPorts.Take() };
         await service.StartEmbeddedServerAsync(connection.Port, timeout.Token);
         await service.ConnectAsync(connection.BuildClientOptions(), timeout.Token);
         await service.StartTwinCatBridgeAsync(CreateConfiguration(), timeout.Token);
@@ -110,7 +110,7 @@ public sealed partial class TwinCatToolkitBridgeTests
                 _ = disconnected.TrySetResult();
             }
         });
-        using var connection = new ViewModels.ConnectionOptionsViewModel { Port = GetAvailablePort() };
+        using var connection = new ViewModels.ConnectionOptionsViewModel { Port = LoopbackPorts.Take() };
         await service.StartEmbeddedServerAsync(connection.Port, timeout.Token);
         await service.ConnectAsync(connection.BuildClientOptions(), timeout.Token);
         await service.StopEmbeddedServerAsync(timeout.Token);

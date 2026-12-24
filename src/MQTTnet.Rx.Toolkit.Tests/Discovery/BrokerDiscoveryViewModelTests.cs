@@ -44,7 +44,7 @@ public sealed class BrokerDiscoveryViewModelTests
         await discovery.UseBrokerCommand.Execute().FirstAsync();
         await Assert.That(discovery.Job.Status).IsEqualTo("Select a broker first.");
         discovery.Hosts = Host;
-        discovery.Ports = string.Create(CultureInfo.InvariantCulture, $"{broker.Port}, {other.Port}, {LoopbackBroker.FindPort()}");
+        discovery.Ports = string.Create(CultureInfo.InvariantCulture, $"{broker.Port}, {other.Port}, {LoopbackPorts.Take()}");
         await discovery.ScanHostsCommand.Execute().FirstAsync();
         await Assert.That(discovery.Job.Status).IsEqualTo("Finished. Checked 3 of 3 ports. Brokers: 1. Other open ports: 1.");
         discovery.SelectedBroker = discovery.Brokers[0];

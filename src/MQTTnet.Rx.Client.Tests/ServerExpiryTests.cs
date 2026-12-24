@@ -49,7 +49,7 @@ public sealed class ServerExpiryTests
     [Arguments(true)]
     public async Task EnforceExpiry_DeletesExpiredSessionsAsync(bool isAsynchronous)
     {
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         using var server = ServerTestSupport.CreateServer(port, static builder => builder.WithPersistentSessions());
         await server.StartAsync();
         await CreateSessionAsync(port, "expiring", static builder => builder.WithSessionExpiryInterval(ExpirySeconds));
@@ -124,7 +124,7 @@ public sealed class ServerExpiryTests
     public async Task EnforceExpiry_RestartsIntervalOfReceivedMessageAsync()
     {
         const string ClientId = "receiver";
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         using var server = ServerTestSupport.CreateServer(port);
         await server.StartAsync();
         using var client = await ServerTestSupport.ConnectAsync(port, ClientId);
@@ -420,7 +420,7 @@ public sealed class ServerExpiryTests
     /// <returns>The broker and its port.</returns>
     private static async Task<(MqttServer Server, int Port)> StartWithSessionsAsync(params string[] clientIds)
     {
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         var server = ServerTestSupport.CreateServer(port, static builder => builder.WithPersistentSessions());
         await server.StartAsync();
         foreach (var clientId in clientIds)

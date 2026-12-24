@@ -33,7 +33,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     public async Task SendEnhancedAuthenticationExchangeDataAsync_ValidPhase_SendsMetadataAsync(MqttAuthenticateReasonCode reasonCode, bool scripted)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
-        var port = GetAvailablePort();
+        var port = LoopbackPorts.Take();
         using var broker = CreateExternalBroker(port);
         var observed = new TaskCompletionSource<MqttAuthPacket>(TaskCreationOptions.RunContinuationsAsynchronously);
         broker.InterceptingInboundPacketAsync += args =>

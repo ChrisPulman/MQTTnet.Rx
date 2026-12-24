@@ -32,7 +32,7 @@ internal sealed class WebSocketGateway : IAsyncDisposable
     /// <param name="brokerPort">The port of the broker.</param>
     internal WebSocketGateway(int brokerPort)
     {
-        Port = LoopbackBroker.FindPort();
+        Port = LoopbackPorts.Take();
         _listener.Prefixes.Add($"http://127.0.0.1:{Port.ToString(CultureInfo.InvariantCulture)}/");
         _listener.Start();
         _receiving = ReceiveAsync(brokerPort);

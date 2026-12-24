@@ -45,7 +45,7 @@ public sealed class ResilientRestartDeliveryTests
         var subscriptionCount = 0;
         broker.Server.ClientSubscribedTopicAsync += args =>
         {
-            subscriptionCount += args.TopicFilter.Topic == SubscribedFilter ? 1 : 0;
+            _ = Interlocked.Add(ref subscriptionCount, args.TopicFilter.Topic == SubscribedFilter ? 1 : 0);
             return Task.CompletedTask;
         };
         using var client = Support.CreateClient(new MqttClientFactory().CreateMqttClient());
@@ -66,8 +66,11 @@ public sealed class ResilientRestartDeliveryTests
         {
             for (var restart = 1; restart <= RestartCount; restart++)
             {
+                // The client must be back before the next restart, otherwise two restarts cause only one new connection.
                 var expectedCount = restart * MessageCount / (RestartCount + 1);
-                await Support.WaitUntilAsync(() => arrivals.Count >= expectedCount);
+                var expectedSubscriptions = restart;
+                await Support.WaitUntilAsync(() =>
+                    arrivals.Count >= expectedCount && Volatile.Read(ref subscriptionCount) >= expectedSubscriptions);
                 await RestartAsync(broker.Server);
             }
         }

@@ -38,7 +38,7 @@ public sealed class ServerCapabilityTests
     [Test]
     public async Task AdvertiseCapabilities_ReachesClientsUntilDisposedAsync()
     {
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         using var server = ServerTestSupport.CreateServer(port);
         await server.StartAsync();
 
@@ -69,7 +69,7 @@ public sealed class ServerCapabilityTests
     [Test]
     public async Task EmptyCapabilities_KeepBrokerValuesAsync()
     {
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         using var server = ServerTestSupport.CreateServer(port);
         await server.StartAsync();
         var expected = await ConnectAsync(port, MqttProtocolVersion.V500);
@@ -89,7 +89,7 @@ public sealed class ServerCapabilityTests
     [Test]
     public async Task ConnAckPackets_ContainOnlyAcknowledgementsAsync()
     {
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         using var server = ServerTestSupport.CreateServer(port);
         await server.StartAsync();
         var synchronous = new SignalRecorder<InterceptingPacketEventArgs>();

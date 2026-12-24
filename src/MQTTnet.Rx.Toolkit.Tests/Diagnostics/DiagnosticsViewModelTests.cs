@@ -75,7 +75,7 @@ public sealed class DiagnosticsViewModelTests
         await using var host = new ToolkitModelHost();
         host.Model.Connection.StartEmbeddedServer = startsBroker;
         host.Model.Connection.Host = Host;
-        host.Model.Connection.Port = LoopbackBroker.FindPort();
+        host.Model.Connection.Port = LoopbackPorts.Take();
         await host.Model.Diagnostics.RunCommand.Execute().FirstAsync();
         await Assert.That(host.Model.Diagnostics.Job.Status).IsEqualTo(expected);
     }

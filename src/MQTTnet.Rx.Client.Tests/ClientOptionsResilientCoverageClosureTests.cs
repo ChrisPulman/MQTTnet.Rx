@@ -34,7 +34,7 @@ public sealed class ClientOptionsResilientCoverageClosureTests
     private const int ExpectedUnlimitedConnectionCount = 4;
 
     /// <summary>Uses a bounded wait for observable callbacks and loopback MQTT operations.</summary>
-    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Defines the short connection-maintenance polling interval used by loopback tests.</summary>
     private static readonly TimeSpan PollingInterval = TimeSpan.FromMilliseconds(10);

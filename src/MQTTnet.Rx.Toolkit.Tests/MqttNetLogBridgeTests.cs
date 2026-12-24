@@ -109,7 +109,7 @@ public sealed class MqttNetLogBridgeTests
         var logs = new ConcurrentQueue<MqttLogEntry>();
         await using var service = new MqttToolkitSessionService { LibraryLogLevel = LibraryLogLevel.Verbose };
         using var subscription = service.Log.SubscribePrimitives(logs.Enqueue);
-        var port = LoopbackBroker.FindPort();
+        var port = LoopbackPorts.Take();
         await service.StartEmbeddedServerAsync(new(port, BrokerBindScope.Loopback, null), timeout.Token);
         var options = new MqttClientOptionsBuilder().WithTcpServer("127.0.0.1", port).WithClientId("gauge").WithCredentials(Secret, Secret).Build();
         await service.ConnectAsync(new(options, null), timeout.Token);
@@ -132,7 +132,7 @@ public sealed class MqttNetLogBridgeTests
         await using var service = new MqttToolkitSessionService();
         await Assert.That(service.LibraryLogLevel).IsEqualTo(LibraryLogLevel.Warning);
         using var subscription = service.Log.SubscribePrimitives(logs.Enqueue);
-        var options = new MqttClientOptionsBuilder().WithTcpServer("127.0.0.1", LoopbackBroker.FindPort()).Build();
+        var options = new MqttClientOptionsBuilder().WithTcpServer("127.0.0.1", LoopbackPorts.Take()).Build();
         await Assert.That(() => service.ConnectAsync(new(options, null), timeout.Token)).Throws<Exception>();
         MqttLogEntry? found = null;
         foreach (var entry in logs)

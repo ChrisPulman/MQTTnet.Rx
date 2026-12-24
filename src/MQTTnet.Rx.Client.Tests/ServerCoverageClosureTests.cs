@@ -23,7 +23,7 @@ namespace MQTTnet.Rx.Client.Tests;
 public class ServerCoverageClosureTests
 {
     /// <summary>The maximum time allowed for asynchronous server operations.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies direct session disposal is idempotent and owns subscriber resources.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>

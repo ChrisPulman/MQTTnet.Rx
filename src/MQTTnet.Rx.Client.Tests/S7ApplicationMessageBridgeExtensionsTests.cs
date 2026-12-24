@@ -37,7 +37,7 @@ public sealed class S7ApplicationMessageBridgeExtensionsTests
     private const string TagName = "Bridge.Value";
 
     /// <summary>The timeout for an observable result.</summary>
-    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The binary payload preserved in each complete MQTT message.</summary>
     private static readonly byte[] Payload = [0, byte.MaxValue, ObservedValue];

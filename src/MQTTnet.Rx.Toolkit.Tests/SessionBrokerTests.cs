@@ -35,7 +35,7 @@ public sealed class SessionBrokerTests
     {
         await using var session = new MqttToolkitSessionService();
         using var changes = new Recording<EmbeddedBroker?>(session.BrokerChanges);
-        var options = new EmbeddedBrokerOptions(LoopbackBroker.FindPort(), BrokerBindScope.Loopback, null);
+        var options = new EmbeddedBrokerOptions(LoopbackPorts.Take(), BrokerBindScope.Loopback, null);
         await session.StartEmbeddedServerAsync(options, cancellationToken);
         var broker = session.Broker;
         await Assert.That(broker!.Options).IsSameReferenceAs(options);
@@ -60,10 +60,10 @@ public sealed class SessionBrokerTests
     {
         await using var session = new MqttToolkitSessionService();
         using var connections = new Recording<ConnectionEvent>(session.Connection);
-        var first = new EmbeddedBrokerOptions(LoopbackBroker.FindPort(), BrokerBindScope.Loopback, null);
+        var first = new EmbeddedBrokerOptions(LoopbackPorts.Take(), BrokerBindScope.Loopback, null);
         await session.StartEmbeddedServerAsync(first, cancellationToken);
         await session.ConnectAsync(LoopbackBroker.CreateOptions(first.Port).Build(), cancellationToken);
-        var second = first with { Port = LoopbackBroker.FindPort() };
+        var second = first with { Port = LoopbackPorts.Take() };
         await session.StartEmbeddedServerAsync(second, cancellationToken);
         await Assert.That(session.Broker!.Options).IsEqualTo(second);
         await Assert.That(connections.Last.State).IsEqualTo(ConnectionState.Disconnected);
@@ -82,9 +82,9 @@ public sealed class SessionBrokerTests
         await using var session = new MqttToolkitSessionService();
         using var connections = new Recording<ConnectionEvent>(session.Connection);
         await session.ConnectAsync(other.CreateOptions().Build(), cancellationToken);
-        var options = new EmbeddedBrokerOptions(LoopbackBroker.FindPort(), BrokerBindScope.Loopback, null);
+        var options = new EmbeddedBrokerOptions(LoopbackPorts.Take(), BrokerBindScope.Loopback, null);
         await session.StartEmbeddedServerAsync(options, cancellationToken);
-        await session.StartEmbeddedServerAsync(options with { Port = LoopbackBroker.FindPort() }, cancellationToken);
+        await session.StartEmbeddedServerAsync(options with { Port = LoopbackPorts.Take() }, cancellationToken);
         await Assert.That(connections.Last.State).IsEqualTo(ConnectionState.Connected);
     }
 
@@ -98,7 +98,7 @@ public sealed class SessionBrokerTests
         const int pendingMessages = 7;
         await using var session = new MqttToolkitSessionService();
         var options = new EmbeddedBrokerOptions(
-            LoopbackBroker.FindPort(),
+            LoopbackPorts.Take(),
             BrokerBindScope.AllInterfaces,
             static builder => builder.WithMaxPendingMessagesPerClient(pendingMessages));
         await session.StartEmbeddedServerAsync(options, cancellationToken);
@@ -116,7 +116,7 @@ public sealed class SessionBrokerTests
     public async Task OccupiedPortFailsAndCanBeRetriedAsync(CancellationToken cancellationToken)
     {
         await using var session = new MqttToolkitSessionService();
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        using var listener = new TcpListener(IPAddress.Loopback, LoopbackPorts.Take());
         listener.Start();
         var options = new EmbeddedBrokerOptions(((IPEndPoint)listener.LocalEndpoint).Port, BrokerBindScope.Loopback, null);
         await Assert.That(() => session.StartEmbeddedServerAsync(options, cancellationToken)).Throws<SocketException>();
@@ -136,7 +136,7 @@ public sealed class SessionBrokerTests
         await using var session = new MqttToolkitSessionService();
         using var messages = new Recording<ObservedMessage>(session.Messages);
         using var packets = new Recording<BrokerPacket>(session.BrokerPackets);
-        var options = new EmbeddedBrokerOptions(LoopbackBroker.FindPort(), BrokerBindScope.Loopback, null);
+        var options = new EmbeddedBrokerOptions(LoopbackPorts.Take(), BrokerBindScope.Loopback, null);
         await session.StartEmbeddedServerAsync(options, cancellationToken);
         await session.ConnectAsync(LoopbackBroker.CreateOptions(options.Port).WithCredentials(UserName).Build(), cancellationToken);
         var message = new MqttApplicationMessageBuilder().WithTopic(Topic).WithQualityOfServiceLevel(MqttQualityOfServiceLevel.AtLeastOnce).Build();
@@ -174,7 +174,7 @@ public sealed class SessionBrokerTests
     {
         using var outputs = new SessionOutputs(TimeProvider.System);
         using var host = new EmbeddedBrokerHost(outputs);
-        var port = LoopbackBroker.FindPort();
+        var port = LoopbackPorts.Take();
         await Assert.That(host.Serves(CreateOptions(IPAddress.Loopback.ToString(), port))).IsFalse();
         await host.StartAsync(new(port, BrokerBindScope.Loopback, null));
         await Assert.That(host.Serves(CreateOptions("127.0.0.1", port))).IsTrue();

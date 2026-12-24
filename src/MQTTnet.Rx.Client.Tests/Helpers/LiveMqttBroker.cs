@@ -85,19 +85,19 @@ public sealed class LiveMqttBroker : IAsyncDisposable
     /// <summary>Gets the hosted server for broker-surface integration tests.</summary>
     internal MqttServer Server => _server;
 
-    /// <summary>Starts a real MQTTnet server on an ephemeral loopback port.</summary>
+    /// <summary>Starts a real MQTTnet server on a loopback port.</summary>
     /// <returns>The started live MQTT broker fixture.</returns>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static Task<LiveMqttBroker> StartAsync() => StartAsync(CancellationToken.None);
 
-    /// <summary>Starts a real MQTTnet server on an ephemeral loopback port.</summary>
+    /// <summary>Starts a real MQTTnet server on a loopback port.</summary>
     /// <param name="cancellationToken">The token used to cancel the bounded startup operation.</param>
     /// <returns>The started live MQTT broker fixture.</returns>
     /// <exception cref="InvalidOperationException">The broker could not bind a loopback endpoint.</exception>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static Task<LiveMqttBroker> StartAsync(CancellationToken cancellationToken) => StartAsync(static _ => { }, cancellationToken);
 
-    /// <summary>Starts a real MQTTnet server with additional options on an ephemeral loopback port.</summary>
+    /// <summary>Starts a real MQTTnet server with additional options on a loopback port.</summary>
     /// <param name="configure">The callback that sets the additional options.</param>
     /// <param name="cancellationToken">The token used to cancel the bounded startup operation.</param>
     /// <returns>The started live MQTT broker fixture.</returns>
@@ -109,7 +109,7 @@ public sealed class LiveMqttBroker : IAsyncDisposable
         for (var attempt = 0; attempt < MaximumBindAttempts; attempt++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var port = ReserveEphemeralPort();
+            var port = LoopbackPorts.Take();
             var serverFactory = new MqttServerFactory();
             var serverOptions = serverFactory.CreateServerOptionsBuilder().WithLoopbackEndpoint(port);
             configure(serverOptions);
@@ -133,7 +133,7 @@ public sealed class LiveMqttBroker : IAsyncDisposable
         }
 
         throw new InvalidOperationException(
-            $"Unable to start an MQTT broker after {MaximumBindAttempts} ephemeral-port attempts.",
+            $"Unable to start an MQTT broker after {MaximumBindAttempts} attempts.",
             finalCollision);
     }
 
@@ -353,14 +353,4 @@ public sealed class LiveMqttBroker : IAsyncDisposable
         resultCode is MqttClientSubscribeResultCode.GrantedQoS0
             or MqttClientSubscribeResultCode.GrantedQoS1
             or MqttClientSubscribeResultCode.GrantedQoS2;
-
-    /// <summary>Briefly reserves an operating-system assigned loopback port.</summary>
-    /// <returns>The ephemeral TCP port allocated by the operating system.</returns>
-    private static int ReserveEphemeralPort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Server.ExclusiveAddressUse = true;
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
-    }
 }

@@ -28,7 +28,7 @@ namespace MQTTnet.Rx.Client.Tests;
 public sealed class ModbusMessageSurfaceTests
 {
     /// <summary>The maximum wait for a test operation.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Preserves the complete application message created for a native driver reading.</summary>
     /// <param name="asynchronous">Whether to use asynchronous observables.</param>

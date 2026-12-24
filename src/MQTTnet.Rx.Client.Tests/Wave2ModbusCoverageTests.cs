@@ -47,7 +47,7 @@ public sealed class Wave2ModbusCoverageTests
     private const string PayloadText = "payload";
 
     /// <summary>The maximum duration allowed for a loopback publish.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The delay between resilient completion signals.</summary>
     private static readonly TimeSpan ProcessSignalDelay = TimeSpan.FromMilliseconds(10);

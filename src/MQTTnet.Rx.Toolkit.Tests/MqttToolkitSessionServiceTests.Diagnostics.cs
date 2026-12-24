@@ -28,7 +28,7 @@ public sealed partial class MqttToolkitSessionServiceTests
         using var logSubscription = service.Log.SubscribePrimitives(logs.Enqueue);
         using var inspection = service.Messages.SubscribePrimitives(inspector.Inspect);
         using var messages = new Recording<ObservedMessage>(service.Messages);
-        var port = GetAvailablePort();
+        var port = LoopbackPorts.Take();
         await service.StartEmbeddedServerAsync(port, timeout.Token);
         await service.ConnectAsync(CreateExternalOptions(port), timeout.Token);
         await service.SubscribeAsync(ReconnectTopic, timeout.Token);
@@ -56,7 +56,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     public async Task ConnectAsync_BrokerDisconnects_ReportsLostConnectionAsync()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
-        var port = GetAvailablePort();
+        var port = LoopbackPorts.Take();
         using var broker = CreateExternalBroker(port);
         await broker.StartAsync();
         await using var service = new MqttToolkitSessionService();
@@ -86,7 +86,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
         await using var service = new MqttToolkitSessionService();
-        var port = GetAvailablePort();
+        var port = LoopbackPorts.Take();
         await service.StartEmbeddedServerAsync(port, timeout.Token);
         await service.ConnectAsync(CreateExternalOptions(port), timeout.Token);
         await Assert.That(() => service.SendEnhancedAuthenticationExchangeDataAsync(

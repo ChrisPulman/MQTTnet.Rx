@@ -156,7 +156,7 @@ public sealed class ConnectionDiagnosticsTests
     [Timeout(TestTimeoutMilliseconds)]
     public async Task ClosedPortFailsAtTcpAsync(CancellationToken cancellationToken)
     {
-        var options = new MqttClientOptionsBuilder().WithTcpServer("127.0.0.1", LoopbackBroker.FindPort()).Build();
+        var options = new MqttClientOptionsBuilder().WithTcpServer("127.0.0.1", LoopbackPorts.Take()).Build();
         var steps = await RunAsync(options, Topic, cancellationToken);
         await Assert.That(steps[(int)DiagnosticStage.Dns].Detail).IsEqualTo("127.0.0.1 is an IP address.");
         await Assert.That(steps[(int)DiagnosticStage.Tcp].Hint).Contains("no program accepts connections");

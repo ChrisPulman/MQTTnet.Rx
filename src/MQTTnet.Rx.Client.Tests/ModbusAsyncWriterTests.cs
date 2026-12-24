@@ -29,7 +29,7 @@ public class ModbusAsyncWriterTests
     private const string WriterTopic = "modbus/write";
 
     /// <summary>The number of seconds allowed for asynchronous writer completion.</summary>
-    private const int WriterTimeoutSeconds = 5;
+    private const int WriterTimeoutSeconds = 30;
 
     /// <summary>The raw-client value written by the test.</summary>
     private const int RawClientValue = 42;

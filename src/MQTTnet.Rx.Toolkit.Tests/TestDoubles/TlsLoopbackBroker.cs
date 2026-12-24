@@ -23,7 +23,7 @@ internal sealed record TlsLoopbackBroker(MqttServer Server, int Port) : IDisposa
     /// <returns>The running broker.</returns>
     internal static async Task<TlsLoopbackBroker> StartAsync(X509Certificate2 certificate)
     {
-        var port = LoopbackBroker.FindPort();
+        var port = LoopbackPorts.Take();
         var server = new MqttServerFactory().CreateMqttServer(new MqttServerOptionsBuilder()
             .WithEncryptedEndpoint()
             .WithEncryptedEndpointPort(port)

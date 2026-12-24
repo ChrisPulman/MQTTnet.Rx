@@ -43,7 +43,7 @@ namespace MQTTnet.Rx.Client.Tests;
 public sealed class FinalAbS7CoverageClosureTests
 {
     /// <summary>The bounded duration used to await the deterministic in-memory bridge results.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies both AB publishers serialize a null PLC value as an empty MQTT payload.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>

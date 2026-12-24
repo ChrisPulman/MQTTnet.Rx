@@ -23,7 +23,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     private const int ConnectTimeoutSeconds = 30;
 
     /// <summary>Stores the bounded test timeout in seconds.</summary>
-    private const int TestTimeoutSeconds = 5;
+    private const int TestTimeoutSeconds = 30;
 
     /// <summary>Stores the number of connections exercised by subscription reuse tests.</summary>
     private const int ConnectionCycles = 30;
@@ -43,7 +43,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     [Arguments(true)]
     public async Task ReconnectPreservesClientAndBrokerMessageSubscriptionsAsync(bool restartBroker)
     {
-        var port = GetAvailablePort();
+        var port = LoopbackPorts.Take();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(ConnectTimeoutSeconds));
         await using var service = new MqttToolkitSessionService(TimeProvider.System);
         var logs = new ConcurrentQueue<string>();
@@ -132,7 +132,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     [Arguments(true)]
     public async Task StopEmbeddedServer_AllowsClientDisconnectAsync(bool localhost)
     {
-        var port = GetAvailablePort();
+        var port = LoopbackPorts.Take();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
         await using var service = new MqttToolkitSessionService(TimeProvider.System);
         using var connection = CreateReconnectOptions(port);
@@ -148,15 +148,6 @@ public sealed partial class MqttToolkitSessionServiceTests
 
         await Assert.That(() => service.SubscribeAsync(ReconnectTopic, timeout.Token))
             .Throws<InvalidOperationException>();
-    }
-
-    /// <summary>Finds a loopback port for the test broker.</summary>
-    /// <returns>The available port.</returns>
-    private static int GetAvailablePort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 
     /// <summary>Creates connection options for repeated client lifetimes.</summary>

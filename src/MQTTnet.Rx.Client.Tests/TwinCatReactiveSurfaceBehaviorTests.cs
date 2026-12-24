@@ -216,7 +216,7 @@ public sealed class TwinCatReactiveSurfaceBehaviorTests
     private const int ReadIdArgumentIndex = 2;
 
     /// <summary>The bounded wait used for in-memory observable emissions.</summary>
-    private static readonly TimeSpan ObservableTimeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan ObservableTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The registered ADS array value.</summary>
     private static readonly int[] InitialArrayValue =

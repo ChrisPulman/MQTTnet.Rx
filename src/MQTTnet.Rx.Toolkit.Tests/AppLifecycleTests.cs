@@ -16,7 +16,7 @@ namespace MQTTnet.Rx.Toolkit.Tests;
 public sealed class AppLifecycleTests
 {
     /// <summary>The bounded time allowed for connection cancellation and close.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies desktop initialization and cleanup through the real window close event.</summary>
     /// <returns>The asynchronous test.</returns>

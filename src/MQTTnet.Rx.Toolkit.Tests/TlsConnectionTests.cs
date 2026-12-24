@@ -71,7 +71,7 @@ public sealed class TlsConnectionTests
     /// <returns>The running broker.</returns>
     private static async Task<TlsBroker> StartAsync(X509Certificate2 certificate)
     {
-        var port = LoopbackBroker.FindPort();
+        var port = LoopbackPorts.Take();
         var server = new MqttServerFactory().CreateMqttServer(new MqttServerOptionsBuilder()
             .WithEncryptedEndpoint()
             .WithEncryptedEndpointPort(port)

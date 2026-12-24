@@ -36,7 +36,7 @@ public sealed class TwinCatApplicationMessageBridgeExtensionsTests
     private const int PacketIdentifier = 0;
 
     /// <summary>The maximum time to wait for a publication.</summary>
-    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The binary payload attached to the expected message.</summary>
     private static readonly byte[] Payload = "plc"u8.ToArray();

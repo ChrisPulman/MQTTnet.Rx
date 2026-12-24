@@ -26,7 +26,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     {
         const uint identifier = 37;
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
-        var port = GetAvailablePort();
+        var port = LoopbackPorts.Take();
         using var broker = CreateExternalBroker(port);
         var requested = new TaskCompletionSource<InterceptingSubscriptionEventArgs>(TaskCreationOptions.RunContinuationsAsynchronously);
         var packet = new TaskCompletionSource<MqttSubscribePacket>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -89,7 +89,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     public async Task SubscriptionOperationAsync_BrokerRejectsOperation_ReportsReasonAsync(bool unsubscribe)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
-        var port = GetAvailablePort();
+        var port = LoopbackPorts.Take();
         using var broker = CreateExternalBroker(port);
         broker.InterceptingSubscriptionAsync += static args =>
         {

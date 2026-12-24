@@ -72,7 +72,7 @@ public sealed class SessionConnectionTests
     {
         var clock = new ManualTimeProvider();
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var port = LoopbackBroker.FindPort();
+        var port = LoopbackPorts.Take();
         await using var session = new MqttToolkitSessionService(clock);
         using var log = new Recording<MqttLogEntry>(session.Log);
         var options = new EmbeddedBrokerOptions(port, BrokerBindScope.Loopback, null)
@@ -277,7 +277,7 @@ public sealed class SessionConnectionTests
     public async Task AssignedClientIdentifierIsUsedForCleanDepartureAsync(CancellationToken cancellationToken)
     {
         const string assigned = "assigned-by-broker";
-        var port = LoopbackBroker.FindPort();
+        var port = LoopbackPorts.Take();
         await using var session = new MqttToolkitSessionService();
         using var log = new Recording<MqttLogEntry>(session.Log);
         var options = new EmbeddedBrokerOptions(port, BrokerBindScope.Loopback, null)

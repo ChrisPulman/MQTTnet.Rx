@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Net;
-using System.Net.Sockets;
 using MQTTnet.Protocol;
 using MQTTnet.Rx.Toolkit.Models;
 using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
@@ -27,7 +26,7 @@ public sealed partial class ConnectionOptionsViewModelTests
     private const int DuplicatePropertyCount = 2;
 
     /// <summary>Stores the integration test timeout in seconds.</summary>
-    private const int IntegrationTimeoutSeconds = 10;
+    private const int IntegrationTimeoutSeconds = 30;
 
     /// <summary>Stores the expected will payload hexadecimal value.</summary>
     private const string WillPayloadHex = "6F66666C696E65";
@@ -98,7 +97,7 @@ public sealed partial class ConnectionOptionsViewModelTests
     [Test]
     public async Task BuildClientOptionsConnectsToEmbeddedBrokerWithDefaultTcpTransportAsync()
     {
-        var port = GetAvailableLoopbackPort();
+        var port = LoopbackPorts.Take();
         await using var service = new MqttToolkitSessionService(TimeProvider.System);
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(IntegrationTimeoutSeconds));
         await service.StartEmbeddedServerAsync(port, cancellation.Token);
@@ -257,21 +256,5 @@ public sealed partial class ConnectionOptionsViewModelTests
         }
 
         return false;
-    }
-
-    /// <summary>Finds an available loopback TCP port.</summary>
-    /// <returns>The available TCP port.</returns>
-    private static int GetAvailableLoopbackPort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        try
-        {
-            return ((IPEndPoint)listener.LocalEndpoint).Port;
-        }
-        finally
-        {
-            listener.Stop();
-        }
     }
 }

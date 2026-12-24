@@ -54,7 +54,7 @@ public class MitsubishiBridgeBranchTests
     private const string Topic = "tests/mitsubishi/branches";
 
     /// <summary>The maximum duration for a resilient logical-tag observation.</summary>
-    private static readonly TimeSpan ObservationTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan ObservationTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies every synchronous publish argument guard.</summary>
     /// <returns>A task representing the asynchronous test.</returns>

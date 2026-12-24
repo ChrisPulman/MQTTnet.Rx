@@ -35,7 +35,7 @@ public sealed class ServerTlsTests
     public async Task EncryptedEndpoint_AcceptsTlsClientOnlyAsync()
     {
         using var certificate = TestCertificate.Create(BrokerName);
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         var (server, subscription) = await ServerTestSupport.StartAsync(
             ServerCreate.MqttServerSignal(builder => ConfigureTls(builder, port).WithEncryptionCertificate(certificate).Build()));
         await using var lifetime = subscription;
@@ -58,7 +58,7 @@ public sealed class ServerTlsTests
     {
         using var certificate = TestCertificate.Create(BrokerName);
         using var clientCertificate = TestCertificate.Create("client");
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         var (server, subscription) = await ServerTestSupport.StartAsync(
             CreateMutualTlsServers(port, certificate, clientCertificate));
         await using var lifetime = subscription;
@@ -84,7 +84,7 @@ public sealed class ServerTlsTests
         using var certificate = TestCertificate.Create(BrokerName);
         using var knownCertificate = TestCertificate.Create("client");
         using var unknownCertificate = TestCertificate.Create("stranger");
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         var (server, subscription) = await ServerTestSupport.StartAsync(
             CreateMutualTlsServers(port, certificate, knownCertificate));
         await using var lifetime = subscription;
@@ -112,7 +112,7 @@ public sealed class ServerTlsTests
         using var second = TestCertificate.Create("second");
         using var publicOnly = X509CertificateLoader.LoadCertificate(first.Export(X509ContentType.Cert));
         var provider = new MqttServerCertificateProvider(first);
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         var (_, subscription) = await ServerTestSupport.StartAsync(
             ServerCreate.MqttServerSignal(builder => ConfigureTls(builder, port).WithEncryptionCertificate(provider).Build()));
         await using var lifetime = subscription;

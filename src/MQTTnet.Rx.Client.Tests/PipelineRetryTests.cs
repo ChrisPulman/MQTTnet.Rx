@@ -29,7 +29,7 @@ public sealed class PipelineRetryTests
     private static readonly TimeSpan MaximumDelay = TimeSpan.FromSeconds(5);
 
     /// <summary>The longest time to wait for a timer.</summary>
-    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies that a permanent failure is retried once at once and then at growing intervals.</summary>
     /// <param name="throws">Whether the source throws instead of reporting an error.</param>

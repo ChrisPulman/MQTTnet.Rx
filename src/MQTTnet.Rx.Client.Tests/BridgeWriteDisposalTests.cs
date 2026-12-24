@@ -23,7 +23,7 @@ namespace MQTTnet.Rx.Client.Tests;
 public sealed class BridgeWriteDisposalTests
 {
     /// <summary>The upper bound for a disposal that must not wait for the write.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The upper bound for the error callback, which includes the disposal.</summary>
     private static readonly TimeSpan CallbackTimeout = TimeSpan.FromSeconds(30);

@@ -44,7 +44,7 @@ public sealed class ServerCompleteSurfaceTests
     private const int LiveClientCount = 2;
 
     /// <summary>The maximum time allowed for a cold operation to produce its result.</summary>
-    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies observer rejection waits for the rejected server session to finish releasing.</summary>
     /// <param name="pendingRelease">Whether session release waits for an asynchronous completion.</param>

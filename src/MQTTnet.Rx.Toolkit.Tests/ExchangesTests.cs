@@ -170,7 +170,7 @@ public sealed class ExchangesTests
         var session = new MqttToolkitSessionService();
         await using var context = new ToolkitContext(session, clock, static action => action());
         using var model = new ExchangesViewModel(context);
-        var port = LoopbackBroker.FindPort();
+        var port = LoopbackPorts.Take();
         await session.StartEmbeddedServerAsync(port, timeout.Token);
         var departed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var departure = session.Broker!.Server.ClientDisconnected().SubscribePrimitives(_ => departed.TrySetResult());

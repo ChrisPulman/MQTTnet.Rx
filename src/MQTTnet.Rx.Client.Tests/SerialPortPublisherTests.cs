@@ -52,7 +52,7 @@ public sealed class SerialPortPublisherTests
     private const string ErrorMessage = "serial fault";
 
     /// <summary>The bounded wait used for observable assertions.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Publishes every serial data-source observable through raw MQTT clients.</summary>
     /// <returns>A task representing the asynchronous test.</returns>

@@ -52,7 +52,7 @@ internal sealed class BrokerScenario(MqttToolkitSessionService session) : IAsync
     /// <returns>The options.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static EmbeddedBrokerOptions CreateOptions(BrokerSettings settings) =>
-        new(LoopbackBroker.FindPort(), BrokerBindScope.Loopback, null) { Settings = settings };
+        new(LoopbackPorts.Take(), BrokerBindScope.Loopback, null) { Settings = settings };
 
     /// <summary>Creates a client that is disposed with this scenario.</summary>
     /// <returns>The client.</returns>

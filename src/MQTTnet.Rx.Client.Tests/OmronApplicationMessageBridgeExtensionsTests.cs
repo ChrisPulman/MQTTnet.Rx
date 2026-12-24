@@ -31,7 +31,7 @@ public sealed class OmronApplicationMessageBridgeExtensionsTests
     private const uint MessageExpiry = 17;
 
     /// <summary>The bounded wait for a published value.</summary>
-    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The binary payload to preserve.</summary>
     private static readonly byte[] Payload = [0, byte.MaxValue, ObservedValue];

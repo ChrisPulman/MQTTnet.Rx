@@ -40,7 +40,7 @@ public sealed class PacketSessionTests
         await using var session = new MqttToolkitSessionService();
         using var feed = new PacketFeed(session);
         using var packets = new Recording<PacketEntry>(feed.Packets);
-        var port = LoopbackBroker.FindPort();
+        var port = LoopbackPorts.Take();
         var options = new EmbeddedBrokerOptions(port, BrokerBindScope.Loopback, null)
         {
             Prepare = static server => server.ValidatingConnection().SubscribePrimitives(static args =>
@@ -80,7 +80,7 @@ public sealed class PacketSessionTests
         await using var session = new MqttToolkitSessionService();
         using var feed = new PacketFeed(session);
         using var packets = new Recording<PacketEntry>(feed.Packets);
-        var port = LoopbackBroker.FindPort();
+        var port = LoopbackPorts.Take();
         var options = new EmbeddedBrokerOptions(port, BrokerBindScope.Loopback, null)
         {
             Prepare = static server => server.ValidatingConnection().SubscribePrimitives(static args => args.AssignedClientIdentifier = assigned),

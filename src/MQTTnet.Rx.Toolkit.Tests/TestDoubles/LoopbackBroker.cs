@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Net;
-using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using MQTTnet.Formatter;
 using MQTTnet.Server;
@@ -51,20 +50,11 @@ internal sealed class LoopbackBroker : IAsyncDisposable
         .WithProtocolVersion(MqttProtocolVersion.V500)
         .WithClientId(ClientId);
 
-    /// <summary>Finds a free loopback port.</summary>
-    /// <returns>The port.</returns>
-    internal static int FindPort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
-    }
-
     /// <summary>Starts a broker on a free port.</summary>
     /// <param name="prepare">Attaches handlers before the start.</param>
     /// <returns>The running broker.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static Task<LoopbackBroker> StartAsync(Action<MqttServer> prepare) => StartAsync(FindPort(), prepare);
+    internal static Task<LoopbackBroker> StartAsync(Action<MqttServer> prepare) => StartAsync(LoopbackPorts.Take(), prepare);
 
     /// <summary>Starts a broker.</summary>
     /// <param name="port">The TCP port.</param>

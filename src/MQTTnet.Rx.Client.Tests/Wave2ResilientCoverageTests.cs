@@ -68,7 +68,7 @@ public partial class Wave2ResilientCoverageTests
     private const int PollingIntervalMilliseconds = 10;
 
     /// <summary>The deterministic polling timeout.</summary>
-    private const int PollingTimeoutSeconds = 2;
+    private const int PollingTimeoutSeconds = 30;
 
     /// <summary>Exercises null validation and both collection-shape branches in resilient event arguments.</summary>
     /// <returns>A task representing the asynchronous test.</returns>

@@ -198,10 +198,7 @@ public sealed class TlsOptionsTests
     {
         for (var attempt = 0; attempt < MaximumBindAttempts; attempt++)
         {
-            using var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
-            listener.Start();
-            var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-            listener.Stop();
+            var port = LoopbackPorts.Take();
             var builder = new MqttServerOptionsBuilder().WithoutDefaultEndpoint().WithEncryptedEndpoint()
                 .WithEncryptedEndpointBoundIPAddress(IPAddress.Loopback).WithEncryptedEndpointBoundIPV6Address(IPAddress.None)
                 .WithEncryptedEndpointPort(port).WithEncryptionCertificate(certificate);

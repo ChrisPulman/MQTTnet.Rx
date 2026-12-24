@@ -80,7 +80,7 @@ public sealed class ServerLifetimeOptionsTests
     [Test]
     public async Task StopOptions_ReachConnectedClientsAsync()
     {
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         var options = new MqttServerLifetimeOptions
         {
             Logger = new MqttNetNullLogger(),

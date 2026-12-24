@@ -43,7 +43,7 @@ public sealed class ServerMonitoringTests
     [Arguments(true)]
     public async Task ClientsChanges_FollowConnectionsAsync(bool isAsynchronous)
     {
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         using var server = ServerTestSupport.CreateServer(port);
         var recorder = new SignalRecorder<IReadOnlyList<MqttClientStatusProperties>>();
         await using var subscription = isAsynchronous
@@ -75,7 +75,7 @@ public sealed class ServerMonitoringTests
     [Arguments(true)]
     public async Task SubscriptionsChanges_FollowSessionsAsync(bool isAsynchronous)
     {
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         using var server = ServerTestSupport.CreateServer(port, static builder => builder.WithPersistentSessions());
         var recorder = new SignalRecorder<IReadOnlyDictionary<string, IReadOnlyList<MqttTopicFilter>>>();
         await using var subscription = isAsynchronous
@@ -121,7 +121,7 @@ public sealed class ServerMonitoringTests
     [Test]
     public async Task SubscriptionsChanges_RemoveDeletedSessionsAsync()
     {
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         var recorder = new SignalRecorder<IReadOnlyDictionary<string, IReadOnlyList<MqttTopicFilter>>>();
         var options = new MqttServerLifetimeOptions { ConfigureBeforeStart = server => server.SubscriptionsChanges().Subscribe(recorder) };
         var (_, subscription) = await ServerTestSupport.StartAsync(
@@ -147,7 +147,7 @@ public sealed class ServerMonitoringTests
     public async Task SubscriptionsChanges_KeepRejectedUnsubscriptionsAsync()
     {
         const string ignoredTopic = "ignored/topic";
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         using var server = ServerTestSupport.CreateServer(port);
         var recorder = new SignalRecorder<IReadOnlyDictionary<string, IReadOnlyList<MqttTopicFilter>>>();
         using var subscription = server.SubscriptionsChanges().Subscribe(recorder);
@@ -180,7 +180,7 @@ public sealed class ServerMonitoringTests
     [Test]
     public async Task SubscriptionsChanges_CombineChangesForSlowObserverAsync()
     {
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         using var server = ServerTestSupport.CreateServer(port);
         await server.StartAsync();
         var recorder = new SignalRecorder<IReadOnlyDictionary<string, IReadOnlyList<MqttTopicFilter>>>();
@@ -250,7 +250,7 @@ public sealed class ServerMonitoringTests
     public async Task Statistics_ReportBrokerLoadAsync(bool isAsynchronous)
     {
         const int payloadSize = 10_000;
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         using var server = ServerTestSupport.CreateServer(port);
         var timeProvider = new ServerTimeProvider(DateTimeOffset.UnixEpoch);
         var recorder = new SignalRecorder<MqttServerStatistics>();

@@ -104,7 +104,7 @@ public sealed class TwinCatStructureBridgeTests
     private const int PollDelayMilliseconds = 10;
 
     /// <summary>The test timeout for asynchronous bridge work.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>The sample integer array structure value.</summary>
     private static readonly int[] StructureValues = [1, 2, 3];

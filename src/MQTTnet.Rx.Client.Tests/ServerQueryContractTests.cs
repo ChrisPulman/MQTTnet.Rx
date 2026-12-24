@@ -42,7 +42,7 @@ public sealed class ServerQueryContractTests
     [Test]
     public async Task PreparingSession_HasNoDetailsAsync()
     {
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         using var server = ServerTestSupport.CreateServer(port);
         await server.StartAsync();
         var recorder = new SignalRecorder<EventArgs>();

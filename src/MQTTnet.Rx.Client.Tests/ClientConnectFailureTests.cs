@@ -46,7 +46,7 @@ public sealed class ClientConnectFailureTests
     public async Task UnreachableBrokerFailsTheSequenceAsync(bool asynchronous)
     {
         using var client = new MqttClientFactory().CreateMqttClient();
-        var port = GetUnusedPort();
+        var port = LoopbackPorts.Take();
 
         await Assert.That(async () => await Connect(client, port, OperationTimeout, asynchronous).FirstAsync(OperationTimeout))
             .Throws<MqttCommunicationException>();
@@ -342,13 +342,4 @@ public sealed class ClientConnectFailureTests
     /// <summary>Creates the answer of a broker that refuses a connection.</summary>
     /// <returns>The refusal.</returns>
     private static MqttClientConnectResult CreateRefusal() => new() { ResultCode = MqttClientConnectResultCode.NotAuthorized };
-
-    /// <summary>Finds a loopback port that nothing listens on.</summary>
-    /// <returns>The port.</returns>
-    private static int GetUnusedPort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
-    }
 }

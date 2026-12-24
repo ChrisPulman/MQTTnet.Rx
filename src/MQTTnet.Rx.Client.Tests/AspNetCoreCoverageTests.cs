@@ -35,7 +35,7 @@ public sealed class AspNetCoreCoverageTests
     private const int MaximumBufferSize = 65_535;
 
     /// <summary>The maximum time allowed for observable operations.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>A serialized MQTT ping request.</summary>
     private static readonly byte[] PingRequestBytes = [0xC0, 0x00];

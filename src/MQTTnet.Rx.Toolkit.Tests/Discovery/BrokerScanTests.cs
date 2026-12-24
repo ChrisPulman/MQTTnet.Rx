@@ -81,7 +81,7 @@ public sealed class BrokerScanTests
     [Test]
     [Timeout(TestTimeoutMilliseconds)]
     public async Task ClosedPortIsNoBrokerAsync(CancellationToken cancellationToken) =>
-        await Assert.That(await CheckAsync(LoopbackBroker.FindPort(), ProbeTransport.Tcp, cancellationToken)).IsEqualTo(new(false, null));
+        await Assert.That(await CheckAsync(LoopbackPorts.Take(), ProbeTransport.Tcp, cancellationToken)).IsEqualTo(new(false, null));
 
     /// <summary>Checks brokers behind TLS and a WebSocket.</summary>
     /// <param name="cancellationToken">Ends the test.</param>

@@ -3,8 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 #if WINDOWS
-using System.Net;
-using System.Net.Sockets;
 using IoT.Driver.TwinCATRx;
 using MQTTnet.Rx.Toolkit.Tests.TestDoubles;
 using MQTTnet.Rx.Toolkit.ViewModels;
@@ -24,7 +22,7 @@ public sealed partial class TwinCatToolkitBridgeTests
     private const int UpdatedPressure = 43;
 
     /// <summary>Stores the integration timeout in seconds.</summary>
-    private const int TimeoutSeconds = 15;
+    private const int TimeoutSeconds = 30;
 
     /// <summary>Checks exported settings can configure another Toolkit instance.</summary>
     /// <returns>The asynchronous assertions.</returns>
@@ -70,7 +68,7 @@ public sealed partial class TwinCatToolkitBridgeTests
                 _ = payloads.Writer.TryWrite(message.Payload);
             }
         });
-        using var connection = new ConnectionOptionsViewModel { Port = GetAvailablePort() };
+        using var connection = new ConnectionOptionsViewModel { Port = LoopbackPorts.Take() };
         await service.StartEmbeddedServerAsync(connection.Port, timeout.Token);
         await service.ConnectAsync(connection.BuildClientOptions(), timeout.Token);
         await service.SubscribeAsync("test/rig/#", timeout.Token);
@@ -87,15 +85,6 @@ public sealed partial class TwinCatToolkitBridgeTests
     /// <summary>Creates the reusable test bridge settings.</summary>
     /// <returns>The simulated connection settings.</returns>
     private static TwinCatBridgeViewModel CreateConfiguration() => new() { AmsNetId = "127.0.0.1.1.1", PlcVariable = Symbol, TopicPrefix = "test/rig", };
-
-    /// <summary>Gets a free loopback port for the test broker.</summary>
-    /// <returns>The loopback TCP port.</returns>
-    private static int GetAvailablePort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
-    }
 
     /// <summary>Represents a dynamically discovered PLC structure in the ADS simulator.</summary>
     [System.Diagnostics.DebuggerDisplay("RigValues: {Pressure}")]

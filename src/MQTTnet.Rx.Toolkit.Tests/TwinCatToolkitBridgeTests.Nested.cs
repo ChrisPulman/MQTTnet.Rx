@@ -42,7 +42,7 @@ public sealed partial class TwinCatToolkitBridgeTests
                 _ = messages.Writer.TryWrite((message.Topic, message.Payload));
             }
         });
-        using var connection = new ConnectionOptionsViewModel { Port = GetAvailablePort() };
+        using var connection = new ConnectionOptionsViewModel { Port = LoopbackPorts.Take() };
         await service.StartEmbeddedServerAsync(connection.Port, timeout.Token);
         await service.ConnectAsync(connection.BuildClientOptions(), timeout.Token);
         await service.SubscribeAsync("test/rig/#", timeout.Token);

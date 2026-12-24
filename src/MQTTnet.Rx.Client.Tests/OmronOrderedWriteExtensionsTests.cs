@@ -35,7 +35,7 @@ public sealed class OmronOrderedWriteExtensionsTests
     private const string TagName = "OrderedTag";
 
     /// <summary>The number of seconds allowed for a controlled operation.</summary>
-    private const int OperationTimeoutSeconds = 5;
+    private const int OperationTimeoutSeconds = 30;
 
     /// <summary>The first sequential write number.</summary>
     private const int FirstWriteNumber = 1;

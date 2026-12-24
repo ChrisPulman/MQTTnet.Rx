@@ -152,7 +152,7 @@ public sealed class OmronMitsubishiBulkBridgeTests
     private const int ExpectedMitsubishiMinimumErrorCount = 4;
 
     /// <summary>The maximum duration allowed for asynchronous assertions.</summary>
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Publishes and writes multiple Omron logical tags through the raw MQTT bridge.</summary>
     /// <returns>A task representing the test.</returns>

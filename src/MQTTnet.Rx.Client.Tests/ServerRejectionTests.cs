@@ -40,7 +40,7 @@ public sealed class ServerRejectionTests
     [Test]
     public async Task ValidatingConnection_RejectsClientAsync()
     {
-        var port = ServerTestSupport.ReservePort();
+        var port = LoopbackPorts.Take();
         using var server = ServerTestSupport.CreateServer(port);
         await server.StartAsync();
         using var validation = server.ValidatingConnection().Subscribe(static eventArgs =>

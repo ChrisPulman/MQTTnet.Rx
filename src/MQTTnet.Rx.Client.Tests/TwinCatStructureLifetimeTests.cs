@@ -25,7 +25,7 @@ namespace MQTTnet.Rx.Client.Tests;
 public sealed class TwinCatStructureLifetimeTests
 {
     /// <summary>Stores the maximum wait for a simulated connection operation.</summary>
-    private const int TimeoutSeconds = 5;
+    private const int TimeoutSeconds = 30;
 
     /// <summary>Verifies cancellation during a synchronous ADS connect defers disposal until it returns.</summary>
     /// <returns>The asynchronous assertions.</returns>

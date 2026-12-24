@@ -23,34 +23,8 @@ internal static class ServerTestSupport
     /// <summary>The upper bound for one asynchronous step.</summary>
     internal static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
-    /// <summary>The first port offered to a test broker, below the range used for outgoing connections.</summary>
-    private const int FirstPort = 20_000;
-
-    /// <summary>The first port after the range offered to test brokers.</summary>
-    private const int EndPort = 32_000;
-
     /// <summary>The delay between two checks of a condition.</summary>
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(10);
-
-    /// <summary>Finds a free loopback port.</summary>
-    /// <returns>The free port.</returns>
-    internal static int ReservePort()
-    {
-        while (true)
-        {
-            var port = RandomNumberGenerator.GetInt32(FirstPort, EndPort);
-            using var listener = new TcpListener(IPAddress.Loopback, port);
-            try
-            {
-                listener.Start();
-                return port;
-            }
-            catch (SocketException)
-            {
-                // Another process owns this port, so the next random port is tried.
-            }
-        }
-    }
 
     /// <summary>Creates a server without a network endpoint.</summary>
     /// <returns>The stopped server.</returns>

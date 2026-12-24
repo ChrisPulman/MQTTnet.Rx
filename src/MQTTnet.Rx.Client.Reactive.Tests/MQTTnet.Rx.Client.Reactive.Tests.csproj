@@ -47,4 +47,9 @@
                       Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\Testing\*.cs" Link="Shared\Testing\%(Filename)%(Extension)" />
+    <Using Include="MQTTnet.Rx.Testing" />
+  </ItemGroup>
+
 </Project>

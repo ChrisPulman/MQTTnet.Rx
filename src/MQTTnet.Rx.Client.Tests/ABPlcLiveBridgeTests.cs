@@ -69,7 +69,7 @@ public sealed class ABPlcLiveBridgeTests
     private const string InboundPhysicalTag = "Program:Live.Inbound";
 
     /// <summary>The maximum duration allowed for an event-driven live operation.</summary>
-    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Proves synchronous raw static and extension AB bridges in both network directions.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>

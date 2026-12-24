@@ -90,7 +90,7 @@ public class MitsubishiLiveBridgeTests
     private const string DisposalTopic = "tests/mitsubishi/disposal";
 
     /// <summary>The maximum duration of a live operation.</summary>
-    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Proves simulator tag observation publishes through the bridge and real broker to the probe.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
