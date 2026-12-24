@@ -12,6 +12,8 @@ namespace MQTTnet.Rx.Client;
 #endif
 
 /// <summary>Adds full-options operation overloads to reactive MQTT client sequences.</summary>
+/// <remarks>Every operation runs once for each client that the sequence emits. A sequence with automatic reconnection emits
+/// its client again after each connection, so take only the first client when an operation must not run again.</remarks>
 public static class MqttClientSequenceOperationExtensions
 {
     /// <summary>Provides full-options operations for synchronous client sequences.</summary>

@@ -26,6 +26,8 @@ namespace MQTTnet.Rx.Client;
 /// its topic filter, so do not use the same filter for another subscription of the same client.
 /// Do not wait for a response inside a message handler of the same client, because MQTTnet delivers the response only
 /// after the handler has returned.
+/// A request on a client sequence is published once for each client that the sequence emits. A sequence with automatic
+/// reconnection emits its client again after each connection, so take only the first client when a request must not be repeated.
 /// </remarks>
 public static class MqttRequestResponseExtensions
 {
