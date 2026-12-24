@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Diagnostics.CodeAnalysis;
+
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.TwinCAT.Reactive;
 #else
@@ -9,7 +11,7 @@ namespace MQTTnet.Rx.TwinCAT;
 #endif
 
 /// <summary>Provides asynchronous MQTT helpers for TwinCAT PLC variables.</summary>
-public static class ObservableAsyncCreateExtensions
+public static partial class ObservableAsyncCreateExtensions
 {
     /// <summary>Provides asynchronous MQTT helpers for standard MQTT clients.</summary>
     /// <param name="client">The asynchronous observable sequence of MQTT clients.</param>
@@ -177,7 +179,8 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="plcVariable">The PLC variable to update.</param>
         /// <param name="plc">The configured TwinCAT connection.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a PLC variable value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a PLC variable value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
         public IDisposable SubscribeTcTag<T>(
             string topic,
@@ -200,7 +203,8 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="plcVariable">The PLC variable to update.</param>
         /// <param name="plc">The configured TwinCAT connection.</param>
         /// <param name="id">The write correlation identifier.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a PLC variable value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a PLC variable value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
         public IDisposable SubscribeTcTag<T>(
             string topic,
@@ -224,7 +228,8 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="memberName">The hash-table member to update.</param>
         /// <param name="structure">The configured hash table or TwinCAT structure table.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a member value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a member value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-hash subscription.</returns>
         public IDisposable SubscribeTcStructMember<T>(
             string topic,
@@ -246,8 +251,10 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="memberName">The structure member to update.</param>
         /// <param name="structure">The configured TwinCAT structure table.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a member value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a member value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-structure subscription.</returns>
+        [RequiresUnreferencedCode(CreateExtensions.StructureWriteReflection)]
         public IDisposable SubscribeTcStructWrite<T>(
             string topic,
             string memberName,
@@ -310,7 +317,8 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="tagName">The logical tag to update.</param>
         /// <param name="tags">The configured TwinCAT logical-tag client.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a logical tag value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a logical tag value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
         public IDisposable SubscribeTcLogicalTag<T>(
             string topic,
@@ -330,7 +338,8 @@ public static class ObservableAsyncCreateExtensions
         /// <summary>Subscribes to an MQTT topic and writes parsed values to one or more TwinCAT logical tags.</summary>
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="tags">The configured TwinCAT logical-tag client.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into logical tag values.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into logical tag values. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
         public IDisposable SubscribeTcLogicalTags(
             string topic,
@@ -513,7 +522,8 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="plcVariable">The PLC variable to update.</param>
         /// <param name="plc">The configured TwinCAT connection.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a PLC variable value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a PLC variable value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
         public IDisposable SubscribeTcTag<T>(
             string topic,
@@ -536,7 +546,8 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="plcVariable">The PLC variable to update.</param>
         /// <param name="plc">The configured TwinCAT connection.</param>
         /// <param name="id">The write correlation identifier.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a PLC variable value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a PLC variable value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
         public IDisposable SubscribeTcTag<T>(
             string topic,
@@ -560,7 +571,8 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="memberName">The hash-table member to update.</param>
         /// <param name="structure">The configured hash table or TwinCAT structure table.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a member value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a member value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-hash subscription.</returns>
         public IDisposable SubscribeTcStructMember<T>(
             string topic,
@@ -582,8 +594,10 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="memberName">The structure member to update.</param>
         /// <param name="structure">The configured TwinCAT structure table.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a member value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a member value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-structure subscription.</returns>
+        [RequiresUnreferencedCode(CreateExtensions.StructureWriteReflection)]
         public IDisposable SubscribeTcStructWrite<T>(
             string topic,
             string memberName,
@@ -646,7 +660,8 @@ public static class ObservableAsyncCreateExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="tagName">The logical tag to update.</param>
         /// <param name="tags">The configured TwinCAT logical-tag client.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a logical tag value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a logical tag value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
         public IDisposable SubscribeTcLogicalTag<T>(
             string topic,
@@ -666,7 +681,8 @@ public static class ObservableAsyncCreateExtensions
         /// <summary>Subscribes to an MQTT topic and writes parsed values to one or more TwinCAT logical tags.</summary>
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="tags">The configured TwinCAT logical-tag client.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into logical tag values.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into logical tag values. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
         public IDisposable SubscribeTcLogicalTags(
             string topic,

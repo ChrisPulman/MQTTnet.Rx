@@ -110,7 +110,8 @@ public static class Create
     /// <param name="topic">The source MQTT topic.</param>
     /// <param name="plcVariable">The TwinCAT variable name.</param>
     /// <param name="plc">The TwinCAT ADS client.</param>
-    /// <param name="payloadFactory">Converts MQTT payloads to TwinCAT values.</param>
+    /// <param name="payloadFactory">Converts MQTT payloads to TwinCAT values. A rejected payload is written to the trace listeners
+    /// and the next payload is processed.</param>
     public static void SubscribeTcTag<T>(
         IObservable<IMqttClient> client,
         string topic,
@@ -133,7 +134,8 @@ public static class Create
     /// <param name="topic">The source MQTT topic.</param>
     /// <param name="plcVariable">The TwinCAT variable name.</param>
     /// <param name="plc">The TwinCAT ADS client.</param>
-    /// <param name="payloadFactory">Converts MQTT payloads to TwinCAT values.</param>
+    /// <param name="payloadFactory">Converts MQTT payloads to TwinCAT values. A rejected payload is written to the trace listeners
+    /// and the next payload is processed.</param>
     public static void SubscribeTcTag<T>(
         IObservable<IResilientMqttClient> client,
         string topic,

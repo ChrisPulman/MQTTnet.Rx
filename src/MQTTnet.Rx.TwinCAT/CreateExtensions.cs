@@ -2,9 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Globalization;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
-using System.Text.Json;
 
 #if REACTIVE_SHIM
 using ReactiveUI.Primitives.Reactive.Signals;
@@ -22,16 +21,13 @@ namespace MQTTnet.Rx.TwinCAT;
 /// <remarks>
 /// All helpers bridge an MQTT client stream and an already configured TwinCAT connection or hash table.
 /// </remarks>
-public static class CreateExtensions
+public static partial class CreateExtensions
 {
     /// <summary>The error raised when TwinCAT emits a null value.</summary>
     private const string NullObservedValueMessage = "The observed TwinCAT value cannot be null.";
 
     /// <summary>The default quality assigned to logical tag values written from MQTT payloads.</summary>
     private const string DefaultLogicalTagQuality = "Good";
-
-    /// <summary>Options used to preserve TwinCAT structured values, including public-field ADS structs.</summary>
-    private static readonly JsonSerializerOptions PayloadSerializerOptions = new() { IncludeFields = true, };
 
     /// <summary>Provides MQTT helpers for standard MQTT clients.</summary>
     /// <param name="client">The observable sequence of MQTT clients.</param>
@@ -55,9 +51,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(plcVariable);
             ArgumentNullException.ThrowIfNull(plc);
 
-            return client.PublishMessage(
-                ReadOnce<T>(plc, plcVariable, null)
-                    .Select(payload => (topic, Payload: ConvertPayloadToString(payload))));
+            return client.PublishMessage(CreateMessages<T>(ReadOnce<object>(plc, plcVariable, null), topic));
         }
 
         /// <summary>Reads a TwinCAT PLC variable by correlation ID and publishes the read response to an MQTT topic.</summary>
@@ -81,9 +75,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(id);
             ArgumentNullException.ThrowIfNull(plc);
 
-            return client.PublishMessage(
-                ReadOnce<T>(plc, plcVariable, id)
-                    .Select(payload => (topic, Payload: ConvertPayloadToString(payload))));
+            return client.PublishMessage(CreateMessages<T>(ReadOnce<object>(plc, plcVariable, id), topic));
         }
 
         /// <summary>Reads a TwinCAT PLC array or string variable and publishes the read response to an MQTT topic when subscribed.</summary>
@@ -106,9 +98,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(plcVariable);
             ArgumentNullException.ThrowIfNull(plc);
 
-            return client.PublishMessage(
-                ReadOnce<T>(plc, plcVariable, arrayLength, null)
-                    .Select(payload => (topic, Payload: ConvertPayloadToString(payload))));
+            return client.PublishMessage(CreateMessages<T>(ReadOnce<object>(plc, plcVariable, arrayLength, null), topic));
         }
 
         /// <summary>Reads a TwinCAT PLC array or string variable by correlation ID and publishes the read response.</summary>
@@ -134,9 +124,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(id);
             ArgumentNullException.ThrowIfNull(plc);
 
-            return client.PublishMessage(
-                ReadOnce<T>(plc, plcVariable, arrayLength, id)
-                    .Select(payload => (topic, Payload: ConvertPayloadToString(payload))));
+            return client.PublishMessage(CreateMessages<T>(ReadOnce<object>(plc, plcVariable, arrayLength, id), topic));
         }
 
         /// <summary>Publishes a TwinCAT PLC variable to an MQTT topic.</summary>
@@ -158,9 +146,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(plc);
 
             return client.PublishMessage(
-                TwinCatRxExtensions.Observe(plc, plcVariable, ConvertObservedValue<T>)
-                    .Select(
-                        payload => (topic, Payload: ConvertPayloadToString(payload))));
+                CreateMessages<T>(TwinCatRxExtensions.Observe(plc, plcVariable, static value => value), topic));
         }
 
         /// <summary>Publishes a TwinCAT hash-table value to an MQTT topic.</summary>
@@ -181,10 +167,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(plcVariable);
             ArgumentNullException.ThrowIfNull(plc);
 
-            return client.PublishMessage(
-                plc.Observe(plcVariable, ConvertObservedValue<T>)
-                    .Select(
-                        payload => (topic, Payload: ConvertPayloadToString(payload))));
+            return client.PublishMessage(CreateMessages<T>(plc.Observe(plcVariable, static value => value), topic));
         }
 
         /// <summary>Publishes a TwinCAT structure table member to an MQTT topic.</summary>
@@ -205,9 +188,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(memberName);
             ArgumentNullException.ThrowIfNull(structure);
 
-            return client.PublishMessage(
-                structure.Observe(memberName, ConvertObservedValue<T>)
-                    .Select(payload => (topic, Payload: ConvertPayloadToString(payload))));
+            return client.PublishMessage(CreateMessages<T>(structure.Observe(memberName, static value => value), topic));
         }
 
         /// <summary>Subscribes to an MQTT topic and writes received values to a TwinCAT PLC variable.</summary>
@@ -215,26 +196,16 @@ public static class CreateExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="plcVariable">The PLC variable to update.</param>
         /// <param name="plc">The configured TwinCAT connection.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a PLC variable value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a PLC variable value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeTcTag<T>(
             string topic,
             string plcVariable,
             IRxTcAdsClient plc,
-            Func<string, T> payloadFactory)
-        {
-            ArgumentNullException.ThrowIfNull(client);
-            ArgumentNullException.ThrowIfNull(topic);
-            ArgumentNullException.ThrowIfNull(plcVariable);
-            ArgumentNullException.ThrowIfNull(plc);
-            ArgumentNullException.ThrowIfNull(payloadFactory);
-
-            return client.SubscribeToTopic(topic).Subscribe(
-                Witness.Create<MqttApplicationMessageReceivedEventArgs>(
-                    message => plc.Write(
-                        plcVariable,
-                        RequireWriteValue(payloadFactory(message.ApplicationMessage.ConvertPayloadToString())))));
-        }
+            Func<string, T> payloadFactory) =>
+            client.SubscribeTcTag(topic, plcVariable, plc, payloadFactory, null);
 
         /// <summary>Subscribes to an MQTT topic and writes received values to a TwinCAT PLC variable with a correlation identifier.</summary>
         /// <typeparam name="T">The PLC variable value type.</typeparam>
@@ -242,82 +213,50 @@ public static class CreateExtensions
         /// <param name="plcVariable">The PLC variable to update.</param>
         /// <param name="plc">The configured TwinCAT connection.</param>
         /// <param name="id">The write correlation identifier.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a PLC variable value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a PLC variable value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeTcTag<T>(
             string topic,
             string plcVariable,
             IRxTcAdsClient plc,
             string id,
-            Func<string, T> payloadFactory)
-        {
-            ArgumentNullException.ThrowIfNull(client);
-            ArgumentNullException.ThrowIfNull(topic);
-            ArgumentNullException.ThrowIfNull(plcVariable);
-            ArgumentNullException.ThrowIfNull(plc);
-            ArgumentNullException.ThrowIfNull(id);
-            ArgumentNullException.ThrowIfNull(payloadFactory);
-
-            return client.SubscribeToTopic(topic).Subscribe(
-                Witness.Create<MqttApplicationMessageReceivedEventArgs>(
-                    message => plc.Write(
-                        plcVariable,
-                        RequireWriteValue(payloadFactory(message.ApplicationMessage.ConvertPayloadToString())),
-                        id)));
-        }
+            Func<string, T> payloadFactory) =>
+            client.SubscribeTcTag(topic, plcVariable, plc, id, payloadFactory, null);
 
         /// <summary>Subscribes to an MQTT topic and writes received values to a TwinCAT hash-table member.</summary>
         /// <typeparam name="T">The structure member value type.</typeparam>
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="memberName">The hash-table member to update.</param>
         /// <param name="structure">The configured hash table or TwinCAT structure table.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a member value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a member value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-hash subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeTcStructMember<T>(
             string topic,
             string memberName,
             HashTableRx structure,
-            Func<string, T> payloadFactory)
-        {
-            ArgumentNullException.ThrowIfNull(client);
-            ArgumentNullException.ThrowIfNull(topic);
-            ArgumentNullException.ThrowIfNull(memberName);
-            ArgumentNullException.ThrowIfNull(structure);
-            ArgumentNullException.ThrowIfNull(payloadFactory);
-
-            return client.SubscribeToTopic(topic).Subscribe(
-                Witness.Create<MqttApplicationMessageReceivedEventArgs>(
-                    message => structure[memberName] =
-                        RequireWriteValue(payloadFactory(message.ApplicationMessage.ConvertPayloadToString()))));
-        }
+            Func<string, T> payloadFactory) =>
+            client.SubscribeTcStructMember(topic, memberName, structure, payloadFactory, null);
 
         /// <summary>Subscribes to an MQTT topic and writes received values through TwinCAT structure clone/write semantics.</summary>
         /// <typeparam name="T">The structure member value type.</typeparam>
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="memberName">The structure member to update.</param>
         /// <param name="structure">The configured TwinCAT structure table.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a member value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a member value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-structure subscription.</returns>
+        [RequiresUnreferencedCode(StructureWriteReflection)]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeTcStructWrite<T>(
             string topic,
             string memberName,
             HashTableRx structure,
-            Func<string, T> payloadFactory)
-        {
-            ArgumentNullException.ThrowIfNull(client);
-            ArgumentNullException.ThrowIfNull(topic);
-            ArgumentNullException.ThrowIfNull(memberName);
-            ArgumentNullException.ThrowIfNull(structure);
-            ArgumentNullException.ThrowIfNull(payloadFactory);
-
-            return client.SubscribeToTopic(topic).Subscribe(
-                Witness.Create<MqttApplicationMessageReceivedEventArgs>(
-                    message => WriteStructureValue(
-                        structure,
-                        memberName,
-                        payloadFactory,
-                        message.ApplicationMessage.ConvertPayloadToString())));
-        }
+            Func<string, T> payloadFactory) =>
+            client.SubscribeTcStructWrite(topic, memberName, structure, payloadFactory, null);
 
         /// <summary>Publishes observed TwinCAT logical-tag values to an MQTT topic.</summary>
         /// <param name="topic">The MQTT topic to publish to.</param>
@@ -337,9 +276,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(tags);
             ArgumentNullException.ThrowIfNull(payloadFormatter);
 
-            return client.PublishMessage(
-                tags.ObserveMany(tagNames)
-                    .Select(value => (topic, Payload: payloadFormatter(value))));
+            return client.PublishMessage(TwinCatBridgeMessages.Create(tags.ObserveMany(tagNames), topic, payloadFormatter));
         }
 
         /// <summary>Reads TwinCAT logical tags and publishes each read result to an MQTT topic when subscribed.</summary>
@@ -361,9 +298,11 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(payloadFormatter);
 
             return client.PublishMessage(
-                Signal.FromAsync(cancellationToken => ReadLogicalTagsAsync(tags, tagNames, cancellationToken))
-                    .SelectMany(CreateLogicalTagResultEnumerator())
-                    .Select(result => (topic, Payload: payloadFormatter(result))));
+                TwinCatBridgeMessages.Create(
+                    Signal.FromAsync(cancellationToken => ReadLogicalTagsAsync(tags, tagNames, cancellationToken))
+                        .SelectMany(CreateLogicalTagResultEnumerator()),
+                    topic,
+                    payloadFormatter));
         }
 
         /// <summary>Subscribes to an MQTT topic and writes parsed values to a TwinCAT logical tag.</summary>
@@ -371,58 +310,29 @@ public static class CreateExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="tagName">The logical tag to update.</param>
         /// <param name="tags">The configured TwinCAT logical-tag client.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a logical tag value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a logical tag value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeTcLogicalTag<T>(
             string topic,
             string tagName,
             TwinCatLogicalTagClient tags,
-            Func<string, T> payloadFactory)
-        {
-            ArgumentNullException.ThrowIfNull(client);
-            ArgumentNullException.ThrowIfNull(topic);
-            ArgumentNullException.ThrowIfNull(tagName);
-            ArgumentNullException.ThrowIfNull(tags);
-            ArgumentNullException.ThrowIfNull(payloadFactory);
-
-            return CreateExtensions.SubscribeTcLogicalTags(
-                client,
-                topic,
-                tags,
-                payload => new[]
-                {
-                    new LogicalTagValue(
-                        tagName,
-                        RequireWriteValue(payloadFactory(payload)),
-                        TimeProvider.System.GetUtcNow(),
-                        DefaultLogicalTagQuality),
-                });
-        }
+            Func<string, T> payloadFactory) =>
+            client.SubscribeTcLogicalTag(topic, tagName, tags, payloadFactory, null);
 
         /// <summary>Subscribes to an MQTT topic and writes parsed values to one or more TwinCAT logical tags.</summary>
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="tags">The configured TwinCAT logical-tag client.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into logical tag values.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into logical tag values. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeTcLogicalTags(
             string topic,
             TwinCatLogicalTagClient tags,
-            Func<string, IReadOnlyCollection<LogicalTagValue>> payloadFactory)
-        {
-            ArgumentNullException.ThrowIfNull(client);
-            ArgumentNullException.ThrowIfNull(topic);
-            ArgumentNullException.ThrowIfNull(tags);
-            ArgumentNullException.ThrowIfNull(payloadFactory);
-
-            return client.SubscribeToTopic(topic)
-                .SelectMany(
-                    message => Signal.FromAsync(
-                        cancellationToken => TwinCatLogicalTagWriter.WriteLogicalTagsAsync(
-                            tags,
-                            payloadFactory(message.ApplicationMessage.ConvertPayloadToString()),
-                            cancellationToken)))
-                .Subscribe(Witness.Create<IReadOnlyList<TagOperationResult<LogicalTagValue>>>(static _ => { }));
-        }
+            Func<string, IReadOnlyCollection<LogicalTagValue>> payloadFactory) =>
+            client.SubscribeTcLogicalTags(topic, tags, payloadFactory, null);
     }
 
     /// <summary>Provides MQTT helpers for resilient MQTT clients.</summary>
@@ -447,9 +357,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(plcVariable);
             ArgumentNullException.ThrowIfNull(plc);
 
-            return client.PublishMessage(
-                ReadOnce<T>(plc, plcVariable, null)
-                    .Select(payload => (topic, Payload: ConvertPayloadToString(payload))));
+            return client.PublishMessage(CreateMessages<T>(ReadOnce<object>(plc, plcVariable, null), topic));
         }
 
         /// <summary>Reads a correlated TwinCAT PLC variable and publishes the read response through a resilient MQTT client.</summary>
@@ -473,9 +381,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(id);
             ArgumentNullException.ThrowIfNull(plc);
 
-            return client.PublishMessage(
-                ReadOnce<T>(plc, plcVariable, id)
-                    .Select(payload => (topic, Payload: ConvertPayloadToString(payload))));
+            return client.PublishMessage(CreateMessages<T>(ReadOnce<object>(plc, plcVariable, id), topic));
         }
 
         /// <summary>Reads a TwinCAT PLC array or string variable and publishes the read response through a resilient MQTT client.</summary>
@@ -498,9 +404,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(plcVariable);
             ArgumentNullException.ThrowIfNull(plc);
 
-            return client.PublishMessage(
-                ReadOnce<T>(plc, plcVariable, arrayLength, null)
-                    .Select(payload => (topic, Payload: ConvertPayloadToString(payload))));
+            return client.PublishMessage(CreateMessages<T>(ReadOnce<object>(plc, plcVariable, arrayLength, null), topic));
         }
 
         /// <summary>Reads a correlated TwinCAT PLC array or string variable through a resilient MQTT client.</summary>
@@ -526,9 +430,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(id);
             ArgumentNullException.ThrowIfNull(plc);
 
-            return client.PublishMessage(
-                ReadOnce<T>(plc, plcVariable, arrayLength, id)
-                    .Select(payload => (topic, Payload: ConvertPayloadToString(payload))));
+            return client.PublishMessage(CreateMessages<T>(ReadOnce<object>(plc, plcVariable, arrayLength, id), topic));
         }
 
         /// <summary>Publishes a TwinCAT PLC variable through a resilient MQTT client.</summary>
@@ -550,9 +452,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(plc);
 
             return client.PublishMessage(
-                TwinCatRxExtensions.Observe(plc, plcVariable, ConvertObservedValue<T>)
-                    .Select(
-                        payload => (topic, Payload: ConvertPayloadToString(payload))));
+                CreateMessages<T>(TwinCatRxExtensions.Observe(plc, plcVariable, static value => value), topic));
         }
 
         /// <summary>Publishes a TwinCAT hash-table value through a resilient MQTT client.</summary>
@@ -573,10 +473,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(plcVariable);
             ArgumentNullException.ThrowIfNull(plc);
 
-            return client.PublishMessage(
-                plc.Observe(plcVariable, ConvertObservedValue<T>)
-                    .Select(
-                        payload => (topic, Payload: ConvertPayloadToString(payload))));
+            return client.PublishMessage(CreateMessages<T>(plc.Observe(plcVariable, static value => value), topic));
         }
 
         /// <summary>Publishes a TwinCAT structure table member through a resilient MQTT client.</summary>
@@ -597,9 +494,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(memberName);
             ArgumentNullException.ThrowIfNull(structure);
 
-            return client.PublishMessage(
-                structure.Observe(memberName, ConvertObservedValue<T>)
-                    .Select(payload => (topic, Payload: ConvertPayloadToString(payload))));
+            return client.PublishMessage(CreateMessages<T>(structure.Observe(memberName, static value => value), topic));
         }
 
         /// <summary>Subscribes to an MQTT topic and writes received values through a TwinCAT connection.</summary>
@@ -607,26 +502,16 @@ public static class CreateExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="plcVariable">The PLC variable to update.</param>
         /// <param name="plc">The configured TwinCAT connection.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a PLC variable value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a PLC variable value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeTcTag<T>(
             string topic,
             string plcVariable,
             IRxTcAdsClient plc,
-            Func<string, T> payloadFactory)
-        {
-            ArgumentNullException.ThrowIfNull(client);
-            ArgumentNullException.ThrowIfNull(topic);
-            ArgumentNullException.ThrowIfNull(plcVariable);
-            ArgumentNullException.ThrowIfNull(plc);
-            ArgumentNullException.ThrowIfNull(payloadFactory);
-
-            return client.SubscribeToTopic(topic).Subscribe(
-                Witness.Create<MqttApplicationMessageReceivedEventArgs>(
-                    message => plc.Write(
-                        plcVariable,
-                        RequireWriteValue(payloadFactory(message.ApplicationMessage.ConvertPayloadToString())))));
-        }
+            Func<string, T> payloadFactory) =>
+            client.SubscribeTcTag(topic, plcVariable, plc, payloadFactory, null);
 
         /// <summary>Subscribes to an MQTT topic and writes received values through a TwinCAT connection with a correlation ID.</summary>
         /// <typeparam name="T">The PLC variable value type.</typeparam>
@@ -634,82 +519,50 @@ public static class CreateExtensions
         /// <param name="plcVariable">The PLC variable to update.</param>
         /// <param name="plc">The configured TwinCAT connection.</param>
         /// <param name="id">The write correlation identifier.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a PLC variable value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a PLC variable value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeTcTag<T>(
             string topic,
             string plcVariable,
             IRxTcAdsClient plc,
             string id,
-            Func<string, T> payloadFactory)
-        {
-            ArgumentNullException.ThrowIfNull(client);
-            ArgumentNullException.ThrowIfNull(topic);
-            ArgumentNullException.ThrowIfNull(plcVariable);
-            ArgumentNullException.ThrowIfNull(plc);
-            ArgumentNullException.ThrowIfNull(id);
-            ArgumentNullException.ThrowIfNull(payloadFactory);
-
-            return client.SubscribeToTopic(topic).Subscribe(
-                Witness.Create<MqttApplicationMessageReceivedEventArgs>(
-                    message => plc.Write(
-                        plcVariable,
-                        RequireWriteValue(payloadFactory(message.ApplicationMessage.ConvertPayloadToString())),
-                        id)));
-        }
+            Func<string, T> payloadFactory) =>
+            client.SubscribeTcTag(topic, plcVariable, plc, id, payloadFactory, null);
 
         /// <summary>Subscribes to an MQTT topic and writes received values to a TwinCAT hash-table member.</summary>
         /// <typeparam name="T">The structure member value type.</typeparam>
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="memberName">The hash-table member to update.</param>
         /// <param name="structure">The configured hash table or TwinCAT structure table.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a member value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a member value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-hash subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeTcStructMember<T>(
             string topic,
             string memberName,
             HashTableRx structure,
-            Func<string, T> payloadFactory)
-        {
-            ArgumentNullException.ThrowIfNull(client);
-            ArgumentNullException.ThrowIfNull(topic);
-            ArgumentNullException.ThrowIfNull(memberName);
-            ArgumentNullException.ThrowIfNull(structure);
-            ArgumentNullException.ThrowIfNull(payloadFactory);
-
-            return client.SubscribeToTopic(topic).Subscribe(
-                Witness.Create<MqttApplicationMessageReceivedEventArgs>(
-                    message => structure[memberName] =
-                        RequireWriteValue(payloadFactory(message.ApplicationMessage.ConvertPayloadToString()))));
-        }
+            Func<string, T> payloadFactory) =>
+            client.SubscribeTcStructMember(topic, memberName, structure, payloadFactory, null);
 
         /// <summary>Subscribes to an MQTT topic and writes received values through TwinCAT structure clone/write semantics.</summary>
         /// <typeparam name="T">The structure member value type.</typeparam>
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="memberName">The structure member to update.</param>
         /// <param name="structure">The configured TwinCAT structure table.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a member value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a member value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-structure subscription.</returns>
+        [RequiresUnreferencedCode(StructureWriteReflection)]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeTcStructWrite<T>(
             string topic,
             string memberName,
             HashTableRx structure,
-            Func<string, T> payloadFactory)
-        {
-            ArgumentNullException.ThrowIfNull(client);
-            ArgumentNullException.ThrowIfNull(topic);
-            ArgumentNullException.ThrowIfNull(memberName);
-            ArgumentNullException.ThrowIfNull(structure);
-            ArgumentNullException.ThrowIfNull(payloadFactory);
-
-            return client.SubscribeToTopic(topic).Subscribe(
-                Witness.Create<MqttApplicationMessageReceivedEventArgs>(
-                    message => WriteStructureValue(
-                        structure,
-                        memberName,
-                        payloadFactory,
-                        message.ApplicationMessage.ConvertPayloadToString())));
-        }
+            Func<string, T> payloadFactory) =>
+            client.SubscribeTcStructWrite(topic, memberName, structure, payloadFactory, null);
 
         /// <summary>Publishes observed TwinCAT logical-tag values through a resilient MQTT client.</summary>
         /// <param name="topic">The MQTT topic to publish to.</param>
@@ -729,9 +582,7 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(tags);
             ArgumentNullException.ThrowIfNull(payloadFormatter);
 
-            return client.PublishMessage(
-                tags.ObserveMany(tagNames)
-                    .Select(value => (topic, Payload: payloadFormatter(value))));
+            return client.PublishMessage(TwinCatBridgeMessages.Create(tags.ObserveMany(tagNames), topic, payloadFormatter));
         }
 
         /// <summary>Reads TwinCAT logical tags and publishes each read result through a resilient MQTT client.</summary>
@@ -753,68 +604,41 @@ public static class CreateExtensions
             ArgumentNullException.ThrowIfNull(payloadFormatter);
 
             return client.PublishMessage(
-                Signal.FromAsync(cancellationToken => ReadLogicalTagsAsync(tags, tagNames, cancellationToken))
-                    .SelectMany(CreateLogicalTagResultEnumerator())
-                    .Select(result => (topic, Payload: payloadFormatter(result))));
+                TwinCatBridgeMessages.Create(
+                    Signal.FromAsync(cancellationToken => ReadLogicalTagsAsync(tags, tagNames, cancellationToken))
+                        .SelectMany(CreateLogicalTagResultEnumerator()),
+                    topic,
+                    payloadFormatter));
         }
 
         /// <summary>Subscribes to an MQTT topic and writes parsed values to one or more TwinCAT logical tags.</summary>
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="tags">The configured TwinCAT logical-tag client.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into logical tag values.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into logical tag values. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeTcLogicalTags(
             string topic,
             TwinCatLogicalTagClient tags,
-            Func<string, IReadOnlyCollection<LogicalTagValue>> payloadFactory)
-        {
-            ArgumentNullException.ThrowIfNull(client);
-            ArgumentNullException.ThrowIfNull(topic);
-            ArgumentNullException.ThrowIfNull(tags);
-            ArgumentNullException.ThrowIfNull(payloadFactory);
-
-            return client.SubscribeToTopic(topic)
-                .SelectMany(
-                    message => Signal.FromAsync(
-                        cancellationToken => TwinCatLogicalTagWriter.WriteLogicalTagsAsync(
-                            tags,
-                            payloadFactory(message.ApplicationMessage.ConvertPayloadToString()),
-                            cancellationToken)))
-                .Subscribe(Witness.Create<IReadOnlyList<TagOperationResult<LogicalTagValue>>>(static _ => { }));
-        }
+            Func<string, IReadOnlyCollection<LogicalTagValue>> payloadFactory) =>
+            client.SubscribeTcLogicalTags(topic, tags, payloadFactory, null);
 
         /// <summary>Subscribes to an MQTT topic and writes parsed values to a TwinCAT logical tag.</summary>
         /// <typeparam name="T">The logical tag value type.</typeparam>
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="tagName">The logical tag to update.</param>
         /// <param name="tags">The configured TwinCAT logical-tag client.</param>
-        /// <param name="payloadFactory">Converts an MQTT payload into a logical tag value.</param>
+        /// <param name="payloadFactory">Converts an MQTT payload into a logical tag value. A rejected payload is written to the trace
+        /// listeners and the next payload is processed.</param>
         /// <returns>A disposable that ends the MQTT-to-logical-tag subscription.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IDisposable SubscribeTcLogicalTag<T>(
             string topic,
             string tagName,
             TwinCatLogicalTagClient tags,
-            Func<string, T> payloadFactory)
-        {
-            ArgumentNullException.ThrowIfNull(client);
-            ArgumentNullException.ThrowIfNull(topic);
-            ArgumentNullException.ThrowIfNull(tagName);
-            ArgumentNullException.ThrowIfNull(tags);
-            ArgumentNullException.ThrowIfNull(payloadFactory);
-
-            return CreateExtensions.SubscribeTcLogicalTags(
-                client,
-                topic,
-                tags,
-                payload => new[]
-                {
-                    new LogicalTagValue(
-                        tagName,
-                        RequireWriteValue(payloadFactory(payload)),
-                        TimeProvider.System.GetUtcNow(),
-                        DefaultLogicalTagQuality),
-                });
-        }
+            Func<string, T> payloadFactory) =>
+            client.SubscribeTcLogicalTag(topic, tagName, tags, payloadFactory, null);
     }
 
     /// <summary>Creates an observable that performs one scalar ADS read for each subscription.</summary>
@@ -827,8 +651,7 @@ public static class CreateExtensions
     internal static IObservable<T> ReadOnce<T>(IRxTcAdsClient plc, string plcVariable, string? id) =>
         Signal.Create<T>(observer =>
         {
-            var subscription = TwinCatRxExtensions
-                .Observe(plc, plcVariable, id ?? string.Empty, ConvertObservedValue<T>)
+            var subscription = ObserveReadAnswers<T>(plc, plcVariable, id)
                 .Take(1)
                 .Subscribe(observer);
             try
@@ -862,8 +685,7 @@ public static class CreateExtensions
     internal static IObservable<T> ReadOnce<T>(IRxTcAdsClient plc, string plcVariable, int arrayLength, string? id) =>
         Signal.Create<T>(observer =>
         {
-            var subscription = TwinCatRxExtensions
-                .Observe(plc, plcVariable, id ?? string.Empty, ConvertObservedValue<T>)
+            var subscription = ObserveReadAnswers<T>(plc, plcVariable, id)
                 .Take(1)
                 .Subscribe(observer);
             try
@@ -913,15 +735,7 @@ public static class CreateExtensions
             throw new InvalidOperationException(NullObservedValueMessage);
         }
 
-        return value switch
-        {
-            string text => text,
-            bool boolean => boolean.ToString(),
-            char character => character.ToString(),
-            IFormattable formattable when value.GetType().IsPrimitive || value.GetType().IsEnum || value is decimal =>
-                formattable.ToString(null, CultureInfo.InvariantCulture),
-            _ => JsonSerializer.Serialize(value, PayloadSerializerOptions),
-        };
+        return TwinCatPayloadFormatter.Format(value);
     }
 
     /// <summary>Ensures a payload factory produced a value that can be written to TwinCAT.</summary>
@@ -933,6 +747,29 @@ public static class CreateExtensions
         value is not null
             ? value
             : throw new InvalidOperationException("The converted TwinCAT value cannot be null.");
+
+    /// <summary>Creates the messages of observed values and skips values that have another type or cannot be formatted.</summary>
+    /// <typeparam name="T">The expected value type.</typeparam>
+    /// <param name="values">The untyped observed values.</param>
+    /// <param name="topic">The MQTT topic.</param>
+    /// <returns>The messages to publish.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<(string Topic, string Payload)> CreateMessages<T>(IObservable<object?> values, string topic) =>
+        TwinCatBridgeMessages.Create(values, topic, static value => ConvertPayloadToString(ConvertObservedValue<T>(value)));
+
+    /// <summary>Observes the answers to the reads of one variable.</summary>
+    /// <typeparam name="T">The expected read value type.</typeparam>
+    /// <param name="plc">The configured TwinCAT client.</param>
+    /// <param name="plcVariable">The variable to read.</param>
+    /// <param name="id">The optional correlation identifier. TwinCAT answers a read without identifier with a null identifier.</param>
+    /// <returns>The answered values.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static IObservable<T> ObserveReadAnswers<T>(IRxTcAdsClient plc, string plcVariable, string? id) =>
+        plc.DataReceived
+            .Where(answer => answer.Data is not null
+                && string.Equals(answer.Id ?? string.Empty, id ?? string.Empty, StringComparison.Ordinal)
+                && string.Equals(answer.Variable, plcVariable, StringComparison.OrdinalIgnoreCase))
+            .Select(static answer => ConvertObservedValue<T>(answer.Data));
 
     /// <summary>Reads a batch of logical tags without exposing an optional cancellation token in the bridge API.</summary>
     /// <param name="tags">The configured logical-tag client.</param>
@@ -967,6 +804,7 @@ public static class CreateExtensions
     /// <param name="memberName">The structure member name.</param>
     /// <param name="payloadFactory">The payload parser.</param>
     /// <param name="payload">The inbound MQTT payload.</param>
+    [RequiresUnreferencedCode(StructureWriteReflection)]
     private static void WriteStructureValue<T>(
         HashTableRx structure,
         string memberName,
