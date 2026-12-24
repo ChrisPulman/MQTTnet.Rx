@@ -27,15 +27,15 @@ internal sealed partial class MessageFilterViewModel : ViewModelBase
 
     /// <summary>Stores the required quality of service.</summary>
     [Reactive]
-    private Choice<MqttQualityOfServiceLevel> _qualityOfService;
+    private Choice<MqttQualityOfServiceLevel?> _qualityOfService;
 
     /// <summary>Stores the required retain flag.</summary>
     [Reactive]
-    private Choice<bool> _retain;
+    private Choice<bool?> _retain;
 
     /// <summary>Stores the required place of observation.</summary>
     [Reactive]
-    private Choice<MessageOrigin> _origin;
+    private Choice<MessageOrigin?> _origin;
 
     /// <summary>Initializes a new instance of the <see cref="MessageFilterViewModel"/> class.</summary>
     internal MessageFilterViewModel()
@@ -46,11 +46,11 @@ internal sealed partial class MessageFilterViewModel : ViewModelBase
     }
 
     /// <summary>Gets the choices for the place of observation.</summary>
-    public IReadOnlyList<Choice<MessageOrigin>> OriginChoices { get; } =
+    public IReadOnlyList<Choice<MessageOrigin?>> OriginChoices { get; } =
         [new("Client and broker", null), new("Toolkit client", MessageOrigin.Client), new("Embedded broker", MessageOrigin.Broker)];
 
     /// <summary>Gets the choices for the quality of service.</summary>
-    public IReadOnlyList<Choice<MqttQualityOfServiceLevel>> QualityOfServiceChoices { get; } =
+    public IReadOnlyList<Choice<MqttQualityOfServiceLevel?>> QualityOfServiceChoices { get; } =
     [
         new("Any QoS", null),
         new("QoS 0", MqttQualityOfServiceLevel.AtMostOnce),
@@ -59,7 +59,7 @@ internal sealed partial class MessageFilterViewModel : ViewModelBase
     ];
 
     /// <summary>Gets the choices for the retain flag.</summary>
-    public IReadOnlyList<Choice<bool>> RetainChoices { get; } =
+    public IReadOnlyList<Choice<bool?>> RetainChoices { get; } =
         [new("Retained or not", null), new("Retained", true), new("Not retained", false)];
 
     /// <summary>Creates the filter represented by the editors.</summary>

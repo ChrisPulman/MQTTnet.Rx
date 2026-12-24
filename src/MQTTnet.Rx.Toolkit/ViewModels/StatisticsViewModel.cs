@@ -98,7 +98,7 @@ internal sealed partial class StatisticsViewModel : ViewModelBase, IDisposable
     internal void Refresh()
     {
         TimeSpan? limit = SilenceLimit > 0 ? TimeSpan.FromSeconds(SilenceLimit) : null;
-        var reading = _statistics.Read(Origin.Value.GetValueOrDefault(), limit);
+        var reading = _statistics.Read(Origin.Value, limit);
         var pattern = new TopicPattern(TopicFilter);
         List<TopicTraffic> visible = [];
         var silent = 0;

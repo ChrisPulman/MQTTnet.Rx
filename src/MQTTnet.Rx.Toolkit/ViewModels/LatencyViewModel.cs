@@ -6,7 +6,6 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using Avalonia.Platform.Storage;
 using MQTTnet.Protocol;
-using MQTTnet.Rx.Toolkit.Controls;
 using MQTTnet.Rx.Toolkit.Diagnostics;
 using MQTTnet.Rx.Toolkit.Latency;
 using MQTTnet.Rx.Toolkit.Models;
@@ -61,7 +60,7 @@ internal sealed partial class LatencyViewModel : ViewModelBase, IDisposable
 
     /// <summary>Stores the selected exchange.</summary>
     [Reactive]
-    private SelectorItem<MqttQualityOfServiceLevel?>? _selectedMethod;
+    private Choice<MqttQualityOfServiceLevel?>? _selectedMethod;
 
     /// <summary>Stores the results.</summary>
     [Reactive]
@@ -89,7 +88,7 @@ internal sealed partial class LatencyViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>Gets the exchanges that can be measured.</summary>
-    public IReadOnlyList<SelectorItem<MqttQualityOfServiceLevel?>> Methods { get; } =
+    public IReadOnlyList<Choice<MqttQualityOfServiceLevel?>> Methods { get; } =
     [
         new("Ping", null),
         new("Round trip with QoS 0", MqttQualityOfServiceLevel.AtMostOnce),
@@ -137,7 +136,7 @@ internal sealed partial class LatencyViewModel : ViewModelBase, IDisposable
         ShowStatistics();
         IsRunning = true;
         var method = SelectedMethod ?? Methods[0];
-        Status = $"{method.Text}, started at {_context.TimeProvider.GetLocalNow().ToString("HH:mm:ss", CultureInfo.InvariantCulture)}. The numbers cover the latest {StatisticsWindow} answers.";
+        Status = $"{method.Name}, started at {_context.TimeProvider.GetLocalNow().ToString("HH:mm:ss", CultureInfo.InvariantCulture)}. The numbers cover the latest {StatisticsWindow} answers.";
         var failure = await RunAsync(method.Value, PayloadSize, TimeSpan.FromMilliseconds(IntervalMilliseconds), stop.Token).ConfigureAwait(false);
         _context.Ui.Post(() =>
         {

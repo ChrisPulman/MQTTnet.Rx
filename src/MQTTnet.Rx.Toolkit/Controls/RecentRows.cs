@@ -3,13 +3,14 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using MQTTnet.Rx.Toolkit.Monitoring;
 
 namespace MQTTnet.Rx.Toolkit.Controls;
 
 /// <summary>Keeps the newest rows of a table and shows those that match a filter. Members must be used on the UI thread.</summary>
 /// <typeparam name="T">The row type.</typeparam>
 /// <param name="capacity">The number of kept rows.</param>
-internal sealed class FilteredRows<T>(int capacity)
+internal sealed class RecentRows<T>(int capacity)
     where T : class
 {
     /// <summary>Stores the number of new rows from which the table is replaced, because single insertions would take longer.</summary>

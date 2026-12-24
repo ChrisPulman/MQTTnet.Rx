@@ -66,7 +66,7 @@ internal sealed partial class MessageDetailsViewModel : ViewModelBase
     {
         _message = message;
         HasMessage = message is not null;
-        var content = message is null ? new(string.Empty, string.Empty) : MessageContentFormatter.Format(message, View.Value.GetValueOrDefault());
+        var content = message is null ? new(string.Empty, string.Empty) : MessageContentFormatter.Format(message, View.Value);
         Title = message?.Message.Topic ?? string.Empty;
         Summary = message is null ? string.Empty : MessageProperties.Summarize(message);
         Wrapping = View.Value == MessageView.Hex ? TextWrapping.NoWrap : TextWrapping.Wrap;

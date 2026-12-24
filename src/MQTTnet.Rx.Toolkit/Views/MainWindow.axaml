@@ -48,26 +48,20 @@
         <TabItem Header="Statistics">
           <views:StatisticsView />
         </TabItem>
-        <TabItem Header="Dashboard">
-          <views:DashboardView />
-        </TabItem>
-        <TabItem Header="Embedded broker">
-          <views:EmbeddedBrokerView />
-        </TabItem>
-        <TabItem Header="Broker metrics">
-          <views:SystemTopicsView />
-        </TabItem>
-        <TabItem Header="TwinCAT" x:Name="TwinCatTab" IsVisible="{Binding TwinCat.IsSupported}">
-          <views:TwinCatView />
-        </TabItem>
-        <TabItem Header="Session">
-          <views:SessionView DataContext="{Binding Session}" />
+        <TabItem Header="Issues">
+          <views:IssuesView />
         </TabItem>
         <TabItem Header="Packets">
           <views:PacketsView DataContext="{Binding Packets}" />
         </TabItem>
         <TabItem Header="Exchanges">
           <views:ExchangesView DataContext="{Binding Exchanges}" />
+        </TabItem>
+        <TabItem Header="Dashboard">
+          <views:DashboardView />
+        </TabItem>
+        <TabItem Header="Session">
+          <views:SessionView DataContext="{Binding Session}" />
         </TabItem>
         <TabItem Header="Devices">
           <views:DevicesView />
@@ -81,8 +75,14 @@
         <TabItem Header="Diagnostics">
           <views:DiagnosticsView />
         </TabItem>
-        <TabItem Header="Issues">
-          <views:IssuesView />
+        <TabItem Header="Embedded broker">
+          <views:EmbeddedBrokerView />
+        </TabItem>
+        <TabItem Header="Broker metrics">
+          <views:SystemTopicsView />
+        </TabItem>
+        <TabItem Header="TwinCAT" x:Name="TwinCatTab" IsVisible="{Binding TwinCat.IsSupported}">
+          <views:TwinCatView />
         </TabItem>
         <TabItem Header="Log">
           <views:LogView DataContext="{Binding LogMonitor}" />

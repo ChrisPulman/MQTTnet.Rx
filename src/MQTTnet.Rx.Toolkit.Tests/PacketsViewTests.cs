@@ -41,7 +41,7 @@ public sealed class PacketsViewTests
     [Test]
     public async Task NewPacketsKeepSelectionAsync()
     {
-        const int burst = FilteredRows<PacketEntry>.ReplaceThreshold + 1;
+        const int burst = RecentRows<PacketEntry>.ReplaceThreshold + 1;
         var clock = new ManualTimeProvider();
         await using var host = new ToolkitModelHost(clock);
         var window = new MainWindow { ViewModel = host.Model };

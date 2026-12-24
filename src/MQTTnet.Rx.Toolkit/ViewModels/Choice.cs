@@ -9,9 +9,8 @@ namespace MQTTnet.Rx.Toolkit.ViewModels;
 /// <summary>One entry of a selection list.</summary>
 /// <typeparam name="T">The type of the selected value.</typeparam>
 /// <param name="Name">The text shown to the user.</param>
-/// <param name="Value">The value, or null when the entry selects everything.</param>
-internal sealed record Choice<T>(string Name, T? Value)
-    where T : struct
+/// <param name="Value">The value.</param>
+internal sealed record Choice<T>(string Name, T Value)
 {
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

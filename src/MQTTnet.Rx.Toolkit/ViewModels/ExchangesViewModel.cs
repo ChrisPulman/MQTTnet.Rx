@@ -49,11 +49,11 @@ internal sealed partial class ExchangesViewModel : ViewModelBase, IDisposable
 
     /// <summary>Stores the selected observer.</summary>
     [Reactive]
-    private SelectorItem<MessageOrigin?>? _selectedOrigin;
+    private Choice<MessageOrigin?>? _selectedOrigin;
 
     /// <summary>Stores the selected group of exchanges.</summary>
     [Reactive]
-    private SelectorItem<ExchangeSelection>? _selectedSelection;
+    private Choice<ExchangeSelection>? _selectedSelection;
 
     /// <summary>Stores the time in milliseconds after which an exchange is slow.</summary>
     [Reactive]
@@ -97,7 +97,7 @@ internal sealed partial class ExchangesViewModel : ViewModelBase, IDisposable
     public RowCollection<ExchangeRow> Exchanges { get; } = [];
 
     /// <summary>Gets the observers offered by the filter.</summary>
-    public IReadOnlyList<SelectorItem<MessageOrigin?>> Origins { get; } =
+    public IReadOnlyList<Choice<MessageOrigin?>> Origins { get; } =
     [
         new("Client and broker", null),
         new("Toolkit client", MessageOrigin.Client),
@@ -105,7 +105,7 @@ internal sealed partial class ExchangesViewModel : ViewModelBase, IDisposable
     ];
 
     /// <summary>Gets the groups of exchanges offered by the filter.</summary>
-    public IReadOnlyList<SelectorItem<ExchangeSelection>> Selections { get; } =
+    public IReadOnlyList<Choice<ExchangeSelection>> Selections { get; } =
     [
         new("Open and with findings", ExchangeSelection.Findings),
         new("All exchanges", ExchangeSelection.All),

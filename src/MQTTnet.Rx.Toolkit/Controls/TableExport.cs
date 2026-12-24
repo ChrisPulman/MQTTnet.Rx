@@ -4,18 +4,13 @@
 
 using System.Text;
 using Avalonia.Platform.Storage;
+using MQTTnet.Rx.Toolkit.MessageHistory;
 
 namespace MQTTnet.Rx.Toolkit.Controls;
 
 /// <summary>Writes tables as comma-separated values.</summary>
 internal static class TableExport
 {
-    /// <summary>The first characters with which a spreadsheet starts a formula.</summary>
-    private const string FormulaStarts = "=+-@\t\r";
-
-    /// <summary>The characters that need a quoted value.</summary>
-    private const string QuotedCharacters = "\",\r\n";
-
     /// <summary>Asks the user for a file and writes a table to it.</summary>
     /// <param name="storage">Shows the file dialog.</param>
     /// <param name="title">The title of the dialog.</param>
@@ -65,7 +60,7 @@ internal static class TableExport
                     _ = line.Append(',');
                 }
 
-                AppendValue(line, row[index] ?? string.Empty);
+                _ = line.Append(CsvExport.FormatCell(row[index] ?? string.Empty));
             }
 
             await writer.WriteAsync(line.Append("\r\n")).ConfigureAwait(false);
@@ -83,20 +78,5 @@ internal static class TableExport
             await using var stream = await file.OpenWriteAsync().ConfigureAwait(false);
             await WriteAsync(stream, rows).ConfigureAwait(false);
         }
-    }
-
-    /// <summary>Adds one value. Observed text can start like a formula, which a spreadsheet must not run.</summary>
-    /// <param name="line">The line to extend.</param>
-    /// <param name="value">The value.</param>
-    private static void AppendValue(StringBuilder line, string value)
-    {
-        var text = value.Length > 0 && FormulaStarts.Contains(value[0], StringComparison.Ordinal) ? $"'{value}" : value;
-        if (text.AsSpan().IndexOfAny(QuotedCharacters) < 0)
-        {
-            _ = line.Append(text);
-            return;
-        }
-
-        _ = line.Append('"').Append(text.Replace("\"", "\"\"", StringComparison.Ordinal)).Append('"');
     }
 }

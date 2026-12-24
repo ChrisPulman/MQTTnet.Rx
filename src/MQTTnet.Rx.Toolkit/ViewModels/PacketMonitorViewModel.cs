@@ -34,7 +34,7 @@ internal sealed partial class PacketMonitorViewModel : ViewModelBase, IDisposabl
     private readonly RefreshTimer _refresh;
 
     /// <summary>Stores the rows of the table.</summary>
-    private readonly FilteredRows<PacketEntry> _rows = new(Capacity);
+    private readonly RecentRows<PacketEntry> _rows = new(Capacity);
 
     /// <summary>Stores the resources of this view model.</summary>
     private readonly MultipleDisposable _subscriptions = [];
@@ -68,11 +68,11 @@ internal sealed partial class PacketMonitorViewModel : ViewModelBase, IDisposabl
 
     /// <summary>Stores the selected packet types.</summary>
     [Reactive]
-    private SelectorItem<PacketGroup>? _selectedGroup;
+    private Choice<PacketGroup>? _selectedGroup;
 
     /// <summary>Stores the selected observer.</summary>
     [Reactive]
-    private SelectorItem<MessageOrigin?>? _selectedOrigin;
+    private Choice<MessageOrigin?>? _selectedOrigin;
 
     /// <summary>Stores the number of shown, kept and removed packets.</summary>
     [Reactive]
@@ -96,7 +96,7 @@ internal sealed partial class PacketMonitorViewModel : ViewModelBase, IDisposabl
     }
 
     /// <summary>Gets the packet types offered by the filter.</summary>
-    public IReadOnlyList<SelectorItem<PacketGroup>> Groups { get; } =
+    public IReadOnlyList<Choice<PacketGroup>> Groups { get; } =
     [
         new("All packets", PacketGroup.All),
         new("Connection", PacketGroup.Connection),
@@ -107,7 +107,7 @@ internal sealed partial class PacketMonitorViewModel : ViewModelBase, IDisposabl
     ];
 
     /// <summary>Gets the observers offered by the filter.</summary>
-    public IReadOnlyList<SelectorItem<MessageOrigin?>> Origins { get; } =
+    public IReadOnlyList<Choice<MessageOrigin?>> Origins { get; } =
     [
         new("Client and broker", null),
         new("Toolkit client", MessageOrigin.Client),

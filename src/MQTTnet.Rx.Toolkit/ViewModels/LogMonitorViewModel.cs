@@ -8,6 +8,7 @@ using Avalonia.Platform.Storage;
 using MQTTnet.Rx.Toolkit.Controls;
 using MQTTnet.Rx.Toolkit.Diagnostics;
 using MQTTnet.Rx.Toolkit.Models;
+using MQTTnet.Rx.Toolkit.Monitoring;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 
@@ -17,7 +18,7 @@ namespace MQTTnet.Rx.Toolkit.ViewModels;
 internal sealed partial class LogMonitorViewModel : ViewModelBase
 {
     /// <summary>The MQTTnet messages that are written to the log after the start.</summary>
-    private static readonly SelectorItem<LibraryLogLevel> DefaultLibraryLevel = new("Warnings and errors", LibraryLogLevel.Warning);
+    private static readonly Choice<LibraryLogLevel> DefaultLibraryLevel = new("Warnings and errors", LibraryLogLevel.Warning);
 
     /// <summary>Stores the shared Toolkit services.</summary>
     private readonly ToolkitContext _context;
@@ -38,11 +39,11 @@ internal sealed partial class LogMonitorViewModel : ViewModelBase
 
     /// <summary>Stores the least important level that is shown.</summary>
     [Reactive]
-    private SelectorItem<ToolkitLogLevel>? _selectedLevel;
+    private Choice<ToolkitLogLevel>? _selectedLevel;
 
     /// <summary>Stores the MQTTnet messages that are written to the log.</summary>
     [Reactive]
-    private SelectorItem<LibraryLogLevel>? _selectedLibraryLevel = DefaultLibraryLevel;
+    private Choice<LibraryLogLevel>? _selectedLibraryLevel = DefaultLibraryLevel;
 
     /// <summary>Stores the number of shown, kept and removed entries.</summary>
     [Reactive]
@@ -62,7 +63,7 @@ internal sealed partial class LogMonitorViewModel : ViewModelBase
     }
 
     /// <summary>Gets the levels offered by the filter.</summary>
-    public IReadOnlyList<SelectorItem<ToolkitLogLevel>> Levels { get; } =
+    public IReadOnlyList<Choice<ToolkitLogLevel>> Levels { get; } =
     [
         new("All levels", ToolkitLogLevel.Trace),
         new("Info and higher", ToolkitLogLevel.Info),
@@ -71,7 +72,7 @@ internal sealed partial class LogMonitorViewModel : ViewModelBase
     ];
 
     /// <summary>Gets the selections for the messages of MQTTnet.</summary>
-    public IReadOnlyList<SelectorItem<LibraryLogLevel>> LibraryLevels { get; } =
+    public IReadOnlyList<Choice<LibraryLogLevel>> LibraryLevels { get; } =
     [
         new("Off", LibraryLogLevel.Off),
         new("Errors only", LibraryLogLevel.Error),

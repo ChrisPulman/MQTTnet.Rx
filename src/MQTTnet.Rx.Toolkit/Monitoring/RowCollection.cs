@@ -13,7 +13,7 @@ internal sealed class RowCollection<T> : ObservableCollection<T>
 {
     /// <summary>Replaces all rows. The table keeps its sort order, its selection and its scroll position.</summary>
     /// <param name="rows">The new rows.</param>
-    internal void ReplaceAll(IReadOnlyList<T> rows)
+    internal void ReplaceAll(IEnumerable<T> rows)
     {
         Items.Clear();
         foreach (var row in rows)
@@ -22,6 +22,7 @@ internal sealed class RowCollection<T> : ObservableCollection<T>
         }
 
         OnPropertyChanged(new(nameof(Count)));
+        OnPropertyChanged(new("Item[]"));
         OnCollectionChanged(new(NotifyCollectionChangedAction.Reset));
     }
 }
