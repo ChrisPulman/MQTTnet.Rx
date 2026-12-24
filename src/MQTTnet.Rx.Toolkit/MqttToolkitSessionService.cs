@@ -71,6 +71,13 @@ internal sealed partial class MqttToolkitSessionService : IToolkitSession
     public ConnectAttempt? LastConnect { get; private set; }
 
     /// <inheritdoc/>
+    public LibraryLogLevel LibraryLogLevel
+    {
+        get => _outputs.LibraryLogLevel;
+        set => _outputs.LibraryLogLevel = value;
+    }
+
+    /// <inheritdoc/>
     public IObservable<MqttLogEntry> Log => _outputs.Log;
 
     /// <inheritdoc/>

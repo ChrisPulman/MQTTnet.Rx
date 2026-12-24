@@ -51,6 +51,7 @@ internal sealed class ClientConnection : IDisposable
         _registry = registry;
         _outputs = outputs;
         _timeProvider = timeProvider;
+        Client = new MqttClientFactory(new MqttNetLogBridge(outputs, "MQTTnet client")).CreateMqttClient();
         ClientId = request.Options.ClientId;
         Hook();
     }
@@ -59,7 +60,7 @@ internal sealed class ClientConnection : IDisposable
     internal MqttServerCapabilities Capabilities { get; private set; } = new();
 
     /// <summary>Gets the MQTT client. It stays the same instance across automatic reconnects.</summary>
-    internal IMqttClient Client { get; } = new MqttClientFactory().CreateMqttClient();
+    internal IMqttClient Client { get; }
 
     /// <summary>Gets the client identifier in use, which the broker can assign.</summary>
     internal string ClientId { get; private set; }
@@ -135,10 +136,7 @@ internal sealed class ClientConnection : IDisposable
     {
         _subscriptions.Add(Client.ApplicationMessageReceived().SubscribePrimitives(OnMessage));
         _subscriptions.Add(Client.InspectPacket().SubscribePrimitives(args =>
-        {
-            _outputs.Write(ToolkitLogLevel.Trace, "Packet", $"{args.Direction} packet ({args.Buffer.Length} bytes)");
-            _outputs.ClientPackets.OnNext(new(_outputs.Now, args.Direction, Options.ProtocolVersion, args.Buffer));
-        }));
+            _outputs.ClientPackets.OnNext(new(_outputs.Now, args.Direction, Options.ProtocolVersion, args.Buffer))));
         _subscriptions.Add(Client.Disconnected().SubscribePrimitives(args =>
         {
             // MQTTnet also raises this event after a failed attempt, which its caller already reports.

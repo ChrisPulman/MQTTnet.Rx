@@ -1,15 +1,37 @@
-<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" xmlns:controls="clr-namespace:MQTTnet.Rx.Toolkit.Controls" x:Class="MQTTnet.Rx.Toolkit.Views.LogView" x:DataType="vm:MainWindowViewModel">
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:cc="clr-namespace:CrissCross.Avalonia.UI.Controls;assembly=CrissCross.Avalonia.UI" xmlns:vm="clr-namespace:MQTTnet.Rx.Toolkit.ViewModels" xmlns:models="clr-namespace:MQTTnet.Rx.Toolkit.Models" xmlns:controls="clr-namespace:MQTTnet.Rx.Toolkit.Controls" x:Class="MQTTnet.Rx.Toolkit.Views.LogView" x:DataType="vm:LogMonitorViewModel">
+  <UserControl.Styles>
+    <StyleInclude Source="avares://MQTTnet.Rx.Toolkit/Views/MonitoringStyles.axaml" />
+  </UserControl.Styles>
   <Border Classes="panel">
-    <Grid RowDefinitions="Auto,*" RowSpacing="8">
-      <CheckBox Content="Trace client packets" x:Name="PacketTraceCheckBox" IsChecked="{Binding Log.IsPacketTraceEnabled}" />
-      <DataGrid Grid.Row="1" AutoGenerateColumns="False" GridLinesVisibility="Horizontal" x:Name="LogEntriesDataGrid" IsReadOnly="True" ItemsSource="{Binding LogEntries}">
+    <Grid RowDefinitions="Auto,Auto,3*,Auto,*" RowSpacing="8">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+        <cc:SearchBox MaxHeight="33" PlaceholderText="Filter by source or text" x:Name="LogSearchBox" Text="{Binding SearchText}" />
+        <cc:Button Grid.Column="1" Content="Clear" VerticalAlignment="Top" x:Name="ClearLogButton" Command="{Binding ClearCommand}" />
+        <cc:Button Grid.Column="2" Content="Export" VerticalAlignment="Top" x:Name="ExportLogButton" Command="{Binding ExportCommand}" CommandParameter="{Binding $parent[TopLevel].StorageProvider}" />
+      </Grid>
+      <WrapPanel Grid.Row="1" ItemSpacing="8" LineSpacing="4">
+        <ComboBox x:Name="LogLevelComboBox" ItemsSource="{Binding Levels}" SelectedItem="{Binding SelectedLevel, Mode=TwoWay}" />
+        <TextBlock Text="Record MQTTnet messages" Classes="caption" VerticalAlignment="Center" />
+        <ComboBox x:Name="LibraryLogLevelComboBox" ItemsSource="{Binding LibraryLevels}" SelectedItem="{Binding SelectedLibraryLevel, Mode=TwoWay}" ToolTip.Tip="Messages from inside the MQTT client and the embedded broker. A packet message is recorded without credentials." />
+        <TextBlock Text="{Binding Summary}" x:Name="LogSummaryTextBlock" Classes="caption" VerticalAlignment="Center" />
+      </WrapPanel>
+      <DataGrid Grid.Row="2" Classes="dense" AutoGenerateColumns="False" GridLinesVisibility="Horizontal" x:Name="LogEntriesDataGrid" IsReadOnly="True" ItemsSource="{Binding VisibleEntries}" SelectedItem="{Binding SelectedEntry, Mode=TwoWay}">
         <DataGrid.Columns>
-          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.LogTime}" Header="Time" Binding="{Binding Timestamp}" Width="170" />
-          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.LogLevel}" Header="Level" Binding="{Binding Level}" Width="90" />
-          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.LogSource}" Header="Source" Binding="{Binding Source}" Width="130" />
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.LogTime}" Header="Time" Binding="{Binding Timestamp, StringFormat='{}{0:HH:mm:ss.fff}'}" Width="92" />
+          <DataGridTemplateColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.LogLevel}" Header="Level" Width="74">
+            <DataGridTemplateColumn.CellTemplate>
+              <DataTemplate x:DataType="models:MqttLogEntry">
+                <TextBlock Text="{Binding Level}" Classes.failure="{Binding IsError}" Margin="8,0,4,0" VerticalAlignment="Center" />
+              </DataTemplate>
+            </DataGridTemplateColumn.CellTemplate>
+          </DataGridTemplateColumn>
+          <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.LogSource}" Header="Source" Binding="{Binding Source}" Width="120" />
           <DataGridTextColumn CanUserSort="True" CustomSortComparer="{x:Static controls:RowComparers.LogMessage}" Header="Message" Binding="{Binding Message}" Width="*" />
         </DataGrid.Columns>
       </DataGrid>
+      <TextBlock Grid.Row="2" Text="No entries to show. Change the filter to see more." IsVisible="{Binding !VisibleEntries.Count}" x:Name="NoLogEntriesTextBlock" Classes="caption" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      <GridSplitter Grid.Row="3" Height="4" ResizeDirection="Rows" Background="#343B46" />
+      <TextBox Grid.Row="4" Classes="content" PlaceholderText="Select an entry to see its complete text." x:Name="LogDetailsTextBox" Text="{Binding Details, Mode=OneWay}" TextWrapping="Wrap" />
     </Grid>
   </Border>
 </UserControl>

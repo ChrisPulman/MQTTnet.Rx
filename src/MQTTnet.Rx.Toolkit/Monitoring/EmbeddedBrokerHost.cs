@@ -100,7 +100,7 @@ internal sealed class EmbeddedBrokerHost(SessionOutputs outputs) : IDisposable
                     resources.Add(server.ValidatingConnection().SubscribePrimitives(_connections.Report));
                     return resources;
                 },
-                Logger = new BrokerLogger(outputs),
+                Logger = new MqttNetLogBridge(outputs, "MQTTnet broker"),
                 RetainedMessageStore = options.Settings.RetainedMessageFile is { } path ? new FileMqttRetainedMessageStore(path) : null,
             };
             _ = Create.MqttServer(builder => options.Build(builder, certificates, Socket.OSSupportsIPv6), lifetime)

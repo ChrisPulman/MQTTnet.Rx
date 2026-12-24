@@ -32,6 +32,9 @@ internal interface IToolkitSession : IDisposable, IAsyncDisposable
     /// <summary>Gets the latest answer to a connection request. It is updated before the matching connection change is published.</summary>
     ConnectAttempt? LastConnect { get; }
 
+    /// <summary>Gets or sets the least important MQTTnet message that is written to the log.</summary>
+    LibraryLogLevel LibraryLogLevel { get; set; }
+
     /// <summary>Gets the log entries.</summary>
     IObservable<MqttLogEntry> Log { get; }
 

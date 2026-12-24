@@ -165,29 +165,6 @@ public sealed class BrokerSettingsTests
         await Assert.That(CreateOptions(BrokerBindScope.AllInterfaces, credentials, tls).GetExposureWarning()!).DoesNotContain("password");
     }
 
-    /// <summary>Checks that only warnings and errors of the broker reach the log.</summary>
-    /// <returns>The asynchronous assertions.</returns>
-    [Test]
-    public async Task LoggerKeepsWarningsAndErrorsAsync()
-    {
-        using var outputs = new SessionOutputs(TimeProvider.System);
-        using var log = new Recording<MqttLogEntry>(outputs.Log);
-        const string source = "Server";
-        var logger = new BrokerLogger(outputs);
-        await Assert.That(logger.IsEnabled).IsTrue();
-        logger.Publish(MqttNetLogLevel.Info, source, "ignored {0}", ["a"], null);
-        logger.Publish(MqttNetLogLevel.Warning, source, "client {0} left", ["a"], null);
-        logger.Publish(MqttNetLogLevel.Warning, source, "100 {percent}", null, null);
-        logger.Publish(MqttNetLogLevel.Error, source, "failed", [], new IOException("outer", new TimeoutException("inner")));
-        await Assert.That(Array.ConvertAll(log.Items, static entry => (entry.Level, entry.Message))).IsEquivalentTo(new[]
-        {
-            (ToolkitLogLevel.Warning, "client a left"),
-            (ToolkitLogLevel.Warning, "100 {percent}"),
-            (ToolkitLogLevel.Error, "failed: inner"),
-        });
-        await Assert.That(log.Last.Source).IsEqualTo(EmbeddedBrokerHost.LogSource);
-    }
-
     /// <summary>Creates broker options.</summary>
     /// <param name="scope">The bind scope.</param>
     /// <param name="credentials">The required credentials, or null.</param>

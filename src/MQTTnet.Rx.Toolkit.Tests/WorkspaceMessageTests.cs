@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
+using MQTTnet.Diagnostics.Logger;
 using MQTTnet.Rx.Toolkit.Configuration;
 using MQTTnet.Rx.Toolkit.Models;
 using MQTTnet.Rx.Toolkit.Monitoring;
@@ -86,8 +87,8 @@ public sealed class WorkspaceMessageTests
         await Assert.That(host.FindLog("Client")).Contains("important");
         await host.Model.ClearMessagesCommand.Execute().FirstAsync();
         var count = host.FindLog(PacketSource).Count;
-        host.Model.Log.IsPacketTraceEnabled = false;
-        host.Session.Outputs.Write(ToolkitLogLevel.Trace, PacketSource, "packet");
+        host.Model.LogMonitor.SelectedLibraryLevel = host.Model.LogMonitor.LibraryLevels[0];
+        new MqttNetLogBridge(host.Session.Outputs, PacketSource).Publish(MqttNetLogLevel.Verbose, "MqttChannelAdapter", "packet", null, null);
         await Assert.That(host.FindLog(PacketSource)).Count().IsEqualTo(count);
     }
 

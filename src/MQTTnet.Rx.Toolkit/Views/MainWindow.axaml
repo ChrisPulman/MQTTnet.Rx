@@ -85,7 +85,7 @@
           <views:IssuesView />
         </TabItem>
         <TabItem Header="Log">
-          <views:LogView />
+          <views:LogView DataContext="{Binding LogMonitor}" />
         </TabItem>
       </TabControl>
     </Grid>

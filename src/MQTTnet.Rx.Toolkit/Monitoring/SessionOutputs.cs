@@ -15,6 +15,9 @@ internal sealed class SessionOutputs : IDisposable
     /// <summary>Supplies the timestamps.</summary>
     private readonly TimeProvider _timeProvider;
 
+    /// <summary>Stores the selected level, which MQTTnet reads on its own threads.</summary>
+    private volatile LibraryLogLevel _libraryLogLevel = LibraryLogLevel.Warning;
+
     /// <summary>Initializes a new instance of the <see cref="SessionOutputs"/> class.</summary>
     /// <param name="timeProvider">The clock used for timestamps.</param>
     internal SessionOutputs(TimeProvider timeProvider)
@@ -31,6 +34,13 @@ internal sealed class SessionOutputs : IDisposable
 
     /// <summary>Gets the connection changes, starting with the latest one.</summary>
     internal SerializedSignal<ConnectionEvent> Connection { get; }
+
+    /// <summary>Gets or sets the least important MQTTnet message that is written to the log.</summary>
+    internal LibraryLogLevel LibraryLogLevel
+    {
+        get => _libraryLogLevel;
+        set => _libraryLogLevel = value;
+    }
 
     /// <summary>Gets the log entries.</summary>
     internal SerializedSignal<MqttLogEntry> Log { get; } = new();

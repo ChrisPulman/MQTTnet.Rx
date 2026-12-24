@@ -21,7 +21,7 @@ public sealed partial class MqttToolkitSessionServiceTests
     public async Task PublishAsync_InvalidJson_ReportsBrokerAndClientDiagnosticsAsync()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(TestTimeoutSeconds));
-        await using var service = new MqttToolkitSessionService();
+        await using var service = new MqttToolkitSessionService { LibraryLogLevel = LibraryLogLevel.Verbose };
         var issues = new IssueLog(IssueLog.DefaultMaximumGroups);
         var inspector = new MessageInspector(issues, MessageInspector.DefaultMaximumTopics);
         var logs = new ConcurrentQueue<MqttLogEntry>();
@@ -45,7 +45,7 @@ public sealed partial class MqttToolkitSessionServiceTests
         await Assert.That(groups[0].ClientCount).IsEqualTo(1);
         await Assert.That(groups[0].BrokerCount).IsEqualTo(1);
         await Assert.That(groups[0].Count).IsEqualTo(1);
-        await Assert.That(HasLog(logs, "Packet", "bytes")).IsTrue();
+        await Assert.That(HasLog(logs, "MQTTnet client", "TX (")).IsTrue();
         await service.DisconnectAsync(timeout.Token);
         await service.StopEmbeddedServerAsync(timeout.Token);
     }

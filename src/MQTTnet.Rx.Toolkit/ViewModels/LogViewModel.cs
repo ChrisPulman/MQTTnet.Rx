@@ -5,26 +5,24 @@
 using System.Collections.ObjectModel;
 using System.Runtime.CompilerServices;
 using MQTTnet.Rx.Toolkit.Models;
-using ReactiveUI.SourceGenerators;
 
 namespace MQTTnet.Rx.Toolkit.ViewModels;
 
 /// <summary>Keeps the newest log entries. Members must be used on the UI thread.</summary>
 /// <param name="timeProvider">The clock used for new entries.</param>
-internal sealed partial class LogViewModel(TimeProvider timeProvider) : ViewModelBase
+internal sealed class LogViewModel(TimeProvider timeProvider) : ViewModelBase
 {
     /// <summary>Stores the maximum number of entries.</summary>
     internal const int MaximumEntries = 800;
 
-    /// <summary>Stores the number of packet entries kept while other entries need the space.</summary>
+    /// <summary>Stores the number of trace entries kept while other entries need the space.</summary>
     internal const int ReservedTraceEntries = 200;
-
-    /// <summary>Stores whether packet entries are added.</summary>
-    [Reactive]
-    private bool _isPacketTraceEnabled = true;
 
     /// <summary>Gets the entries, starting with the newest.</summary>
     public ObservableCollection<MqttLogEntry> Entries { get; } = [];
+
+    /// <summary>Gets the number of entries that made room for newer ones since the log was cleared.</summary>
+    internal long Removed { get; private set; }
 
     /// <summary>Gets the current local time.</summary>
     internal DateTimeOffset Now => timeProvider.GetLocalNow();
@@ -37,20 +35,25 @@ internal sealed partial class LogViewModel(TimeProvider timeProvider) : ViewMode
     internal void Add(ToolkitLogLevel level, string source, string message) =>
         Add(new(Now, level, source, message));
 
-    /// <summary>Adds an entry and removes the oldest one when the list is full. Packet entries do not displace the last other entries.</summary>
+    /// <summary>Adds an entry and removes the oldest one when the list is full. Trace entries do not displace the last other entries.</summary>
     /// <param name="entry">The entry.</param>
     internal void Add(MqttLogEntry entry)
     {
-        if (entry.Level == ToolkitLogLevel.Trace && !IsPacketTraceEnabled)
+        Entries.Insert(0, entry);
+        if (Entries.Count <= MaximumEntries)
         {
             return;
         }
 
-        Entries.Insert(0, entry);
-        if (Entries.Count > MaximumEntries)
-        {
-            Entries.RemoveAt(FindDisplaced());
-        }
+        Removed++;
+        Entries.RemoveAt(FindDisplaced());
+    }
+
+    /// <summary>Removes every entry.</summary>
+    internal void Clear()
+    {
+        Removed = 0;
+        Entries.Clear();
     }
 
     /// <summary>Finds the entry that makes room for a new one.</summary>

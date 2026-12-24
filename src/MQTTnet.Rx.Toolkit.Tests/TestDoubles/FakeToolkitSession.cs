@@ -42,6 +42,13 @@ internal sealed class FakeToolkitSession : IToolkitSession
     public ConnectAttempt? LastConnect { get; set; }
 
     /// <inheritdoc/>
+    public LibraryLogLevel LibraryLogLevel
+    {
+        get => Outputs.LibraryLogLevel;
+        set => Outputs.LibraryLogLevel = value;
+    }
+
+    /// <inheritdoc/>
     public IObservable<MqttLogEntry> Log => Outputs.Log;
 
     /// <inheritdoc/>
