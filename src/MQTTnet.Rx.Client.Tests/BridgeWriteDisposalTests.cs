@@ -15,6 +15,7 @@ using MQTTnet.Rx.Mitsubishi;
 using MQTTnet.Rx.OmronPlc;
 using MQTTnet.Rx.S7Plc;
 #endif
+using MQTTnet.Rx.Client.Tests.Helpers;
 
 namespace MQTTnet.Rx.Client.Tests;
 
@@ -23,6 +24,9 @@ public sealed class BridgeWriteDisposalTests
 {
     /// <summary>The upper bound for a disposal that must not wait for the write.</summary>
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>The upper bound for the error callback, which includes the disposal.</summary>
+    private static readonly TimeSpan CallbackTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>Verifies another thread can dispose the bridge while the error callback waits for it.</summary>
     /// <param name="bridge">The write observer.</param>
@@ -37,7 +41,7 @@ public sealed class BridgeWriteDisposalTests
     public async Task DisposalFromTheErrorCallback_DoesNotWaitForTheWriteAsync(string bridge)
     {
         IDisposable? observer = null;
-        var disposed = new List<bool>();
+        var disposed = new ValueRecorder<bool>();
         observer = CreateObserver(bridge, _ =>
         {
             var disposal = new Thread(() => observer?.Dispose()) { IsBackground = true };
@@ -50,9 +54,9 @@ public sealed class BridgeWriteDisposalTests
             var received = new MqttApplicationMessageReceivedEventArgs(bridge, message, new MqttPublishPacket(), null);
             ((IObserver<MqttApplicationMessageReceivedEventArgs>)observer).OnNext(received);
             ((IObserver<MqttApplicationMessageReceivedEventArgs>)observer).OnNext(received);
-        }
 
-        await Assert.That(disposed).IsEquivalentTo([true]);
+            await Assert.That(await disposed.WaitForCountAsync(1, CallbackTimeout)).IsEquivalentTo([true]);
+        }
     }
 
     /// <summary>Creates a write observer whose payload parser fails.</summary>

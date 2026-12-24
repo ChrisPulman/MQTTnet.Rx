@@ -83,7 +83,8 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="plc">The S7 PLC connection.</param>
         /// <param name="payloadParser">Parses an MQTT payload into tag values.</param>
-        /// <param name="onError">Receives payload conversion and PLC write failures, or <see langword="null"/> to trace them.</param>
+        /// <param name="onError">Receives payload conversion failures and the values that the driver ignores, or <see langword="null"/> to
+        /// trace them. The S7 connection reports a write that the PLC rejects through its own <c>LastError</c> sequence.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
         public IDisposable SubscribeS7PlcTags<T>(
@@ -234,7 +235,8 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="plc">The S7 PLC connection.</param>
         /// <param name="payloadParser">Parses an MQTT payload into tag values.</param>
-        /// <param name="onError">Receives payload conversion and PLC write failures, or <see langword="null"/> to trace them.</param>
+        /// <param name="onError">Receives payload conversion failures and the values that the driver ignores, or <see langword="null"/> to
+        /// trace them. The S7 connection reports a write that the PLC rejects through its own <c>LastError</c> sequence.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
         public IDisposable SubscribeS7PlcTags<T>(
@@ -383,7 +385,8 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="plc">The S7 PLC connection.</param>
         /// <param name="payloadParser">Parses an MQTT payload into tag values.</param>
-        /// <param name="onError">Receives payload conversion and PLC write failures, or <see langword="null"/> to trace them.</param>
+        /// <param name="onError">Receives payload conversion failures and the values that the driver ignores, or <see langword="null"/> to
+        /// trace them. The S7 connection reports a write that the PLC rejects through its own <c>LastError</c> sequence.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -515,7 +518,8 @@ public static class S7PlcBulkMqttExtensions
         /// <param name="topic">The MQTT topic to subscribe to.</param>
         /// <param name="plc">The S7 PLC connection.</param>
         /// <param name="payloadParser">Parses an MQTT payload into tag values.</param>
-        /// <param name="onError">Receives payload conversion and PLC write failures, or <see langword="null"/> to trace them.</param>
+        /// <param name="onError">Receives payload conversion failures and the values that the driver ignores, or <see langword="null"/> to
+        /// trace them. The S7 connection reports a write that the PLC rejects through its own <c>LastError</c> sequence.</param>
         /// <param name="cancellationToken">The cancellation token for queued writes.</param>
         /// <returns>A disposable that ends the MQTT-to-PLC subscription.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -736,7 +740,7 @@ public static class S7PlcBulkMqttExtensions
                 value,
                 cancellationToken).ConfigureAwait(false);
 #endif
-            S7TagWrites.ReportUnknownTags(plc, value.Keys, Errors);
+            S7TagWrites.ReportIgnored(plc, value, Errors);
         }
     }
 
@@ -910,7 +914,8 @@ public static class S7PlcBulkMqttExtensions
         {
             try
             {
-                await previous.ConfigureAwait(false);
+                // The driver writes synchronously, so the first write must also leave the thread of the receive callback.
+                await previous.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
                 cancellationToken.ThrowIfCancellationRequested();
                 await WriteAsync(Parse(payload), cancellationToken).ConfigureAwait(false);
             }

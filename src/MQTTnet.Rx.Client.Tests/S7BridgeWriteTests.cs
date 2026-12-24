@@ -28,11 +28,20 @@ public sealed class S7BridgeWriteTests
     /// <summary>A logical tag that does not exist.</summary>
     private const string UnknownTag = "Unknown";
 
+    /// <summary>The address of the accepted tag.</summary>
+    private const string TagAddress = "DB1.DBD0";
+
+    /// <summary>A tag that holds a 16-bit number.</summary>
+    private const string NarrowTag = "Narrow";
+
     /// <summary>A payload that is not a number.</summary>
     private const string MalformedPayload = "abc";
 
     /// <summary>The first value to write.</summary>
     private const int FirstValue = 1;
+
+    /// <summary>The number of values in a batch that the driver ignores.</summary>
+    private const int IgnoredCount = 2;
 
     /// <summary>The value that the controller rejects.</summary>
     private const int RejectedValue = 2;
@@ -148,28 +157,85 @@ public sealed class S7BridgeWriteTests
         await Assert.That(written.Values).IsEmpty();
     }
 
-    /// <summary>Verifies that a batch write reports the tags that the driver ignores and writes the others.</summary>
+    /// <summary>Verifies that a batch write reports the values that the driver ignores and writes the others.</summary>
     /// <returns>A task that represents the asynchronous test.</returns>
     [Test]
     public async Task IgnoredBatchWrites_AreReportedAndOthersAreWrittenAsync()
     {
         var written = new ValueRecorder<int>();
         using var plc = CreatePlc(written);
+        plc.TagList.Add(new(NarrowTag, TagAddress, typeof(short)));
         using var client = new TopicSender(BridgeClientKind.Standard);
         var errors = new ValueRecorder<Exception>();
         using var writes = client.Raw.SubscribeS7PlcTags(
             Topic,
             plc,
-            static payload => new Dictionary<string, int> { [UnknownTag] = ParseValue(payload), [AcceptedTag.Name] = ParseValue(payload) },
+            static payload => CreateBatch(ParseValue(payload), UnknownTag, NarrowTag, AcceptedTag.Name),
             errors.Add,
             CancellationToken.None);
 
-        await client.SendAsync(Topic, LastValue);
+        await client.SendAsync(Topic, FirstValue);
+        var reported = await errors.WaitForCountAsync(IgnoredCount, Timeout);
+
+        await Assert.That(reported.Count).IsEqualTo(IgnoredCount);
+        await Assert.That(reported[0].Message).Contains(UnknownTag);
+        await Assert.That(reported[1].Message).Contains(NarrowTag);
+        await Assert.That(written.Values).IsEquivalentTo([FirstValue]);
+    }
+
+    /// <summary>Verifies that a batch write reports a tag without a value.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task MissingBatchValue_IsReportedAsync()
+    {
+        using var plc = CreatePlc(new());
+        using var client = new TopicSender(BridgeClientKind.Standard);
+        var errors = new ValueRecorder<Exception>();
+        using var writes = client.Raw.SubscribeS7PlcTags(
+            Topic,
+            plc,
+            static _ => new Dictionary<string, object?> { [AcceptedTag.Name] = null },
+            errors.Add,
+            CancellationToken.None);
+
+        await client.SendAsync(Topic, FirstValue);
         var reported = await errors.WaitForCountAsync(1, Timeout);
 
-        await Assert.That(reported.Count).IsEqualTo(1);
-        await Assert.That(reported[0].Message).Contains(UnknownTag);
-        await Assert.That(written.Values).IsEquivalentTo([LastValue]);
+        await Assert.That(reported[0].Message).Contains(AcceptedTag.Name);
+    }
+
+    /// <summary>Verifies that a slow PLC does not hold up the messages of the MQTT client.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task BatchWrite_DoesNotBlockTheReceiveCallbackAsync()
+    {
+        using var finish = new ManualResetEventSlim();
+        var written = new ValueRecorder<int>();
+        using var plc = Substitute.For<IRxS7>();
+        _ = plc.TagList.Returns([new(AcceptedTag.Name, TagAddress, typeof(int))]);
+        plc.When(static target => target.Value(AcceptedTag.Name, Arg.Any<int>())).Do(call =>
+        {
+            finish.Wait();
+            written.Add(call.ArgAt<int>(1));
+        });
+        using var client = new TopicSender(BridgeClientKind.Standard);
+        using var writes = client.Raw.SubscribeS7PlcTags(
+            Topic,
+            plc,
+            static payload => new Dictionary<string, int> { [AcceptedTag.Name] = ParseValue(payload) },
+            CancellationToken.None);
+
+        var received = Task.Run(() => client.SendAsync(Topic, FirstValue));
+        try
+        {
+            await received.WaitAsync(Timeout);
+        }
+        finally
+        {
+            finish.Set();
+        }
+
+        await Assert.That(await written.WaitForCountAsync(1, Timeout)).IsEquivalentTo([FirstValue]);
     }
 
     /// <summary>Verifies that a logical-tag write reports every tag that was not written.</summary>
@@ -180,7 +246,7 @@ public sealed class S7BridgeWriteTests
         var written = new ValueRecorder<int>();
         using var plc = CreatePlc(written);
         using var logicalTags = new S7LogicalTagClient(plc, new LogicalTagCatalog(), TimeProvider.System);
-        logicalTags.RegisterTag(new(AcceptedTag.Name, "DB1.DBD0", nameof(Int32)));
+        logicalTags.RegisterTag(new(AcceptedTag.Name, TagAddress, nameof(Int32)));
         using var client = new TopicSender(false);
         var errors = new ValueRecorder<Exception>();
         using var writes = client.Raw.SubscribeS7LogicalTags(
@@ -225,7 +291,7 @@ public sealed class S7BridgeWriteTests
     private static IRxS7 CreatePlc(ValueRecorder<int> written)
     {
         var plc = Substitute.For<IRxS7>();
-        _ = plc.TagList.Returns([new(AcceptedTag.Name, "DB1.DBD0", typeof(int))]);
+        _ = plc.TagList.Returns([new(AcceptedTag.Name, TagAddress, typeof(int))]);
         plc.When(static target => target.Value(AcceptedTag.Name, Arg.Any<int>())).Do(call =>
         {
             var value = call.ArgAt<int>(1);
@@ -237,6 +303,21 @@ public sealed class S7BridgeWriteTests
             written.Add(value);
         });
         return plc;
+    }
+
+    /// <summary>Creates a batch that writes one value to several tags.</summary>
+    /// <param name="value">The value.</param>
+    /// <param name="names">The tag names.</param>
+    /// <returns>The values by tag name.</returns>
+    private static Dictionary<string, int> CreateBatch(int value, params string[] names)
+    {
+        var values = new Dictionary<string, int>();
+        foreach (var name in names)
+        {
+            values[name] = value;
+        }
+
+        return values;
     }
 
     /// <summary>Converts a payload to a number.</summary>

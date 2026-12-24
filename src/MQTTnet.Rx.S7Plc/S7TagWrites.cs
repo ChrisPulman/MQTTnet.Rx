@@ -19,41 +19,73 @@ internal static class S7TagWrites
     /// <exception cref="InvalidOperationException">The driver would ignore the write.</exception>
     internal static void Write<T>(IRxS7 plc, string name, T? value)
     {
-        if (plc.TagList[name] is not { } tag)
+        if (FindObstacle(plc, name, value) is { } obstacle)
         {
-            throw CreateUnknownTagError(name);
-        }
-
-        if (value is null)
-        {
-            throw new InvalidOperationException($"The payload has no value for tag '{name}'.");
-        }
-
-        if (typeof(T) != typeof(object) && tag.Type != typeof(T))
-        {
-            throw new InvalidOperationException($"Tag '{name}' has the type '{tag.Type}' and cannot take a value of the type '{typeof(T)}'.");
+            throw obstacle;
         }
 
         plc.Value(name, value);
     }
 
-    /// <summary>Reports every tag of a batch that the PLC connection does not have.</summary>
+    /// <summary>Reports the values of a batch that the driver ignored.</summary>
+    /// <typeparam name="T">The value type.</typeparam>
     /// <param name="plc">The PLC connection.</param>
-    /// <param name="names">The tag names.</param>
+    /// <param name="values">The values by tag name.</param>
     /// <param name="errors">Receives the failures.</param>
-    internal static void ReportUnknownTags(IRxS7 plc, IEnumerable<string> names, BridgeErrorReporter errors)
+    internal static void ReportIgnored<T>(IRxS7 plc, IReadOnlyDictionary<string, T> values, BridgeErrorReporter errors)
     {
-        foreach (var name in names)
+        if (!HasGaps(plc, values))
         {
-            if (plc.TagList[name] is null)
+            return;
+        }
+
+        foreach (var (name, value) in values)
+        {
+            if (FindObstacle(plc, name, value) is { } obstacle)
             {
-                errors.Report(CreateUnknownTagError(name));
+                errors.Report(obstacle);
             }
         }
     }
 
-    /// <summary>Creates the failure of a write to a tag that does not exist.</summary>
+    /// <summary>Determines whether a batch has an unknown tag or a missing value.</summary>
+    /// <typeparam name="T">The value type.</typeparam>
+    /// <param name="plc">The PLC connection.</param>
+    /// <param name="values">The values by tag name.</param>
+    /// <returns><see langword="true"/> when the driver writes the values one by one. Only then it does not convert them to the type of the tag.</returns>
+    private static bool HasGaps<T>(IRxS7 plc, IReadOnlyDictionary<string, T> values)
+    {
+        foreach (var (name, value) in values)
+        {
+            if (value is null || plc.TagList[name] is null)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Explains why the driver ignores the write of a single value.</summary>
+    /// <typeparam name="T">The value type.</typeparam>
+    /// <param name="plc">The PLC connection.</param>
     /// <param name="name">The tag name.</param>
-    /// <returns>The failure.</returns>
-    private static InvalidOperationException CreateUnknownTagError(string name) => new($"The PLC connection has no tag '{name}'.");
+    /// <param name="value">The value to write.</param>
+    /// <returns>The failure to report, or <see langword="null"/> when the driver sends the value to the PLC.</returns>
+    private static InvalidOperationException? FindObstacle<T>(IRxS7 plc, string name, T? value)
+    {
+        if (plc.TagList[name] is not { } tag)
+        {
+            return new($"The PLC connection has no tag '{name}'.");
+        }
+
+        if (value is null)
+        {
+            return new($"The payload has no value for tag '{name}'.");
+        }
+
+        return typeof(T) == typeof(object) || tag.Type == typeof(T)
+            ? null
+            : new($"Tag '{name}' has the type '{tag.Type}' and cannot take a value of the type '{typeof(T)}'.");
+    }
 }
