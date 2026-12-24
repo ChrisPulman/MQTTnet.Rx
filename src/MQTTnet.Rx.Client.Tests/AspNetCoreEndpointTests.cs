@@ -25,6 +25,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Connections;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Async;
 
@@ -101,6 +102,33 @@ public sealed class AspNetCoreEndpointTests
         await Assert.That(client.IsConnected).IsTrue();
         await Assert.That(webSocket.SubProtocol).IsEqualTo(SubProtocol);
         await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
+    }
+
+    /// <summary>Verifies that connected WebSocket clients do not delay the shutdown of the application.</summary>
+    /// <returns>A task that represents the asynchronous test.</returns>
+    [Test]
+    public async Task MapMqttWebSocket_DoesNotDelayShutdownAsync()
+    {
+        await using var host = await MqttWebHost.StartAsync(
+            static services =>
+            {
+                AddWebSocketServer(services);
+                _ = services.Configure<HostOptions>(static options => options.ShutdownTimeout = Timeout.InfiniteTimeSpan);
+            },
+            static application => application.UseWebSockets().UseRouting().UseEndpoints(static endpoints =>
+                endpoints.MapMqttWebSocket(Path)));
+        using var client = await host.ConnectWebSocketAsync(Path);
+        var disconnected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        client.DisconnectedAsync += eventArgs =>
+        {
+            _ = disconnected.TrySetResult();
+            return Task.CompletedTask;
+        };
+
+        await host.StopAsync().WaitAsync(ServerTestSupport.Timeout);
+
+        await disconnected.Task.WaitAsync(ServerTestSupport.Timeout);
+        await Assert.That(client.IsConnected).IsFalse();
     }
 
     /// <summary>Verifies that the reactive adapter forms end with the connection and abort it when they are disposed.</summary>

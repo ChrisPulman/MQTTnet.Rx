@@ -94,7 +94,8 @@ public static class MqttAspNetCoreHostingExtensions
         /// <returns>A builder for endpoint conventions, for example an authorization policy.</returns>
         /// <remarks>
         /// The application needs <c>WithMqttWebSocketServerAdapter</c> in its services and <c>UseWebSockets</c> before its
-        /// endpoints. A request that is not a WebSocket request receives status code 400.
+        /// endpoints. A request that is not a WebSocket request receives status code 400. Open WebSockets are aborted when the
+        /// application stops.
         /// </remarks>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IEndpointConventionBuilder MapMqttWebSocket(string pattern) => endpoints.Map(pattern, AcceptWebSocketAsync);
@@ -115,6 +116,9 @@ public static class MqttAspNetCoreHostingExtensions
         using var webSocket = await context.WebSockets
             .AcceptWebSocketAsync(MqttSubProtocolSelector.SelectSubProtocol(context.Request))
             .ConfigureAwait(false);
-        await MqttWebSocketConnection.RunAsync(adapter, webSocket, context, CancellationToken.None).ConfigureAwait(false);
+
+        // The application cannot stop while a request is running.
+        var stopping = context.RequestServices.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
+        await MqttWebSocketConnection.RunAsync(adapter, webSocket, context, stopping).ConfigureAwait(false);
     }
 }
