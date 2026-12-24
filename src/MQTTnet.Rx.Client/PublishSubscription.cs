@@ -304,6 +304,10 @@ internal sealed class PublishSubscription<TClient, TResult> : IDisposable
             result = await _target
                 .PublishAsync(delivery.Client, delivery.Message.Create(), _cancellationToken)
                 .ConfigureAwait(false);
+            lock (_gate)
+            {
+                _backoff.Reset();
+            }
         }
         catch (Exception exception)
         {

@@ -15,7 +15,7 @@ namespace MQTTnet.Rx.Client;
 internal static class MqttClientConnector
 {
     /// <summary>Holds the connection state of each client without extending its lifetime.</summary>
-    private static readonly ConditionalWeakTable<IMqttClient, ConnectionState> States = new();
+    private static readonly ConditionalWeakTable<IMqttClient, ConnectionState> States = [];
 
     /// <summary>Connects a client unless it is connected already.</summary>
     /// <param name="client">The client to connect.</param>
@@ -50,7 +50,7 @@ internal static class MqttClientConnector
         while (!client.IsConnected)
         {
             var attempt = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var state = States.GetOrCreateValue(client);
+            var state = GetState(client);
             if (state.TryBegin(attempt.Task) is { } running)
             {
                 await running.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -98,9 +98,17 @@ internal static class MqttClientConnector
 
     /// <summary>Gets the number of unacknowledged messages the broker accepts from a client.</summary>
     /// <param name="client">The client to inspect.</param>
-    /// <returns>The limit of the last connection made by this class, or 65535 when none is known.</returns>
+    /// <returns>The limit of the last connection, or 65535 when none is known.</returns>
     internal static int GetReceiveMaximum(IMqttClient client) =>
         States.TryGetValue(client, out var state) ? state.ReceiveMaximum : ushort.MaxValue;
+
+    /// <summary>Gets the answer of the broker to the current or last connection of a client.</summary>
+    /// <param name="client">The client to inspect.</param>
+    /// <returns>The answer, or <see langword="null"/> when the client connects now or this class did not see how it
+    /// connected.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static MqttClientConnectResult? GetConnectResult(IMqttClient client) =>
+        States.TryGetValue(client, out var state) ? state.ConnectResult : null;
 
     /// <summary>Makes one connection attempt and returns the answer of the broker.</summary>
     /// <param name="client">The client to connect.</param>
@@ -116,17 +124,14 @@ internal static class MqttClientConnector
         TimeProvider timeProvider,
         CancellationToken cancellationToken)
     {
+        _ = GetState(client);
+
         // MQTTnet applies the configured timeout only when the token it receives cannot be cancelled.
         using var timeout = new CancellationTokenSource(options.Timeout, timeProvider);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
         try
         {
-            var result = await client.ConnectAsync(options, linked.Token).ConfigureAwait(false);
-
-            // MQTTnet reports zero when the broker did not announce a limit, a value that MQTT itself forbids.
-            States.GetOrCreateValue(client).ReceiveMaximum =
-                result?.ReceiveMaximum is { } limit and > 0 ? limit : ushort.MaxValue;
-            return result!;
+            return await client.ConnectAsync(options, linked.Token).ConfigureAwait(false);
         }
         catch (Exception exception) when (linked.IsCancellationRequested)
         {
@@ -134,6 +139,12 @@ internal static class MqttClientConnector
             throw new MqttCommunicationTimedOutException(exception);
         }
     }
+
+    /// <summary>Gets the state of a client and starts to follow its connections.</summary>
+    /// <param name="client">The client.</param>
+    /// <returns>The state.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ConnectionState GetState(IMqttClient client) => States.GetValue(client, ConnectionState.Create);
 
     /// <summary>Makes one connection attempt and throws when the broker refuses it.</summary>
     /// <param name="client">The client to connect.</param>
@@ -166,12 +177,31 @@ internal static class MqttClientConnector
         /// <summary>The attempt in progress.</summary>
         private Task? _attempt;
 
-        /// <summary>Gets or sets the number of unacknowledged messages the broker accepts.</summary>
+        /// <summary>Gets the number of unacknowledged messages the broker accepts.</summary>
         public int ReceiveMaximum
         {
             get => Volatile.Read(ref field);
-            set => Volatile.Write(ref field, value);
+            private set => Volatile.Write(ref field, value);
         } = ushort.MaxValue;
+
+        /// <summary>Gets the answer of the broker to the current or last connection.</summary>
+        public MqttClientConnectResult? ConnectResult
+        {
+            get => Volatile.Read(ref field);
+            private set => Volatile.Write(ref field, value);
+        }
+
+        /// <summary>Creates the state of a client. The state does not keep the client alive.</summary>
+        /// <param name="client">The client.</param>
+        /// <returns>The state, which follows the connections of the client.</returns>
+        public static ConnectionState Create(IMqttClient client)
+        {
+            _ = TopicAliasResolver.For(client);
+            var state = new ConnectionState();
+            client.ConnectingAsync += state.OnConnectingAsync;
+            client.ConnectedAsync += state.OnConnectedAsync;
+            return state;
+        }
 
         /// <summary>Starts an attempt unless another one is in progress.</summary>
         /// <param name="attempt">A task that completes when the new attempt ends.</param>
@@ -182,5 +212,26 @@ internal static class MqttClientConnector
         /// <summary>Ends the attempt in progress.</summary>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void End() => Volatile.Write(ref _attempt, null);
+
+        /// <summary>Forgets the answer to the previous connection.</summary>
+        /// <param name="args">The event data.</param>
+        /// <returns>A completed task.</returns>
+        private Task OnConnectingAsync(MqttClientConnectingEventArgs args)
+        {
+            ConnectResult = null;
+            return Task.CompletedTask;
+        }
+
+        /// <summary>Records the answer to a new connection.</summary>
+        /// <param name="args">The event data.</param>
+        /// <returns>A completed task.</returns>
+        private Task OnConnectedAsync(MqttClientConnectedEventArgs args)
+        {
+            // MQTTnet reports zero when the broker did not announce a limit, a value that MQTT itself forbids.
+            var result = args.ConnectResult;
+            ReceiveMaximum = result.ReceiveMaximum is { } limit and > 0 ? limit : ushort.MaxValue;
+            ConnectResult = result;
+            return Task.CompletedTask;
+        }
     }
 }

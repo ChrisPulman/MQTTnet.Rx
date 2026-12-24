@@ -16,8 +16,9 @@ namespace MQTTnet.Rx.Client;
 
 /// <summary>Observes what brokers announce when they accept a connection.</summary>
 /// <remarks>
-/// MQTTnet does not store the announcement, so subscribe before the client connects. A client that is already connected
-/// reports its capabilities after the next connection.
+/// A client that is connected already reports its capabilities at once when this library connected it, for example with
+/// <c>WithClientOptions</c>. MQTTnet does not store the announcement, so any other client reports them after its next
+/// connection. Subscribe before such a client connects.
 /// </remarks>
 public static class MqttServerCapabilitiesExtensions
 {
@@ -26,16 +27,16 @@ public static class MqttServerCapabilitiesExtensions
     extension(IMqttClient client)
     {
         /// <summary>Observes the broker capabilities of each connection.</summary>
-        /// <returns>The capabilities after each successful connection.</returns>
+        /// <returns>The capabilities of the current connection, when they are known, and of each later one.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttServerCapabilities> ServerCapabilities() =>
-            client.Connected().Select(static args => args.ConnectResult.ToServerCapabilities());
+            ConnectResultSubscription.Observe(client).Select(static result => result.ToServerCapabilities());
 
         /// <summary>Observes the broker capabilities of each connection asynchronously.</summary>
-        /// <returns>The capabilities after each successful connection.</returns>
+        /// <returns>The capabilities of the current connection, when they are known, and of each later one.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttServerCapabilities> ObserveServerCapabilities() =>
-            client.ObserveConnected().Select(static args => args.ConnectResult.ToServerCapabilities());
+            client.ServerCapabilities().ToSignal();
     }
 
     /// <summary>Provides capabilities for synchronous MQTT client sequences.</summary>
@@ -43,7 +44,7 @@ public static class MqttServerCapabilitiesExtensions
     extension(IObservable<IMqttClient> clients)
     {
         /// <summary>Observes the broker capabilities of each connection of the most recent client.</summary>
-        /// <returns>The capabilities after each successful connection.</returns>
+        /// <returns>The capabilities of the current connection, when they are known, and of each later one.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttServerCapabilities> ServerCapabilities() =>
             MqttClientSequences.FollowClient(clients, static client => client.ServerCapabilities());
@@ -54,7 +55,7 @@ public static class MqttServerCapabilitiesExtensions
     extension(IObservable<IResilientMqttClient> clients)
     {
         /// <summary>Observes the broker capabilities of each connection of the most recent client.</summary>
-        /// <returns>The capabilities after each successful connection.</returns>
+        /// <returns>The capabilities of the current connection, when they are known, and of each later one.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttServerCapabilities> ServerCapabilities() =>
             MqttClientSequences.FollowClient(clients, static client => client.ServerCapabilities());
@@ -65,7 +66,7 @@ public static class MqttServerCapabilitiesExtensions
     extension(IObservableAsync<IMqttClient> clients)
     {
         /// <summary>Observes the broker capabilities of each connection of the most recent client.</summary>
-        /// <returns>The capabilities after each successful connection.</returns>
+        /// <returns>The capabilities of the current connection, when they are known, and of each later one.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttServerCapabilities> ServerCapabilities() =>
             clients.ToObservable().ServerCapabilities().ToSignal();
@@ -76,7 +77,7 @@ public static class MqttServerCapabilitiesExtensions
     extension(IObservableAsync<IResilientMqttClient> clients)
     {
         /// <summary>Observes the broker capabilities of each connection of the most recent client.</summary>
-        /// <returns>The capabilities after each successful connection.</returns>
+        /// <returns>The capabilities of the current connection, when they are known, and of each later one.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttServerCapabilities> ServerCapabilities() =>
             clients.ToObservable().ServerCapabilities().ToSignal();
@@ -87,12 +88,12 @@ public static class MqttServerCapabilitiesExtensions
     extension(IResilientMqttClient client)
     {
         /// <summary>Observes the broker capabilities of each connection.</summary>
-        /// <returns>The capabilities after each successful connection.</returns>
+        /// <returns>The capabilities of the current connection, when they are known, and of each later one.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservable<MqttServerCapabilities> ServerCapabilities() => client.InternalClient.ServerCapabilities();
 
         /// <summary>Observes the broker capabilities of each connection asynchronously.</summary>
-        /// <returns>The capabilities after each successful connection.</returns>
+        /// <returns>The capabilities of the current connection, when they are known, and of each later one.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public IObservableAsync<MqttServerCapabilities> ObserveServerCapabilities() =>
             client.InternalClient.ObserveServerCapabilities();

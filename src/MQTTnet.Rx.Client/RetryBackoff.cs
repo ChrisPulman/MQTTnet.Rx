@@ -2,6 +2,8 @@
 // Chris Pulman and contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
+
 #if REACTIVE_SHIM
 namespace MQTTnet.Rx.Client.Reactive;
 #else
@@ -47,4 +49,8 @@ internal sealed class RetryBackoff(TimeProvider timeProvider)
         _failures++;
         return _failures == 1 ? TimeSpan.Zero : Policy.GetDelay(_failures - 1);
     }
+
+    /// <summary>Records a success, so that the next failure counts as the first one.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void Reset() => _failures = 0;
 }

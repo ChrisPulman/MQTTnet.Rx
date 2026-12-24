@@ -35,6 +35,9 @@ public sealed class PublishPipelineTests
     /// <summary>The third topic.</summary>
     private const string ThirdTopic = "pipeline/third";
 
+    /// <summary>The error of a message that cannot be created.</summary>
+    private const string InvalidMessage = "The message is invalid.";
+
     /// <summary>The payload of every message.</summary>
     private const string Payload = "payload";
 
@@ -46,6 +49,9 @@ public sealed class PublishPipelineTests
 
     /// <summary>The size of a payload that a socket cannot take at once, in bytes.</summary>
     private const int LargePayloadSize = 1024 * 1024;
+
+    /// <summary>The upper limit of the first delay between two attempts, in milliseconds.</summary>
+    private const int LongestFirstDelayMilliseconds = 150;
 
     /// <summary>The longest time to wait for a result.</summary>
     private static readonly TimeSpan OperationTimeout = TimeSpan.FromSeconds(15);
@@ -183,10 +189,12 @@ public sealed class PublishPipelineTests
     public async Task ReceiveMaximumLimitsTheMessagesInFlightAsync()
     {
         var started = ResultChannel.CreateUnbounded<TaskCompletionSource<MqttClientPublishResult>>();
-        using var client = new ScriptedMqttClient
+        using var client = new ScriptedMqttClient { PublishHandler = (_, _) => StartPublish(started) };
+        client.ConnectHandler = async (_, _) =>
         {
-            ConnectHandler = static (_, _) => Task.FromResult(new MqttClientConnectResult { ReceiveMaximum = 1 }),
-            PublishHandler = (_, _) => StartPublish(started),
+            var result = new MqttClientConnectResult { ReceiveMaximum = 1 };
+            await client.RaiseConnectedAsync(result);
+            return result;
         };
         var options = new MqttClientOptionsBuilder().WithTcpServer("localhost").Build();
 
@@ -200,6 +208,31 @@ public sealed class PublishPipelineTests
         }
 
         await Assert.That(await completed).Count().IsEqualTo(Topics.Length);
+    }
+
+    /// <summary>Verifies that the limit of a new connection applies before the handlers of that connection run.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task ReceiveMaximumChangesWithTheConnectionAsync()
+    {
+        using var client = new ScriptedMqttClient();
+        ushort limit = 1;
+        client.ConnectHandler = async (_, _) =>
+        {
+            var result = new MqttClientConnectResult { ReceiveMaximum = limit };
+            await client.RaiseConnectedAsync(result);
+            return result;
+        };
+        var options = new MqttClientOptionsBuilder().WithTcpServer("localhost").Build();
+        _ = await client.Connect(options).FirstAsync(OperationTimeout);
+        var limits = new List<int> { MqttClientConnector.GetReceiveMaximum(client) };
+        using var subscription = client.Connected().Subscribe(_ => limits.Add(MqttClientConnector.GetReceiveMaximum(client)));
+
+        limit++;
+        client.SetConnected(false);
+        _ = await client.Connect(options).FirstAsync(OperationTimeout);
+
+        await Assert.That(limits).IsEquivalentTo([1, limit]);
     }
 
     /// <summary>Verifies that a message that fails with its connection is published in order after the reconnect.</summary>
@@ -273,7 +306,7 @@ public sealed class PublishPipelineTests
         MqttApplicationMessage Fail()
         {
             attempts++;
-            throw new InvalidOperationException("The message is invalid.");
+            throw new InvalidOperationException(InvalidMessage);
         }
 
         var results = ResultChannel.CreateUnbounded<MqttClientPublishResult>();
@@ -286,8 +319,35 @@ public sealed class PublishPipelineTests
 
         await Assert.That(attempts).IsEqualTo(MaximumAttempts);
         await Assert.That(failed.ReasonCode).IsEqualTo(MqttClientPublishReasonCode.UnspecifiedError);
-        await Assert.That(failed.ReasonString).IsEqualTo("The message is invalid.");
+        await Assert.That(failed.ReasonString).IsEqualTo(InvalidMessage);
         await Assert.That(published.ReasonCode).IsEqualTo(MqttClientPublishReasonCode.Success);
+    }
+
+    /// <summary>Verifies that a published message ends the growth of the delays, so that rare failures do not slow the pipeline down.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task PublishedMessageResetsTheRetryDelayAsync()
+    {
+        var clock = new SteppedTimeProvider();
+        using var client = new ScriptedMqttClient();
+        client.SetConnected(true);
+        using var messages = new TestSignal<Func<MqttApplicationMessage>>();
+        var results = ResultChannel.CreateUnbounded<MqttClientPublishResult>();
+        using var subscription = PublishPipeline.PublishWithRetry(Signal.Emit<IMqttClient>(client), messages, clock)
+            .Subscribe(result => results.Writer.TryWrite(result));
+        List<TimeSpan> delays = [];
+
+        for (var round = 0; round < MaximumAttempts; round++)
+        {
+            messages.OnNext(static () => throw new InvalidOperationException(InvalidMessage));
+            delays.Add(await clock.NextTimerAsync(OperationTimeout, OperationTimeout));
+            clock.Advance(delays[^1]);
+            _ = await ReadAsync(results);
+            messages.OnNext(static () => CreateMessage(FirstTopic));
+            _ = await ReadAsync(results);
+        }
+
+        await Assert.That(delays.TrueForAll(static delay => delay < TimeSpan.FromMilliseconds(LongestFirstDelayMilliseconds))).IsTrue();
     }
 
     /// <summary>Verifies that a message a started resilient client rejects is reported as processed with an error.</summary>
@@ -382,17 +442,19 @@ public sealed class PublishPipelineTests
         var received = ResultChannel.CreateUnbounded<string>();
         broker.Server.InterceptingPublishAsync += args => received.Writer.WriteAsync(args.ApplicationMessage.Topic).AsTask();
         var connected = ResultChannel.CreateUnbounded<bool>();
-        var clients = Signal.Emit(client).WithClientOptions(options)
+        using var source = new TestSignal<IMqttClient>();
+        var clients = source.WithClientOptions(options)
             .WithAutoReconnect(MqttReconnectPolicy.Fixed(TimeSpan.FromMilliseconds(1), 0)).Publish().RefCount();
         using var topics = new TestSignal<(string Topic, string Payload)>();
         var results = ResultChannel.CreateUnbounded<MqttClientPublishResult>();
+        using var connections = clients.Subscribe(value => connected.Writer.TryWrite(value.IsConnected));
         using var publishing = clients.PublishMessage(topics, MqttQualityOfServiceLevel.AtLeastOnce, false)
             .Subscribe(result => results.Writer.TryWrite(result));
-        using var connections = clients.Subscribe(value => connected.Writer.TryWrite(value.IsConnected));
+        source.OnNext(client);
         topics.OnNext((FirstTopic, Payload));
         await Assert.That(await ReadAsync(received)).IsEqualTo(FirstTopic);
         _ = await ReadAsync(results);
-        _ = connected.Reader.TryRead(out _);
+        _ = await ReadAsync(connected);
 
         for (var reconnect = 0; reconnect < Reconnects; reconnect++)
         {

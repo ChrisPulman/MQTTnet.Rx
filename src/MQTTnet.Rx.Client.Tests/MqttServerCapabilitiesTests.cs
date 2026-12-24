@@ -21,8 +21,14 @@ public sealed class MqttServerCapabilitiesTests
     /// <summary>The topic of the sample messages.</summary>
     private const string Topic = "limits/value";
 
+    /// <summary>The address of the broker.</summary>
+    private const string Host = "127.0.0.1";
+
     /// <summary>The value of the announced limits.</summary>
     private const ushort Limit = 10;
+
+    /// <summary>The number of connections of a client that connects again.</summary>
+    private const int Two = 2;
 
     /// <summary>The longest wait for a result.</summary>
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
@@ -107,7 +113,7 @@ public sealed class MqttServerCapabilitiesTests
         });
         foreach (var version in (MqttProtocolVersion[])[MqttProtocolVersion.V500, MqttProtocolVersion.V311])
         {
-            _ = await client.ConnectAsync(new MqttClientOptionsBuilder().WithTcpServer("127.0.0.1", broker.Port).WithProtocolVersion(version).Build());
+            _ = await client.ConnectAsync(new MqttClientOptionsBuilder().WithTcpServer(Host, broker.Port).WithProtocolVersion(version).Build());
             await client.DisconnectAsync();
         }
 
@@ -117,6 +123,62 @@ public sealed class MqttServerCapabilitiesTests
         await Assert.That(capabilities[1]).IsEqualTo(new());
         await Assert.That(capabilities[1].MaximumQoS).IsEqualTo(MqttQualityOfServiceLevel.ExactlyOnce);
         await Assert.That(capabilities[1].SharedSubscriptionAvailable).IsTrue();
+    }
+
+    /// <summary>Verifies that the connection which the pipeline made itself is reported once.</summary>
+    /// <param name="asynchronous">Whether to use the asynchronous sequence.</param>
+    /// <returns>The test task.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task ConnectedPipelineReportsItsConnectionAsync(bool asynchronous)
+    {
+        await using var broker = await LiveMqttBroker.StartAsync();
+        var options = new MqttClientOptionsBuilder().WithTcpServer(Host, broker.Port).WithProtocolVersion(MqttProtocolVersion.V500).Build();
+        var client = broker.BridgeClient;
+        var clients = Signal.Emit(client);
+        var recorder = new TopicStreamRecorder<MqttServerCapabilities>();
+        using var subscription = (asynchronous
+            ? clients.ToSignal().WithClientOptions(options).ServerCapabilities().ToObservable()
+            : clients.WithClientOptions(options).ServerCapabilities()).Subscribe(recorder);
+
+        _ = await recorder.WaitForCountAsync(1);
+        await client.DisconnectAsync();
+        _ = await client.ConnectAsync(options);
+        var capabilities = await recorder.WaitForCountAsync(Two);
+
+        await Assert.That(capabilities.Length).IsEqualTo(Two);
+        await Assert.That(Array.TrueForAll(capabilities, static value => value.IsMqtt5)).IsTrue();
+    }
+
+    /// <summary>Verifies that the announcement of an earlier connection is not reported for a later one.</summary>
+    /// <returns>The test task.</returns>
+    [Test]
+    public async Task EndedConnectionIsNotReportedAsync()
+    {
+        using var client = new ScriptedMqttClient();
+        client.ConnectHandler = async (_, _) =>
+        {
+            var result = new MqttClientConnectResult { ReceiveMaximum = Limit };
+            await client.RaiseConnectedAsync(result);
+            return result;
+        };
+        var options = new MqttClientOptionsBuilder().WithTcpServer(Host).Build();
+        _ = await client.Connect(options).FirstAsync(Timeout);
+        var current = new TopicStreamRecorder<MqttServerCapabilities>();
+        using var currentSubscription = client.ServerCapabilities().Subscribe(current);
+        await Assert.That(current.Values.Length).IsEqualTo(1);
+
+        client.SetConnected(false);
+        var offline = new TopicStreamRecorder<MqttServerCapabilities>();
+        using var offlineSubscription = client.ServerCapabilities().Subscribe(offline);
+        await client.RaiseConnectingAsync();
+        client.SetConnected(true);
+        var connecting = new TopicStreamRecorder<MqttServerCapabilities>();
+        using var connectingSubscription = client.ServerCapabilities().Subscribe(connecting);
+
+        await Assert.That(offline.Values).IsEmpty();
+        await Assert.That(connecting.Values).IsEmpty();
     }
 
     /// <summary>Verifies each message property that the broker does not accept is reported.</summary>
